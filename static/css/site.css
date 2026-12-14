@@ -10,8 +10,8 @@
     --cream: #F5E6C8;
     --sand: #D4C4A0;
     --muted: #A89070;
-    --serif: 'Libre Baskerville', Georgia, serif;
-    --sans: 'Source Sans 3', system-ui, sans-serif;
+    --serif: 'Libre Baskerville', Georgia, 'Noto Sans SC', 'Noto Sans KR', serif;
+    --sans: 'Source Sans 3', system-ui, 'Noto Sans SC', 'Noto Sans KR', sans-serif;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }

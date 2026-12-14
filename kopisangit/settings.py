@@ -133,7 +133,7 @@ LOGOUT_REDIRECT_URL = "dashboard:login"
 # Site languages: (code, label). The first one is the default page (index.html);
 # the others are built to <code>/index.html.
 # ---------------------------------------------------------------------------
-SITE_LANGUAGES = [("en", "EN"), ("id", "ID")]
+SITE_LANGUAGES = [("en", "EN"), ("id", "ID"), ("zh", "中文"), ("ko", "한국어")]
 
 # ---------------------------------------------------------------------------
 # Publishing: where the static build goes and how the admin "Publish" button
