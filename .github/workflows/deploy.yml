@@ -46,7 +46,10 @@ jobs:
       SITE_URL: ${{ vars.SITE_URL }}
       CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the code
+        env:
+          TOKEN: ${{ github.token }}
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
 
       - uses: actions/setup-python@v5
         with:
