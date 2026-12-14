@@ -9,28 +9,23 @@ site_content/models.py, then add one entry here and one link in NAV.
 from site_content.models import (
     About,
     AboutFeature,
-    ExportFeature,
     Hero,
     JourneyQuote,
     JourneyStep,
     Product,
-    SiteText,
     Statistic,
 )
 
 SINGLE = {
     "hero": {"model": Hero, "title": "Hero banner",
              "help": "The full-screen banner at the top of the page.",
-             "fields": ["badge", "title", "subtitle", "description", "image", "cta_products", "cta_whatsapp"]},
+             "fields": ["badge", "title", "subtitle", "description", "image"]},
     "about": {"model": About, "title": "About section",
               "help": "Photo, story and the gold years badge.",
-              "fields": ["eyebrow", "title", "description", "image", "stat_value", "stat_label"]},
+              "fields": ["small_heading", "title", "description", "image", "stat_value", "stat_label"]},
     "journey-quote": {"model": JourneyQuote, "title": "Journey quote",
                       "help": "The big photo with a quote under the journey steps.",
                       "fields": ["quote", "author", "image"]},
-    "page-text": {"model": SiteText, "title": "Page text",
-                  "help": "Menu labels, section headings, tagline and footer text.",
-                  "fields": [f.name for f in SiteText._meta.fields if f.name not in ("id", "language", "updated_at")]},
 }
 
 LIST = {
@@ -48,15 +43,11 @@ LIST = {
     "statistics": {"model": Statistic, "title": "Statistics", "item": "statistic",
                    "help": "The row of big numbers.",
                    "fields": ["value", "label"], "columns": ["value", "label"]},
-    "export": {"model": ExportFeature, "title": "Export features", "item": "feature",
-               "help": "Cards in the Export & Import section.",
-               "fields": ["icon", "title", "description"], "columns": ["icon", "title", "description"]},
 }
 
 # Sidebar: (label, url name, kwargs)
 NAV = [
     ("Overview", "dashboard:home", {}),
-    ("Page text", "dashboard:single", {"section": "page-text"}),
     ("Hero banner", "dashboard:single", {"section": "hero"}),
     ("About", "dashboard:single", {"section": "about"}),
     ("About features", "dashboard:list", {"section": "about-features"}),
@@ -64,7 +55,6 @@ NAV = [
     ("Journey steps", "dashboard:list", {"section": "journey"}),
     ("Journey quote", "dashboard:single", {"section": "journey-quote"}),
     ("Statistics", "dashboard:list", {"section": "statistics"}),
-    ("Export", "dashboard:list", {"section": "export"}),
     ("Contact details", "dashboard:contact", {}),
     ("Publish", "dashboard:publish", {}),
     ("Account", "dashboard:password", {}),

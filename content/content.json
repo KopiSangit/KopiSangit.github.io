@@ -8,7 +8,7 @@
     "nav_about": "About Us",
     "nav_products": "Products",
     "nav_journey": "Our Plantation",
-    "nav_export": "Export & Import",
+    "nav_export": "Buying & Export",
     "nav_contact": "Contact",
     "scroll_label": "Scroll",
     "tagline": "Kopi Sangit Bawah Langit — where every sip tells a journey from earth to sky.",
@@ -18,9 +18,9 @@
     "products_cta": "Order via WhatsApp",
     "journey_eyebrow": "Our Coffee Journey",
     "journey_title": "From Farm to Cup",
-    "export_eyebrow": "Export & Import",
-    "export_title": "Bring Kopi Sangit to the World",
-    "export_description": "We are open for export and import collaboration opportunities.",
+    "export_eyebrow": "Buying & Export",
+    "export_title": "Buy On-site or Online",
+    "export_description": "Buy our coffee at the plantation or order online. Export orders are welcome.",
     "contact_eyebrow": "Contact",
     "contact_title": "Get in Touch",
     "contact_description": "We are ready to answer your questions about our products, prices, and partnership opportunities.",
@@ -41,7 +41,7 @@
     "nav_about": "Tentang Kami",
     "nav_products": "Produk",
     "nav_journey": "Kebun Kami",
-    "nav_export": "Ekspor & Impor",
+    "nav_export": "Pembelian & Ekspor",
     "nav_contact": "Kontak",
     "scroll_label": "Gulir",
     "tagline": "Kopi Sangit Bawah Langit — di mana setiap tegukan menceritakan perjalanan dari bumi ke langit.",
@@ -51,9 +51,9 @@
     "products_cta": "Pesan via WhatsApp",
     "journey_eyebrow": "Perjalanan Kopi Kami",
     "journey_title": "Dari Kebun ke Cangkir",
-    "export_eyebrow": "Ekspor & Impor",
-    "export_title": "Bawa Kopi Sangit ke Dunia",
-    "export_description": "Kami terbuka untuk peluang kerja sama ekspor dan impor.",
+    "export_eyebrow": "Pembelian & Ekspor",
+    "export_title": "Beli di Lokasi atau Online",
+    "export_description": "Beli kopi langsung di kebun atau pesan secara online. Kami juga menerima pesanan ekspor.",
     "contact_eyebrow": "Kontak",
     "contact_title": "Hubungi Kami",
     "contact_description": "Kami siap menjawab pertanyaan Anda tentang produk, harga, dan peluang kemitraan kami.",
@@ -70,12 +70,12 @@
   "pk": 1,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-14T05:01:19.060Z",
+    "updated_at": "2026-12-14T06:37:51.364Z",
     "badge": "Local Coffee MSME · Own Plantation",
     "title": "Kopi Sangit",
     "subtitle": "Bawah Langit",
     "description": "From our own coffee plantation, processed with love, presented as pure coffee powder with rich flavors and authentic Indonesian aroma.",
-    "image": "hero/hero.jpg",
+    "image": "",
     "cta_products": "View Products",
     "cta_whatsapp": "WhatsApp Us"
   }
@@ -101,7 +101,7 @@
   "fields": {
     "language": "en",
     "updated_at": "2026-12-14T05:01:19.060Z",
-    "eyebrow": "For the World",
+    "small_heading": "For the World",
     "title": "From Our Own Land,",
     "description": "Kopi Sangit was born from a deep love for the land and coffee. Our coffee plantation stretches under the open sky, maintained through generations with local wisdom that produces high-quality coffee beans. As an MSME built on foundations of honesty and quality, we present pure coffee powder without additives — directly from picking, processing, to your hands.",
     "image": "about/about.jpg",
@@ -115,7 +115,7 @@
   "fields": {
     "language": "id",
     "updated_at": "2026-12-14T05:01:19.065Z",
-    "eyebrow": "Bagi Dunia.",
+    "small_heading": "Bagi Dunia.",
     "title": "Dari Tanah Kita Sendiri,",
     "description": "Kopi Sangit lahir dari kecintaan yang mendalam terhadap tanah dan kopi. Perkebunan kopi kami membentang di bawah langit terbuka, dipelihara dari generasi ke generasi dengan kearifan lokal yang menghasilkan biji kopi berkualitas tinggi. Sebagai UMKM yang dibangun di atas dasar kejujuran dan kualitas, kami menghadirkan bubuk kopi murni tanpa aditif — langsung dari memetik, memproses, hingga ke tangan Anda.",
     "image": "about/about.jpg",
@@ -522,99 +522,16 @@
   }
 },
 {
-  "model": "site_content.exportfeature",
+  "model": "site_content.contactdetails",
   "pk": 1,
   "fields": {
-    "language": "en",
-    "updated_at": "2026-12-14T05:01:19.063Z",
-    "order": 1,
-    "icon": "📦",
-    "title": "Minimum Order",
-    "description": "Flexible MOQ for resellers and distributors. Starting from 10 kg to container scale."
-  }
-},
-{
-  "model": "site_content.exportfeature",
-  "pk": 2,
-  "fields": {
-    "language": "en",
-    "updated_at": "2026-12-14T05:01:19.063Z",
-    "order": 2,
-    "icon": "🎨",
-    "title": "Custom Packaging",
-    "description": "Plain or custom branded packaging available according to your business needs."
-  }
-},
-{
-  "model": "site_content.exportfeature",
-  "pk": 3,
-  "fields": {
-    "language": "en",
-    "updated_at": "2026-12-14T05:01:19.064Z",
-    "order": 3,
-    "icon": "📋",
-    "title": "Certification",
-    "description": "Export documentation and product certification process can be facilitated."
-  }
-},
-{
-  "model": "site_content.exportfeature",
-  "pk": 4,
-  "fields": {
-    "language": "en",
-    "updated_at": "2026-12-14T05:01:19.064Z",
-    "order": 4,
-    "icon": "🚚",
-    "title": "National Shipping",
-    "description": "Serving shipments to all regions of Indonesia with various courier services."
-  }
-},
-{
-  "model": "site_content.exportfeature",
-  "pk": 5,
-  "fields": {
-    "language": "id",
-    "updated_at": "2026-12-14T05:01:19.067Z",
-    "order": 1,
-    "icon": "📦",
-    "title": "Minimum Order",
-    "description": "MOQ fleksibel untuk reseller dan distributor. Mulai dari 10 kg hingga skala kontainer."
-  }
-},
-{
-  "model": "site_content.exportfeature",
-  "pk": 6,
-  "fields": {
-    "language": "id",
-    "updated_at": "2026-12-14T05:01:19.067Z",
-    "order": 2,
-    "icon": "🎨",
-    "title": "Packaging Custom",
-    "description": "Tersedia packaging polos atau branding custom sesuai kebutuhan bisnis Anda."
-  }
-},
-{
-  "model": "site_content.exportfeature",
-  "pk": 7,
-  "fields": {
-    "language": "id",
-    "updated_at": "2026-12-14T05:01:19.067Z",
-    "order": 3,
-    "icon": "📋",
-    "title": "Sertifikasi",
-    "description": "Proses pengurusan dokumen ekspor dan sertifikasi produk dapat difasilitasi."
-  }
-},
-{
-  "model": "site_content.exportfeature",
-  "pk": 8,
-  "fields": {
-    "language": "id",
-    "updated_at": "2026-12-14T05:01:19.068Z",
-    "order": 4,
-    "icon": "🚚",
-    "title": "Pengiriman Nasional",
-    "description": "Melayani pengiriman ke seluruh wilayah Indonesia dengan berbagai jasa ekspedisi."
+    "whatsapp_number": "6287876843686",
+    "whatsapp_display": "+62 878-7684-3686",
+    "email": "hello@kopisangit.com",
+    "instagram_handle": "kopisangitbintan",
+    "location_name": "Kopi Sangit Bawah Langit",
+    "location_address": "Bintan, Kepulauan Riau, Indonesia",
+    "updated_at": "2026-12-14T07:01:11.959Z"
   }
 }
 ]

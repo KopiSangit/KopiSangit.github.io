@@ -6,16 +6,5 @@
             <h2 class="heading">{{ text.export_title }}</h2>
             <p class="section-head__text">{{ text.export_description }}</p>
         </div>
-        <div class="export__grid">
-            {% for f in export_features %}
-            <div class="reveal" style="transition-delay: {% widthratio forloop.counter0 1 10 %}0ms">
-                <div class="export-card">
-                    <div class="export-card__icon">{{ f.icon }}</div>
-                    <h3 class="export-card__title">{{ f.title }}</h3>
-                    <p class="export-card__text">{{ f.description }}</p>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
     </div>
 </section>

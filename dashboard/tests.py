@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 
-from site_content.models import AboutFeature, Hero, JourneyStep, Product, PublishLog
+from site_content.models import AboutFeature, ContactDetails, Hero, JourneyStep, Product, PublishLog
 
 from .sections import LIST, SINGLE
 
@@ -43,6 +43,28 @@ class DashboardTests(TestCase):
         self.client.post("/dashboard/edit/hero/?lang=en", data)
         self.assertEqual(Hero.objects.get(language="en").title, "New title")
 
+    def test_hero_buttons_are_not_owner_editable(self):
+        response = self.client.get("/dashboard/edit/hero/?lang=en")
+        self.assertNotIn("cta_products", response.context["form"].fields)
+        self.assertNotIn("cta_whatsapp", response.context["form"].fields)
+
+    def test_owner_can_edit_contact_details(self):
+        response = self.client.post("/dashboard/contact/", {
+            "whatsapp_number": "+62 812-3456-7890",
+            "whatsapp_display": "+62 812-3456-7890",
+            "email": "owner@example.com",
+            "instagram_handle": "kopisangit",
+            "location_name": "Kopi Sangit Farm",
+            "location_address": "Bintan, Indonesia",
+        })
+        self.assertEqual(response.status_code, 302)
+        details = ContactDetails.objects.get(pk=1)
+        self.assertEqual(details.email, "owner@example.com")
+        self.assertEqual(
+            details.google_maps_url,
+            "https://www.google.com/maps/search/?api=1&query=Kopi+Sangit+Farm%2C+Bintan%2C+Indonesia",
+        )
+
     def test_add_move_delete(self):
         self.client.post("/dashboard/list/about-features/new/?lang=en",
                          {"icon": "*", "title": "Fifth", "description": "x", "lang": "en"})
@@ -68,6 +90,8 @@ class PublicSiteTests(TestCase):
     def test_pages(self):
         en = self.client.get("/")
         self.assertContains(en, "From Farm to Cup")
+        self.assertContains(en, "Visit us to buy in person, or contact us online.")
+        self.assertNotContains(en, "export-card")
         self.assertContains(en, 'href="static/css/site.css"')
         idn = self.client.get("/id/")
         self.assertContains(idn, "Dari Kebun ke Cangkir")

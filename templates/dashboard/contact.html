@@ -2,12 +2,11 @@
 {% block title %}Contact details{% endblock %}
 {% block heading %}Contact details{% endblock %}
 {% block content %}
-<p class="help">These come from the <code>.env</code> file (and from the GitHub repository's Actions variables for the live build), so they are the same in every language. To change one, edit it there and publish again.</p>
-<div class="card">
-    <table class="table">
-        <thead><tr><th>What</th><th>.env name</th><th>Current value</th></tr></thead>
-        <tbody>{% for label, key, value in rows %}<tr><td>{{ label }}</td><td><code>{{ key }}</code></td><td class="wrap">{{ value|default:"(empty)" }}</td></tr>{% endfor %}</tbody>
-    </table>
-</div>
+<p class="help">These details are shared across all languages. The Google Maps link is created automatically from the location name and address.</p>
+<form method="post" class="card form">
+    {% csrf_token %}
+    {% include "dashboard/_form_fields.html" %}
+    <div class="form__actions"><button type="submit" class="button button--primary">Save contact details</button></div>
+</form>
 <p class="help">The contact card icons are the files in <code>media/contact/</code> (whatsapp.png, email.png, instagram.png).</p>
 {% endblock %}

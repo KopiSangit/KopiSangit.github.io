@@ -23,13 +23,13 @@
             <div class="reveal" style="transition-delay: .2s">
                 <div class="map">
                     <h3 class="map__title">{{ text.map_title }}</h3>
-                    <p class="map__address">{{ location.location_name }}<br>{{ location.location_address }}</p>
+                    <a class="map__address" href="{{ location.google_maps_url }}" target="_blank" rel="noreferrer">{{ location.location_name }}<br>{{ location.location_address }}</a>
                     {% if location.maps_embed_url %}
                     <div class="map__frame">
                         <iframe src="{{ location.maps_embed_url }}" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="{{ location.location_name }}"></iframe>
                     </div>
                     {% endif %}
-                    {% if location.maps_link %}<a class="map__link" href="{{ location.maps_link }}" target="_blank" rel="noreferrer">Google Maps &rarr;</a>{% endif %}
+                    {% if location.google_maps_url %}<a class="map__link" href="{{ location.google_maps_url }}" target="_blank" rel="noreferrer">Google Maps &rarr;</a>{% endif %}
                 </div>
             </div>
         </div>

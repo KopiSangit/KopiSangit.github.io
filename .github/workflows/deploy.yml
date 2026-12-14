@@ -7,9 +7,7 @@
 #   - every Monday (a harmless rebuild; in hosted mode it also keeps a free database from pausing)
 #
 # One-time setup: repo Settings > Pages > Source = "GitHub Actions".
-# Contact details: Settings > Secrets and variables > Actions > Variables
-#   (WHATSAPP_NUMBER, WHATSAPP_DISPLAY, CONTACT_EMAIL, INSTAGRAM_HANDLE, LOCATION_NAME,
-#    LOCATION_ADDRESS, LOCATION_MAPS_LINK, LOCATION_MAPS_EMBED_URL, SITE_URL, CUSTOM_DOMAIN)
+# Site URL and custom domain: Settings > Secrets and variables > Actions > Variables
 # Hosted mode only, as Secrets: DATABASE_URL (+ MEDIA_S3_* if images are in cloud storage).
 
 name: Build and deploy site
@@ -45,14 +43,6 @@ jobs:
       MEDIA_S3_ACCESS_KEY: ${{ secrets.MEDIA_S3_ACCESS_KEY }}
       MEDIA_S3_SECRET_KEY: ${{ secrets.MEDIA_S3_SECRET_KEY }}
       MEDIA_PUBLIC_DOMAIN: ${{ vars.MEDIA_PUBLIC_DOMAIN }}
-      WHATSAPP_NUMBER: ${{ vars.WHATSAPP_NUMBER }}
-      WHATSAPP_DISPLAY: ${{ vars.WHATSAPP_DISPLAY }}
-      CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
-      INSTAGRAM_HANDLE: ${{ vars.INSTAGRAM_HANDLE }}
-      LOCATION_NAME: ${{ vars.LOCATION_NAME }}
-      LOCATION_ADDRESS: ${{ vars.LOCATION_ADDRESS }}
-      LOCATION_MAPS_LINK: ${{ vars.LOCATION_MAPS_LINK }}
-      LOCATION_MAPS_EMBED_URL: ${{ vars.LOCATION_MAPS_EMBED_URL }}
       SITE_URL: ${{ vars.SITE_URL }}
       CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
     steps:

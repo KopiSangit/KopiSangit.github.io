@@ -9,21 +9,21 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from site_content.models import (
-    About, AboutFeature, ExportFeature, Hero, JourneyQuote, JourneyStep, Product, SiteText, Statistic,
+    About, AboutFeature, ContactDetails, Hero, JourneyQuote, JourneyStep, Product, SiteText, Statistic,
 )
 
 CONTENT = {
     "en": {
         "text": dict(
             nav_about="About Us", nav_products="Products", nav_journey="Our Plantation",
-            nav_export="Export & Import", nav_contact="Contact", scroll_label="Scroll",
+            nav_export="Buying & Export", nav_contact="Contact", scroll_label="Scroll",
             tagline="Kopi Sangit Bawah Langit — where every sip tells a journey from earth to sky.",
             products_eyebrow="Our Products", products_title="Sangit Coffee Powder",
             products_description="Premium coffee powder from our selected beans, processed with the best traditional methods.",
             products_cta="Order via WhatsApp",
             journey_eyebrow="Our Coffee Journey", journey_title="From Farm to Cup",
-            export_eyebrow="Export & Import", export_title="Bring Kopi Sangit to the World",
-            export_description="We are open for export and import collaboration opportunities.",
+            export_eyebrow="Buying & Export", export_title="Buy On-site or Online",
+            export_description="Visit us to buy in person, or contact us online. Export orders are welcome.",
             contact_eyebrow="Contact", contact_title="Get in Touch",
             contact_description="We are ready to answer your questions about our products, prices, and partnership opportunities.",
             map_title="Our Location",
@@ -38,7 +38,7 @@ CONTENT = {
             cta_products="View Products", cta_whatsapp="WhatsApp Us", image="hero/hero.jpg",
         ),
         "about": dict(
-            eyebrow="For the World", title="From Our Own Land,",
+            small_heading="For the World", title="From Our Own Land,",
             description="Kopi Sangit was born from a deep love for the land and coffee. Our coffee plantation stretches under the open sky, maintained through generations with local wisdom that produces high-quality coffee beans. As an MSME built on foundations of honesty and quality, we present pure coffee powder without additives — directly from picking, processing, to your hands.",
             stat_value="7+", stat_label="Years Processing Coffee", image="about/about.jpg",
         ),
@@ -73,24 +73,18 @@ CONTENT = {
             ("100%", "Pure Coffee Without Additives"), ("5 Ha+", "Coffee Plantation Area"),
             ("3 Variants", "Signature Products"), ("24/7", "WhatsApp Service"),
         ],
-        "export": [
-            ("📦", "Minimum Order", "Flexible MOQ for resellers and distributors. Starting from 10 kg to container scale."),
-            ("🎨", "Custom Packaging", "Plain or custom branded packaging available according to your business needs."),
-            ("📋", "Certification", "Export documentation and product certification process can be facilitated."),
-            ("🚚", "National Shipping", "Serving shipments to all regions of Indonesia with various courier services."),
-        ],
     },
     "id": {
         "text": dict(
             nav_about="Tentang Kami", nav_products="Produk", nav_journey="Kebun Kami",
-            nav_export="Ekspor & Impor", nav_contact="Kontak", scroll_label="Gulir",
+            nav_export="Pembelian & Ekspor", nav_contact="Kontak", scroll_label="Gulir",
             tagline="Kopi Sangit Bawah Langit — di mana setiap tegukan menceritakan perjalanan dari bumi ke langit.",
             products_eyebrow="Produk Kami", products_title="Bubuk Kopi Sangit",
             products_description="Bubuk kopi premium dari biji pilihan kebun kami, diproses dengan metode tradisional terbaik.",
             products_cta="Pesan via WhatsApp",
             journey_eyebrow="Perjalanan Kopi Kami", journey_title="Dari Kebun ke Cangkir",
-            export_eyebrow="Ekspor & Impor", export_title="Bawa Kopi Sangit ke Dunia",
-            export_description="Kami terbuka untuk peluang kerja sama ekspor dan impor.",
+            export_eyebrow="Pembelian & Ekspor", export_title="Beli di Lokasi atau Online",
+            export_description="Kunjungi kami untuk membeli langsung atau hubungi kami untuk pemesanan online. Pesanan ekspor juga tersedia.",
             contact_eyebrow="Kontak", contact_title="Hubungi Kami",
             contact_description="Kami siap menjawab pertanyaan Anda tentang produk, harga, dan peluang kemitraan kami.",
             map_title="Lokasi Kami",
@@ -105,7 +99,7 @@ CONTENT = {
             cta_products="Lihat Produk", cta_whatsapp="WhatsApp Kami", image="hero/hero.jpg",
         ),
         "about": dict(
-            eyebrow="Bagi Dunia.", title="Dari Tanah Kita Sendiri,",
+            small_heading="Bagi Dunia.", title="Dari Tanah Kita Sendiri,",
             description="Kopi Sangit lahir dari kecintaan yang mendalam terhadap tanah dan kopi. Perkebunan kopi kami membentang di bawah langit terbuka, dipelihara dari generasi ke generasi dengan kearifan lokal yang menghasilkan biji kopi berkualitas tinggi. Sebagai UMKM yang dibangun di atas dasar kejujuran dan kualitas, kami menghadirkan bubuk kopi murni tanpa aditif — langsung dari memetik, memproses, hingga ke tangan Anda.",
             stat_value="7+", stat_label="Tahun Memproses Kopi", image="about/about.jpg",
         ),
@@ -140,16 +134,10 @@ CONTENT = {
             ("100%", "Kopi Murni Tanpa Campuran"), ("5 Ha+", "Luas Kebun Kopi"),
             ("3 Varian", "Produk Unggulan"), ("24/7", "Layanan via WhatsApp"),
         ],
-        "export": [
-            ("📦", "Minimum Order", "MOQ fleksibel untuk reseller dan distributor. Mulai dari 10 kg hingga skala kontainer."),
-            ("🎨", "Packaging Custom", "Tersedia packaging polos atau branding custom sesuai kebutuhan bisnis Anda."),
-            ("📋", "Sertifikasi", "Proses pengurusan dokumen ekspor dan sertifikasi produk dapat difasilitasi."),
-            ("🚚", "Pengiriman Nasional", "Melayani pengiriman ke seluruh wilayah Indonesia dengan berbagai jasa ekspedisi."),
-        ],
     },
 }
 
-MODELS = [SiteText, Hero, About, AboutFeature, Product, JourneyStep, JourneyQuote, Statistic, ExportFeature]
+MODELS = [SiteText, Hero, About, AboutFeature, Product, JourneyStep, JourneyQuote, Statistic, ContactDetails]
 
 
 class Command(BaseCommand):
@@ -180,6 +168,15 @@ class Command(BaseCommand):
                 JourneyStep.objects.create(language=lang, order=i, title=title, description=desc, image=image)
             for i, (value, label) in enumerate(c["stats"], 1):
                 Statistic.objects.create(language=lang, order=i, value=value, label=label)
-            for i, (icon, title, desc) in enumerate(c["export"], 1):
-                ExportFeature.objects.create(language=lang, order=i, icon=icon, title=title, description=desc)
             self.stdout.write(self.style.SUCCESS(f"{lang}: content created."))
+        ContactDetails.objects.get_or_create(
+            pk=1,
+            defaults={
+                "whatsapp_number": "6287876843686",
+                "whatsapp_display": "+62 878-7684-3686",
+                "email": "hello@kopisangit.com",
+                "instagram_handle": "kopisangitbintan",
+                "location_name": "Kopi Sangit Bawah Langit",
+                "location_address": "Bintan, Kepulauan Riau, Indonesia",
+            },
+        )

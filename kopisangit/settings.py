@@ -136,20 +136,6 @@ LOGOUT_REDIRECT_URL = "dashboard:login"
 SITE_LANGUAGES = [("en", "EN"), ("id", "ID")]
 
 # ---------------------------------------------------------------------------
-# Contact and location details (from .env) shown on the public page.
-# ---------------------------------------------------------------------------
-CONTACT = {
-    "whatsapp_number": env("WHATSAPP_NUMBER", "6287876843686"),
-    "whatsapp_display": env("WHATSAPP_DISPLAY", "+62 878-7684-3686"),
-    "email": env("CONTACT_EMAIL", "hello@kopisangit.com"),
-    "instagram_handle": env("INSTAGRAM_HANDLE", "kopisangitbintan"),
-    "location_name": env("LOCATION_NAME", "Kopi Sangit Bawah Langit"),
-    "location_address": env("LOCATION_ADDRESS", "Bintan, Kepulauan Riau, Indonesia"),
-    "maps_link": env("LOCATION_MAPS_LINK", ""),
-    "maps_embed_url": env("LOCATION_MAPS_EMBED_URL", ""),
-}
-
-# ---------------------------------------------------------------------------
 # Publishing: where the static build goes and how the admin "Publish" button
 # asks GitHub Actions to rebuild the live site.
 # ---------------------------------------------------------------------------

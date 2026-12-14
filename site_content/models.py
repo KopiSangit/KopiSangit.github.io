@@ -3,7 +3,7 @@ Content shown on the public one-page site.
 
 Like the Laravel version, every piece of text is stored once per language
 (`language` = "en" / "id"). Contact details (WhatsApp, email, Instagram,
-location) are NOT stored here: they come from .env (settings.CONTACT).
+location) are shared across languages and stored in ContactDetails.
 """
 from django.conf import settings
 from django.db import models
@@ -89,7 +89,7 @@ class Hero(LanguageModel):
 
 
 class About(LanguageModel):
-    eyebrow = models.CharField("Small heading", max_length=80)
+    small_heading = models.CharField("Small heading", max_length=80)
     title = models.CharField(max_length=160)
     description = models.TextField()
     image = models.ImageField(upload_to="about/", blank=True)
@@ -164,13 +164,35 @@ class Statistic(OrderedLanguageModel):
         return f"{self.value} {self.label}"
 
 
-class ExportFeature(OrderedLanguageModel):
-    icon = models.CharField("Icon (emoji)", max_length=8)
-    title = models.CharField(max_length=80)
-    description = models.TextField()
+class ContactDetails(models.Model):
+    whatsapp_number = models.CharField("WhatsApp number (include country code)", max_length=30, blank=True)
+    whatsapp_display = models.CharField("WhatsApp number shown on the site", max_length=40, blank=True)
+    email = models.EmailField("Email address", blank=True)
+    instagram_handle = models.CharField("Instagram handle (without @)", max_length=80, blank=True)
+    location_name = models.CharField("Location name", max_length=120, blank=True)
+    location_address = models.CharField("Location address", max_length=255, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def google_maps_url(self):
+        query = ", ".join(part for part in (self.location_name, self.location_address) if part)
+        if not query:
+            return ""
+        from urllib.parse import quote_plus
+
+        return f"https://www.google.com/maps/search/?api=1&query={quote_plus(query)}"
+
+    @property
+    def maps_embed_url(self):
+        query = ", ".join(part for part in (self.location_name, self.location_address) if part)
+        if not query:
+            return ""
+        from urllib.parse import quote_plus
+
+        return f"https://www.google.com/maps?q={quote_plus(query)}&output=embed"
 
     def __str__(self):
-        return self.title
+        return "Contact details"
 
 
 class PublishLog(models.Model):
