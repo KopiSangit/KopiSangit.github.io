@@ -29,7 +29,7 @@
                         <iframe src="{{ location.maps_embed_url }}" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="{{ location.location_name }}"></iframe>
                     </div>
                     {% endif %}
-                    {% if location.google_maps_url %}<a class="map__link" href="{{ location.google_maps_url }}" target="_blank" rel="noreferrer">Google Maps &rarr;</a>{% endif %}
+                    {% if location.google_maps_url %}<a class="map__link" href="{{ location.google_maps_url }}" target="_blank" rel="noreferrer">{{ text.map_link_label }} &rarr;</a>{% endif %}
                 </div>
             </div>
         </div>

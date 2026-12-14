@@ -31,6 +31,8 @@ class OrderedLanguageModel(LanguageModel):
 class SiteText(LanguageModel):
     """Headings and small texts around the page (the Laravel version hard-coded these)."""
 
+    seo_title = models.CharField("Browser tab title", max_length=120, default="")
+
     nav_about = models.CharField("Menu: about", max_length=60)
     nav_products = models.CharField("Menu: products", max_length=60)
     nav_journey = models.CharField("Menu: plantation / journey", max_length=60)
@@ -56,6 +58,7 @@ class SiteText(LanguageModel):
     contact_title = models.CharField("Contact: title", max_length=120)
     contact_description = models.TextField("Contact: intro")
     map_title = models.CharField("Contact: map heading", max_length=80)
+    map_link_label = models.CharField("Contact: map link", max_length=60, default="")
 
     footer_tagline = models.CharField("Footer: tagline under the name", max_length=80)
     footer_description = models.TextField("Footer: description")

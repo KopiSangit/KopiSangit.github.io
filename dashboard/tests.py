@@ -98,6 +98,25 @@ class PublicSiteTests(TestCase):
         self.assertContains(idn, 'href="../static/css/site.css"')
         self.assertEqual(self.client.get("/xx/").status_code, 404)
 
+    def test_each_language_has_own_title_and_map_link(self):
+        pages = {
+            "/": ("Pure Coffee Powder from Our Own Farm", "Google Maps &rarr;"),
+            "/id/": ("Kopi Bubuk Murni dari Kebun Sendiri", "Buka di Google Maps &rarr;"),
+            "/zh/": ("自家农场的纯咖啡粉", "在 Google 地图中打开 &rarr;"),
+            "/ko/": ("자체 농장에서 만든 순수 커피 파우더", "Google 지도에서 보기 &rarr;"),
+        }
+        for url, (title, map_link) in pages.items():
+            with self.subTest(url=url):
+                page = self.client.get(url)
+                self.assertContains(page, f"<title>Kopi Sangit - Bawah Langit | {title}</title>")
+                self.assertContains(page, map_link)
+
+    def test_indonesian_page_has_no_english_product_text(self):
+        page = self.client.get("/id/")
+        for english in ("Medium Roast", "Dark Roast", "Dark Chocolate", "Smoky", "Fruity", "Wine-like", "Signature"):
+            with self.subTest(english=english):
+                self.assertNotContains(page, english)
+
     def test_hidden_product(self):
         Product.objects.filter(name="Kopi Sangit Dark").update(is_active=False)
         self.assertNotContains(self.client.get("/"), "Kopi Sangit Dark")
