@@ -1,7 +1,7 @@
 """
 Django settings for the Kopi Sangit site.
 
-Secrets and contact details are read from the .env file in the project root
+Secrets and settings are read from the .env file in the project root
 (copy .env.example to .env). Nothing secret is written in this file.
 """
 import os

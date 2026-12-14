@@ -2,7 +2,7 @@
 Dashboard (the owner's content editor). Every page needs a logged-in staff user.
 
 Pages: overview, one form per SINGLE section, list + add/edit/delete/reorder
-per LIST section, contact details (read-only, from .env), publish, account.
+per LIST section, contact details (one shared ContactDetails row), publish, account.
 """
 from django.conf import settings
 from django.contrib import messages

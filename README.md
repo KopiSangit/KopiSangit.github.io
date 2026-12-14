@@ -2,8 +2,8 @@
 
 The Kopi Sangit Bawah Langit website rebuilt in Django:
 
-- **Customer side:** one page (English at `/`, Indonesian at `/id/`). It has the same sections and look as kopisangitbintan.com: hero, about, tagline, products, farm-to-cup journey, stats, export and contact.
-- **Admin side:** a multi-page dashboard at `/dashboard/`, laid out like the Laravel admin. It has an overview, page text, hero, about, about features, products, journey steps, journey quote, statistics, export, contact details, publish and account pages.
+- **Customer side:** one page (English at `/`, Indonesian at `/id/`). It has the same sections and look as kopisangitbintan.com: hero, about, tagline, products, farm-to-cup journey, stats, buying and export information, and contact.
+- **Admin side:** a multi-page dashboard at `/dashboard/`, laid out like the Laravel admin. It has an overview, hero, about, about features, products, journey steps, journey quote, statistics, contact details, publish and account pages.
 - **Hosting:** the customer page is built into plain HTML/CSS/JS for **GitHub Pages**. The Publish button and pushes to `main` trigger a GitHub Actions workflow that rebuilds and deploys it. See `DEPLOYMENT.md`.
 
 Stack: HTML, CSS and JavaScript (no framework or build step) plus Python/Django.
@@ -28,7 +28,7 @@ python manage.py runserver
 - Tests: `python manage.py test`
 - Static build: `python manage.py build_static`, which writes to `dist/`. Open `dist/index.html` to check it.
 
-`.env` holds the contact details (WhatsApp, email, Instagram, location) and settings. It is git-ignored. `.env.example` is the template to share.
+`.env` holds local settings and is git-ignored. The owner edits contact details in Dashboard > Contact details. `.env.example` is the template to share.
 
 ## How the project is laid out (and the Laravel equivalent)
 
@@ -48,7 +48,7 @@ python manage.py runserver
 
 ### Changes compared to the Laravel site
 - The headings that were hard-coded in `HomeController` (e.g. "Our Products") are now editable under **Page text**.
-- Contact details come from `.env`, as agreed. They are not stored in the database.
+- Contact details (WhatsApp, email, Instagram, location) are stored once, shared by all languages, and edited in **Dashboard > Contact details**.
 - On the Indonesian page, the Export heading and the scroll hint are now translated. On the live site they still show "Export & Import / Bring Kopi Sangit to the World" and "GULIR" in both languages.
 - Tasting notes are one comma-separated field per product instead of a separate table.
 - Each journey step has its own link (`#step-01` … `#step-04`), which the QR signs at each stage can point to.

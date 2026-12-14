@@ -28,7 +28,7 @@ One commit = one logical change, and a migration file goes in the same commit as
 - **Stack:** Django 6.1 (Python 3.12+), plain HTML/CSS/JS (no front-end framework, no build step), SQLite locally.
 - **Apps:** `site_content` (models, public page, management commands) and `dashboard` (owner's admin at `/dashboard/`).
 - **Public page:** one page per language: `/` (en), `/id/`, and later `/zh/`, `/ko/`. Languages come from `SITE_LANGUAGES` in `kopisangit/settings.py`.
-- **Data model:** every content model has a `language` field. "Single" sections (Hero, About, SiteText, JourneyQuote) have one row per language; "list" sections (products, journey steps, …) are ordered rows per language. Contact details (WhatsApp, email, Instagram, location) come from `.env` via `settings.CONTACT`, not the database.
+- **Data model:** every content model has a `language` field. "Single" sections (Hero, About, SiteText, JourneyQuote) have one row per language; "list" sections (products, journey steps, …) are ordered rows per language. Contact details (WhatsApp, email, Instagram, location) are one shared `ContactDetails` row (no `language`), edited in Dashboard > Contact details.
 - **Dashboard:** forms are generated from `dashboard/sections.py` (`SINGLE`, `LIST`, `NAV`). Add fields there to make them editable.
 - **Hosting:** GitHub Pages serves a static build. `python manage.py build_static` renders `dist/`; `.github/workflows/deploy.yml` builds and deploys on every push to `main`.
 
@@ -39,7 +39,7 @@ One commit = one logical change, and a migration file goes in the same commit as
 - **The public page must work as static HTML**: no forms, no server calls, no `{% csrf_token %}`. Anything interactive is plain JavaScript in `static/js/site.js`.
 - **Migrations:** only change `site_content/models.py` in your own feature branch, pull `main` first, then `python manage.py makemigrations` and `migrate`. Never edit a migration that's already on `main`. If two migrations clash, tell me; don't delete files to fix it.
 - **No new packages** without asking. If one is agreed, add it to `requirements.txt` with an exact version.
-- **Never commit `.env`**, `db.sqlite3` or `dist/` (they're git-ignored). Contact values go in `.env.example` as examples only.
+- **Never commit `.env`**, `db.sqlite3` or `dist/` (they're git-ignored). `.env.example` holds example settings only.
 - Changed content through the dashboard? Run `python manage.py export_content` and include `content/content.json` in a `content(...)` commit.
 - Keep CSS in `static/css/site.css` using the existing variables (`--gold`, `--bg`, `--card`, …) and BEM-style class names (`.product-card__name`). Mobile rules go in the `@media (max-width: 768px)` block at the bottom.
 

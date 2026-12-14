@@ -74,7 +74,7 @@ Three of us, eleven features (F1–F11, all in scope), one Django codebase. This
 ### F10: Google results and reviews (Medium)
 - `SiteText`: add `seo_title` and `seo_description` (per language). Use them in `<title>` and `<meta name="description">` in `home.html`.
 - Link previews: add Open Graph tags (`og:title`, `og:description`, `og:image` pointing to the hero photo, `og:locale`). They need **absolute** URLs, so use `site_url`, which is already in the context.
-- Review button: add `GOOGLE_REVIEW_URL` to `.env` and `settings.CONTACT`, and a "Review us on Google" button in the contact section (only shown when it's set). Get the link from the owner's Google Business Profile > "Ask for reviews".
+- Review button: add a `google_review_url` field to the `ContactDetails` model (edited in Dashboard > Contact details), and a "Review us on Google" button in the contact section (only shown when it's set). Get the link from the owner's Google Business Profile > "Ask for reviews".
 - **Done when:** pasting the live link into WhatsApp shows a preview card, and each language page has its own title.
 
 ### F11: Other fixes (Medium)
@@ -85,7 +85,7 @@ Three of us, eleven features (F1–F11, all in scope), one Django codebase. This
 
 ### Deployment (Jason)
 - Repo Settings > Pages > Source: **GitHub Actions**. **The repo is private**, so Pages needs GitHub Pro (free with the Student Developer Pack) on the owner account `whyisc0dingsohard`, or the repo must be made public.
-- Settings > Secrets and variables > Actions > **Variables**: the contact values from `.env` (`WHATSAPP_NUMBER`, `WHATSAPP_DISPLAY`, `CONTACT_EMAIL`, `INSTAGRAM_HANDLE`, `LOCATION_*`), `SITE_URL`, and `CUSTOM_DOMAIN` once the domain moves.
+- Settings > Secrets and variables > Actions > **Variables**: `SITE_URL`, and `CUSTOM_DOMAIN` once the domain moves.
 - First deploy: Actions tab > "Build and deploy site" > Run workflow. Check the `*.github.io` link it prints.
 - Custom domain: the owner (or whoever holds the registrar login) points `www.kopisangitbintan.com` to GitHub Pages. Do this last, after she has seen the new site.
 - Details: `DEPLOYMENT.md`.
@@ -121,8 +121,8 @@ Goal: the page is about half as long on a phone, the text is readable, and the l
 - **Code:**
   - `SiteText`: add `opening_hours` (per language, `TextField`) and a `contact_background` image. Run `makemigrations` after F3 is merged.
   - `templates/site/partials/contact.html` + `footer.html`: merge them into one section. The photo goes behind it (copy the overlay technique from `hero.html`: an `<img>` plus a dark gradient layer). Use a translucent dark panel so the text stays readable.
-  - Review button: Jason adds `GOOGLE_REVIEW_URL` in F10. Show the button only when it's set.
-  - Map: use `LOCATION_MAPS_EMBED_URL` from `.env` (the current one points to the wrong place; see "Known flaws").
+  - Review button: Jason adds `google_review_url` to `ContactDetails` in F10. Show the button only when it's set.
+  - Map: `location.maps_embed_url` is built from the location name and address in Dashboard > Contact details; fix the location there if the pin is wrong (see "Known flaws").
 - **Done when:** one section with everything on it, readable on a phone, in every language.
 
 ### F8: Page weight (Low, last)
@@ -169,7 +169,7 @@ Follow README > "Adding a new section", step by step:
 Pick these up if there's time, or hand them to the owner as notes. **Bold = worth fixing before hand-over.**
 
 **Content and facts (need the owner)**
-- **Map points to the wrong place:** the Google Maps embed copied from the old site is centred near Depok/Jakarta, not Bintan. Get the farm's own embed link (`LOCATION_MAPS_EMBED_URL`).
+- **Map points to the wrong place:** the Google Maps embed copied from the old site is centred near Depok/Jakarta, not Bintan. The map is now built from the location name and address in Dashboard > Contact details: enter the farm's exact name/address there and check the pin.
 - **Product photos are stock photos:** the three product cards use Unsplash coffee pictures, not her actual packs. Take real product photos on site.
 - **Check the contact details work:** the email is `hello@kopisangit.com`, but the site's domain is `kopisangitbintan.com`. Send a test email and check that the Instagram handle exists.
 - Check the claims: "5 Ha+", "7+ years", "24/7 WhatsApp service", "3 variants".
