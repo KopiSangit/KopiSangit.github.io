@@ -1,0 +1,33 @@
+{% load site_tags %}<section id="kebun" class="section">
+    <div class="container">
+        <div class="section-head reveal">
+            <div class="eyebrow">{{ text.journey_eyebrow }}</div>
+            <h2 class="heading">{{ text.journey_title }}</h2>
+        </div>
+
+        <div class="journey">
+            {% for step in steps %}
+            <div class="reveal" style="transition-delay: {% widthratio forloop.counter0 1 15 %}0ms">
+                <div class="journey__step {% cycle 'journey__step--a' 'journey__step--b' %}{% if forloop.first %} journey__step--first{% endif %}" id="step-{{ step.step_number }}">
+                    <div class="journey__number">{{ step.step_number }}</div>
+                    {% if step.image %}<div class="journey__image"><img src="{% media step.image %}" alt="{{ step.title }}" loading="lazy"></div>{% endif %}
+                    <h3 class="journey__title">{{ step.title }}</h3>
+                    <p class="journey__text">{{ step.description }}</p>
+                    {% if not forloop.last %}<div class="journey__connector desktop-only"></div>{% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if quote %}
+        <div class="reveal quote" style="transition-delay: .3s">
+            <img src="{% media quote.image 'journey/quote.jpg' %}" alt="" loading="lazy">
+            <div class="quote__overlay"></div>
+            <div class="quote__text">
+                <div class="quote__body">&quot;{{ quote.quote }}&quot;</div>
+                <div class="quote__author">&mdash; {{ quote.author }}</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>

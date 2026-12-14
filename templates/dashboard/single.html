@@ -1,0 +1,14 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{{ cfg.title }}{% endblock %}
+{% block heading %}{{ cfg.title }}{% endblock %}
+{% block content %}
+<p class="help">{{ cfg.help }}</p>
+{% include "dashboard/_lang_tabs.html" %}
+<form method="post" enctype="multipart/form-data" class="card form">
+    {% csrf_token %}
+    <input type="hidden" name="lang" value="{{ lang }}">
+    {% if not instance.pk %}<div class="message message--warning">No {{ lang|upper }} version yet. Fill this in to create it.</div>{% endif %}
+    {% include "dashboard/_form_fields.html" %}
+    <div class="form__actions"><button type="submit" class="button button--primary">Save {{ lang|upper }}</button></div>
+</form>
+{% endblock %}

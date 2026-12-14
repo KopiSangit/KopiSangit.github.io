@@ -1,1 +1,71 @@
-# KopiSangit
+# Kopi Sangit – Django site
+
+The Kopi Sangit Bawah Langit website rebuilt in Django:
+
+- **Customer side:** one page (English at `/`, Indonesian at `/id/`). It has the same sections and look as kopisangitbintan.com: hero, about, tagline, products, farm-to-cup journey, stats, export and contact.
+- **Admin side:** a multi-page dashboard at `/dashboard/`, laid out like the Laravel admin. It has an overview, page text, hero, about, about features, products, journey steps, journey quote, statistics, export, contact details, publish and account pages.
+- **Hosting:** the customer page is built into plain HTML/CSS/JS for **GitHub Pages**. The Publish button and pushes to `main` trigger a GitHub Actions workflow that rebuilds and deploys it. See `DEPLOYMENT.md`.
+
+Stack: HTML, CSS and JavaScript (no framework or build step) plus Python/Django.
+
+## Run it on your laptop
+
+Needs **Python 3.12 or newer** (Django 6).
+
+```powershell
+cd "kopi sangit project"
+python -m venv .venv
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py loaddata content/content.json   # or: python manage.py seed_content
+python manage.py createsuperuser                 # your dashboard login
+python manage.py runserver
+```
+
+- Site: http://127.0.0.1:8000/ and http://127.0.0.1:8000/id/
+- Dashboard: http://127.0.0.1:8000/dashboard/
+- Tests: `python manage.py test`
+- Static build: `python manage.py build_static`, which writes to `dist/`. Open `dist/index.html` to check it.
+
+`.env` holds the contact details (WhatsApp, email, Instagram, location) and settings. It is git-ignored. `.env.example` is the template to share.
+
+## How the project is laid out (and the Laravel equivalent)
+
+| Here (Django) | Laravel version | What it is |
+|---|---|---|
+| `kopisangit/settings.py` | `config/` + `.env` | Settings; reads `.env` |
+| `kopisangit/urls.py`, `dashboard/urls.py` | `routes/web.php` | URLs |
+| `site_content/models.py` | `app/Models/` + migrations | Content tables (one row per language) |
+| `site_content/views.py`, `content.py` | `HomeController` | Builds the public page |
+| `dashboard/views.py`, `sections.py` | `app/Http/Controllers/Admin/*` | Admin pages |
+| `templates/site/home.html` + `partials/` | `home.blade.php` + `partials/` | Public page templates |
+| `templates/dashboard/` | `resources/views/admin/` | Admin templates |
+| `static/css`, `static/js` | inline styles / scripts | Front-end files |
+| `media/` | `storage/app/public` | Images (logo, photos, contact icons) |
+| `site_content/management/commands/` | `database/seeders` + `artisan` commands | `seed_content`, `export_content`, `build_static` |
+| `.github/workflows/deploy.yml` | (none: the Laravel site was uploaded to cPanel by hand) | CI/CD to GitHub Pages |
+
+### Changes compared to the Laravel site
+- The headings that were hard-coded in `HomeController` (e.g. "Our Products") are now editable under **Page text**.
+- Contact details come from `.env`, as agreed. They are not stored in the database.
+- On the Indonesian page, the Export heading and the scroll hint are now translated. On the live site they still show "Export & Import / Bring Kopi Sangit to the World" and "GULIR" in both languages.
+- Tasting notes are one comma-separated field per product instead of a separate table.
+- Each journey step has its own link (`#step-01` … `#step-04`), which the QR signs at each stage can point to.
+
+### Adding a new section (e.g. FAQ) or a language (e.g. Mandarin)
+- **Section:** add a model in `site_content/models.py`, then run `makemigrations` and `migrate`. Add it to `dashboard/sections.py` (one entry plus one `NAV` link), load it in `site_content/content.py`, and add a partial in `templates/site/partials/` with one `{% include %}` in `home.html`.
+- **Language:** add `("zh", "中文")` to `SITE_LANGUAGES` in `settings.py` and run `makemigrations`. Every language tab, the language switcher and the static build (`dist/zh/`) pick it up automatically. Then fill in the content for that language in the dashboard.
+
+## Images in `media/`
+These were copied from the live site on 14 Dec 2026. The hero photo, the first journey photo and the contact icons are the owner's uploads. The other photos are Unsplash photos that the live site was hot-linking. Unsplash's licence allows this use, but real farm photos would be better.
+
+| File | Used for |
+|---|---|
+| `logo.png` | Navbar, footer, favicon (a copy is in `static/img/` for the dashboard) |
+| `hero/hero.jpg` | Hero background |
+| `about/about.jpg` | About photo |
+| `products/regular.jpg`, `dark.jpg`, `excelsa.jpg` | Product cards |
+| `journey/step-1-plant.jpg` … `step-4-pack.jpg` | Journey steps |
+| `journey/quote.jpg` | Big quote photo |
+| `contact/whatsapp.png`, `email.png`, `instagram.png` | Contact cards |

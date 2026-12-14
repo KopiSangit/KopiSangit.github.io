@@ -1,0 +1,51 @@
+{
+    // Terminal > Run Task... (or Ctrl+Shift+P > "Tasks: Run Task")
+    "version": "2.0.0",
+    "windows": {
+        "options": { "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"] } }
+    },
+    "tasks": [
+        {
+            "label": "Kopi Sangit: 1. first-time setup",
+            "detail": "Create .venv, install packages, create the database and load the site content",
+            "type": "shell",
+            "windows": {
+                "command": "python -m venv .venv; .venv\\Scripts\\python -m pip install --upgrade pip; .venv\\Scripts\\python -m pip install -r requirements.txt; .venv\\Scripts\\python manage.py migrate; .venv\\Scripts\\python manage.py loaddata content/content.json"
+            },
+            "command": "python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt && .venv/bin/python manage.py migrate && .venv/bin/python manage.py loaddata content/content.json",
+            "problemMatcher": []
+        },
+        {
+            "label": "Kopi Sangit: 2. create admin login",
+            "detail": "Asks for a username and password for /dashboard/",
+            "type": "shell",
+            "windows": { "command": ".venv\\Scripts\\python manage.py createsuperuser" },
+            "command": ".venv/bin/python manage.py createsuperuser",
+            "problemMatcher": []
+        },
+        {
+            "label": "Kopi Sangit: 3. run server",
+            "detail": "http://127.0.0.1:8000/  and  http://127.0.0.1:8000/dashboard/",
+            "type": "shell",
+            "windows": { "command": ".venv\\Scripts\\python manage.py runserver" },
+            "command": ".venv/bin/python manage.py runserver",
+            "isBackground": true,
+            "problemMatcher": [],
+            "group": { "kind": "build", "isDefault": true }
+        },
+        {
+            "label": "Kopi Sangit: run tests",
+            "type": "shell",
+            "windows": { "command": ".venv\\Scripts\\python manage.py test" },
+            "command": ".venv/bin/python manage.py test",
+            "problemMatcher": []
+        },
+        {
+            "label": "Kopi Sangit: build static site (dist/)",
+            "type": "shell",
+            "windows": { "command": ".venv\\Scripts\\python manage.py build_static" },
+            "command": ".venv/bin/python manage.py build_static",
+            "problemMatcher": []
+        }
+    ]
+}

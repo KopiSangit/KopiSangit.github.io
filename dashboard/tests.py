@@ -1,0 +1,94 @@
+"""Run with: python manage.py test"""
+import shutil
+import tempfile
+from pathlib import Path
+
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+
+from site_content.models import AboutFeature, Hero, JourneyStep, Product, PublishLog
+
+from .sections import LIST, SINGLE
+
+
+class DashboardTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", verbosity=0)
+        cls.admin = get_user_model().objects.create_user("owner", password="pw-123456!", is_staff=True)
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+
+    def test_login_required(self):
+        self.client.logout()
+        resp = self.client.get("/dashboard/")
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/dashboard/login/", resp["Location"])
+
+    def test_every_page_opens(self):
+        urls = ["/dashboard/", "/dashboard/contact/", "/dashboard/publish/", "/dashboard/account/"]
+        for slug in SINGLE:
+            urls += [f"/dashboard/edit/{slug}/?lang=en", f"/dashboard/edit/{slug}/?lang=id"]
+        for slug in LIST:
+            urls += [f"/dashboard/list/{slug}/?lang=en", f"/dashboard/list/{slug}/new/?lang=id"]
+        urls.append(f"/dashboard/list/products/{Product.objects.first().pk}/")
+        for url in urls:
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+
+    def test_edit_single(self):
+        data = {f: getattr(Hero.objects.get(language="en"), f) for f in SINGLE["hero"]["fields"] if f != "image"}
+        data.update(title="New title", lang="en")
+        self.client.post("/dashboard/edit/hero/?lang=en", data)
+        self.assertEqual(Hero.objects.get(language="en").title, "New title")
+
+    def test_add_move_delete(self):
+        self.client.post("/dashboard/list/about-features/new/?lang=en",
+                         {"icon": "*", "title": "Fifth", "description": "x", "lang": "en"})
+        new = AboutFeature.objects.get(title="Fifth")
+        self.assertEqual(new.order, 5)
+        self.client.post(f"/dashboard/list/about-features/{new.pk}/up/")
+        new.refresh_from_db()
+        self.assertEqual(new.order, 4)
+        first = JourneyStep.objects.get(language="en", order=1)
+        self.client.post(f"/dashboard/list/journey/{first.pk}/delete/")
+        self.assertEqual(list(JourneyStep.objects.filter(language="en").values_list("order", flat=True)), [1, 2, 3])
+
+    def test_unknown_language_and_section(self):
+        self.assertEqual(self.client.get("/dashboard/edit/hero/?lang=xx").status_code, 404)
+        self.assertEqual(self.client.get("/dashboard/list/nope/").status_code, 404)
+
+
+class PublicSiteTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", verbosity=0)
+
+    def test_pages(self):
+        en = self.client.get("/")
+        self.assertContains(en, "From Farm to Cup")
+        self.assertContains(en, 'href="static/css/site.css"')
+        idn = self.client.get("/id/")
+        self.assertContains(idn, "Dari Kebun ke Cangkir")
+        self.assertContains(idn, 'href="../static/css/site.css"')
+        self.assertEqual(self.client.get("/xx/").status_code, 404)
+
+    def test_hidden_product(self):
+        Product.objects.filter(name="Kopi Sangit Dark").update(is_active=False)
+        self.assertNotContains(self.client.get("/"), "Kopi Sangit Dark")
+
+    def test_build_static_and_local_publish(self):
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            with override_settings(STATIC_BUILD_DIR=tmp / "dist", BASE_DIR=tmp, GITHUB_REPO="", GITHUB_DISPATCH_TOKEN=""):
+                from dashboard.publish import publish
+                ok, _ = publish("test")
+                self.assertTrue(ok)
+            self.assertTrue((tmp / "dist" / "index.html").exists())
+            self.assertTrue((tmp / "dist" / "id" / "index.html").exists())
+            self.assertTrue((tmp / "dist" / ".nojekyll").exists())
+            self.assertTrue((tmp / "content" / "content.json").exists())
+            self.assertEqual(PublishLog.objects.filter(ok=True).count(), 1)
+        finally:
+            shutil.rmtree(tmp)

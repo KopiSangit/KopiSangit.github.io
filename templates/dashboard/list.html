@@ -1,0 +1,35 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{{ cfg.title }}{% endblock %}
+{% block heading %}{{ cfg.title }}{% endblock %}
+{% block content %}
+<p class="help">{{ cfg.help }}</p>
+<div class="toolbar">
+    {% include "dashboard/_lang_tabs.html" %}
+    <a class="button button--primary" href="{% url 'dashboard:item_new' section %}?lang={{ lang }}">+ Add {{ cfg.item }}</a>
+</div>
+<div class="card">
+    {% if rows %}
+    <table class="table">
+        <thead><tr><th>#</th>{% for c in columns %}<th>{{ c|capfirst }}</th>{% endfor %}<th class="table__actions">Actions</th></tr></thead>
+        <tbody>
+        {% for row in rows %}
+        <tr>
+            <td>{{ forloop.counter }}</td>
+            {% for cell in row.cells %}
+            <td>{% if forloop.counter0 in image_cols %}{% if cell %}<img class="thumb" src="{{ cell.url }}" alt="">{% endif %}{% elif cell is True %}Yes{% elif cell is False %}Hidden{% else %}{{ cell|truncatechars:70 }}{% endif %}</td>
+            {% endfor %}
+            <td class="table__actions">
+                <form method="post" action="{% url 'dashboard:item_move' section row.obj.pk 'up' %}">{% csrf_token %}<button class="icon-button" title="Move up" {% if forloop.first %}disabled{% endif %}>&uarr;</button></form>
+                <form method="post" action="{% url 'dashboard:item_move' section row.obj.pk 'down' %}">{% csrf_token %}<button class="icon-button" title="Move down" {% if forloop.last %}disabled{% endif %}>&darr;</button></form>
+                <a class="button button--small" href="{% url 'dashboard:item_edit' section row.obj.pk %}">Edit</a>
+                <form method="post" action="{% url 'dashboard:item_delete' section row.obj.pk %}" data-confirm="Delete this {{ cfg.item }}?">{% csrf_token %}<button class="button button--small button--danger">Delete</button></form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Nothing here yet for {{ lang|upper }}.</p>
+    {% endif %}
+</div>
+{% endblock %}

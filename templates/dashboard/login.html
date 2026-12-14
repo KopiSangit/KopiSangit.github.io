@@ -1,0 +1,21 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log in · Kopi Sangit</title>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+</head>
+<body class="login">
+    <form method="post" class="login__card">
+        {% csrf_token %}
+        <img src="{% static 'img/logo.png' %}" alt="Kopi Sangit" class="login__logo">
+        <h1>Admin panel</h1>
+        {% if form.errors %}<div class="message message--error">Wrong username or password.</div>{% endif %}
+        <div class="field"><label for="id_username">Username</label>{{ form.username }}</div>
+        <div class="field"><label for="id_password">Password</label>{{ form.password }}</div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="button button--primary button--wide">Log in</button>
+    </form>
+</body>
+</html>

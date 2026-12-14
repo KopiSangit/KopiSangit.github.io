@@ -1,0 +1,185 @@
+"""
+Content shown on the public one-page site.
+
+Like the Laravel version, every piece of text is stored once per language
+(`language` = "en" / "id"). Contact details (WhatsApp, email, Instagram,
+location) are NOT stored here: they come from .env (settings.CONTACT).
+"""
+from django.conf import settings
+from django.db import models
+
+LANGUAGE_CHOICES = [(code, label) for code, label in settings.SITE_LANGUAGES]
+
+
+class LanguageModel(models.Model):
+    language = models.CharField(max_length=5, choices=LANGUAGE_CHOICES, default="en")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        abstract = True
+
+
+class OrderedLanguageModel(LanguageModel):
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        abstract = True
+        ordering = ["language", "order", "id"]
+
+
+# --------------------------------------------------------------- one row per language
+class SiteText(LanguageModel):
+    """Headings and small texts around the page (the Laravel version hard-coded these)."""
+
+    nav_about = models.CharField("Menu: about", max_length=60)
+    nav_products = models.CharField("Menu: products", max_length=60)
+    nav_journey = models.CharField("Menu: plantation / journey", max_length=60)
+    nav_export = models.CharField("Menu: export", max_length=60)
+    nav_contact = models.CharField("Menu: contact", max_length=60)
+    scroll_label = models.CharField("Scroll hint under the banner", max_length=30)
+
+    tagline = models.CharField("Gold quote strip", max_length=255)
+
+    products_eyebrow = models.CharField("Products: small heading", max_length=80)
+    products_title = models.CharField("Products: title", max_length=120)
+    products_description = models.TextField("Products: intro")
+    products_cta = models.CharField("Products: order button", max_length=60)
+
+    journey_eyebrow = models.CharField("Journey: small heading", max_length=80)
+    journey_title = models.CharField("Journey: title", max_length=120)
+
+    export_eyebrow = models.CharField("Export: small heading", max_length=80)
+    export_title = models.CharField("Export: title", max_length=120)
+    export_description = models.TextField("Export: intro")
+
+    contact_eyebrow = models.CharField("Contact: small heading", max_length=80)
+    contact_title = models.CharField("Contact: title", max_length=120)
+    contact_description = models.TextField("Contact: intro")
+    map_title = models.CharField("Contact: map heading", max_length=80)
+
+    footer_tagline = models.CharField("Footer: tagline under the name", max_length=80)
+    footer_description = models.TextField("Footer: description")
+    footer_nav_title = models.CharField("Footer: links heading", max_length=60)
+    footer_contact_title = models.CharField("Footer: contact heading", max_length=60)
+    copyright = models.CharField("Footer: copyright (use {year})", max_length=120)
+
+    class Meta:
+        verbose_name = "page text"
+        constraints = [models.UniqueConstraint(fields=["language"], name="sitetext_one_per_language")]
+
+    def __str__(self):
+        return f"Page text ({self.language})"
+
+
+class Hero(LanguageModel):
+    badge = models.CharField(max_length=120)
+    title = models.CharField(max_length=120)
+    subtitle = models.CharField(max_length=120)
+    description = models.TextField()
+    image = models.ImageField(upload_to="hero/", blank=True)
+    cta_products = models.CharField("Button 1 (scroll to products)", max_length=60)
+    cta_whatsapp = models.CharField("Button 2 (WhatsApp)", max_length=60)
+
+    class Meta:
+        verbose_name = "hero banner"
+        constraints = [models.UniqueConstraint(fields=["language"], name="hero_one_per_language")]
+
+    def __str__(self):
+        return f"Hero ({self.language})"
+
+
+class About(LanguageModel):
+    eyebrow = models.CharField("Small heading", max_length=80)
+    title = models.CharField(max_length=160)
+    description = models.TextField()
+    image = models.ImageField(upload_to="about/", blank=True)
+    stat_value = models.CharField("Badge number", max_length=20)
+    stat_label = models.CharField("Badge label", max_length=60)
+
+    class Meta:
+        verbose_name = "about section"
+        constraints = [models.UniqueConstraint(fields=["language"], name="about_one_per_language")]
+
+    def __str__(self):
+        return f"About ({self.language})"
+
+
+class JourneyQuote(LanguageModel):
+    quote = models.TextField()
+    author = models.CharField(max_length=120)
+    image = models.ImageField(upload_to="journey/", blank=True)
+
+    class Meta:
+        verbose_name = "journey quote"
+        constraints = [models.UniqueConstraint(fields=["language"], name="quote_one_per_language")]
+
+    def __str__(self):
+        return f"Journey quote ({self.language})"
+
+
+# --------------------------------------------------------------- lists per language
+class AboutFeature(OrderedLanguageModel):
+    icon = models.CharField("Icon (emoji)", max_length=8)
+    title = models.CharField(max_length=80)
+    description = models.CharField(max_length=160)
+
+    def __str__(self):
+        return self.title
+
+
+class Product(OrderedLanguageModel):
+    name = models.CharField(max_length=120)
+    badge = models.CharField(max_length=40, blank=True)
+    roast_level = models.CharField(max_length=60)
+    description = models.TextField()
+    notes = models.CharField("Tasting notes (comma separated)", max_length=255, blank=True)
+    image = models.ImageField(upload_to="products/", blank=True)
+    is_active = models.BooleanField("Show on site", default=True)
+
+    def note_list(self):
+        return [n.strip() for n in self.notes.split(",") if n.strip()]
+
+    def __str__(self):
+        return self.name
+
+
+class JourneyStep(OrderedLanguageModel):
+    title = models.CharField(max_length=120)
+    description = models.TextField()
+    image = models.ImageField(upload_to="journey/", blank=True)
+
+    @property
+    def step_number(self):
+        return f"{self.order:02d}"
+
+    def __str__(self):
+        return f"{self.step_number} {self.title}"
+
+
+class Statistic(OrderedLanguageModel):
+    value = models.CharField(max_length=20)
+    label = models.CharField(max_length=80)
+
+    def __str__(self):
+        return f"{self.value} {self.label}"
+
+
+class ExportFeature(OrderedLanguageModel):
+    icon = models.CharField("Icon (emoji)", max_length=8)
+    title = models.CharField(max_length=80)
+    description = models.TextField()
+
+    def __str__(self):
+        return self.title
+
+
+class PublishLog(models.Model):
+    """One row each time someone presses Publish in the dashboard."""
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    user = models.CharField(max_length=150, blank=True)
+    ok = models.BooleanField(default=False)
+    message = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]

@@ -1,0 +1,96 @@
+# Builds the Django site into static HTML and deploys it to GitHub Pages.
+#
+# Runs when:
+#   - code or content is pushed to main          (local mode: content/content.json)
+#   - the dashboard's Publish button is pressed   (repository_dispatch "content-updated")
+#   - you click "Run workflow" in the Actions tab (workflow_dispatch)
+#   - every Monday (a harmless rebuild; in hosted mode it also keeps a free database from pausing)
+#
+# One-time setup: repo Settings > Pages > Source = "GitHub Actions".
+# Contact details: Settings > Secrets and variables > Actions > Variables
+#   (WHATSAPP_NUMBER, WHATSAPP_DISPLAY, CONTACT_EMAIL, INSTAGRAM_HANDLE, LOCATION_NAME,
+#    LOCATION_ADDRESS, LOCATION_MAPS_LINK, LOCATION_MAPS_EMBED_URL, SITE_URL, CUSTOM_DOMAIN)
+# Hosted mode only, as Secrets: DATABASE_URL (+ MEDIA_S3_* if images are in cloud storage).
+
+name: Build and deploy site
+
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [content-updated]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * 1"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_SECRET_KEY: build-only-not-secret
+      DJANGO_DEBUG: "false"
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      MEDIA_S3_BUCKET: ${{ secrets.MEDIA_S3_BUCKET }}
+      MEDIA_S3_ENDPOINT: ${{ secrets.MEDIA_S3_ENDPOINT }}
+      MEDIA_S3_REGION: ${{ secrets.MEDIA_S3_REGION }}
+      MEDIA_S3_ACCESS_KEY: ${{ secrets.MEDIA_S3_ACCESS_KEY }}
+      MEDIA_S3_SECRET_KEY: ${{ secrets.MEDIA_S3_SECRET_KEY }}
+      MEDIA_PUBLIC_DOMAIN: ${{ vars.MEDIA_PUBLIC_DOMAIN }}
+      WHATSAPP_NUMBER: ${{ vars.WHATSAPP_NUMBER }}
+      WHATSAPP_DISPLAY: ${{ vars.WHATSAPP_DISPLAY }}
+      CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+      INSTAGRAM_HANDLE: ${{ vars.INSTAGRAM_HANDLE }}
+      LOCATION_NAME: ${{ vars.LOCATION_NAME }}
+      LOCATION_ADDRESS: ${{ vars.LOCATION_ADDRESS }}
+      LOCATION_MAPS_LINK: ${{ vars.LOCATION_MAPS_LINK }}
+      LOCATION_MAPS_EMBED_URL: ${{ vars.LOCATION_MAPS_EMBED_URL }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        if: env.DATABASE_URL == ''
+        run: python manage.py test
+
+      - name: Load content from content/content.json (local mode)
+        if: env.DATABASE_URL == ''
+        run: |
+          python manage.py migrate --noinput
+          python manage.py loaddata content/content.json
+
+      - name: Build static site
+        run: python manage.py build_static --out dist
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

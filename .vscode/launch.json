@@ -1,0 +1,16 @@
+{
+    // Run and Debug (F5): starts the Django server with the debugger attached.
+    // Needs the Python extension and the .venv from the "first-time setup" task.
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Django: run server",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/manage.py",
+            "args": ["runserver"],
+            "django": true,
+            "justMyCode": true
+        }
+    ]
+}

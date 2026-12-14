@@ -1,0 +1,1 @@
+<div class="lang-switch">{% for l in languages %}<a href="{{ l.href|default:'./' }}" class="{% if l.active %}is-active{% endif %}" hreflang="{{ l.code }}">{{ l.label }}</a>{% endfor %}</div>

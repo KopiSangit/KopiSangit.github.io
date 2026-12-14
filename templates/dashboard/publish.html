@@ -1,0 +1,24 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Publish{% endblock %}
+{% block heading %}Publish{% endblock %}
+{% block content %}
+<div class="card">
+    {% if unpublished %}<p><strong>There are saved changes that are not live yet.</strong></p>{% else %}<p>No changes since the last publish.</p>{% endif %}
+    {% if github_mode %}
+    <p>Publishing asks GitHub (<code>{{ repo }}</code>) to rebuild the static site. It is usually live 1-2 minutes later.</p>
+    {% else %}
+    <p>Local mode: publishing saves the content to <code>content/content.json</code> and builds the site into <code>dist/</code>. Then commit and push the project to GitHub; the push updates the live site.</p>
+    {% endif %}
+    {% if auto %}<p><small>Auto-publish is on: every save also publishes.</small></p>{% endif %}
+    <form method="post">{% csrf_token %}<button class="button button--primary">Publish now</button></form>
+</div>
+<div class="card">
+    <h2>History</h2>
+    {% if logs %}
+    <table class="table">
+        <thead><tr><th>When</th><th>Who</th><th>Result</th></tr></thead>
+        <tbody>{% for log in logs %}<tr><td>{{ log.created_at|date:"j M Y, H:i" }}</td><td>{{ log.user }}</td><td>{% if log.ok %}&#10003;{% else %}&#10007;{% endif %} {{ log.message }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p>Nothing published yet.</p>{% endif %}
+</div>
+{% endblock %}

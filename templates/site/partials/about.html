@@ -1,0 +1,33 @@
+{% load site_tags %}{% if about %}<section id="tentang" class="section about">
+    <div class="about__circle about__circle--1"></div>
+    <div class="about__circle about__circle--2"></div>
+
+    <div class="container about__grid">
+        <div class="reveal">
+            <div class="about__image">
+                <img src="{% media about.image 'about/about.jpg' %}" alt="{{ about.title }}">
+                <div class="about__badge">
+                    <div class="about__badge-value">{{ about.stat_value }}</div>
+                    <div class="about__badge-label">{{ about.stat_label }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="reveal" style="transition-delay: .2s">
+            <div class="eyebrow">{{ about.eyebrow }}</div>
+            <h2 class="heading">{{ about.title }}</h2>
+            <div class="about__text">{{ about.description|linebreaksbr }}</div>
+            <div class="about__features">
+                {% for f in about_features %}
+                <div class="about__feature">
+                    <span class="about__feature-icon">{{ f.icon }}</span>
+                    <div>
+                        <div class="about__feature-title">{{ f.title }}</div>
+                        <div class="about__feature-text">{{ f.description }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>{% endif %}

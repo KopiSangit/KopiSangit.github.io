@@ -1,0 +1,18 @@
+{% load site_tags %}{% if hero %}<section class="hero">
+    <img class="hero__bg" src="{% media hero.image 'hero/hero.jpg' %}" alt="">
+    <div class="hero__overlay"></div>
+    <div class="hero__grain"></div>
+
+    <div class="hero__content">
+        <div class="hero__badge">{{ hero.badge }}</div>
+        <h1 class="hero__title">{{ hero.title }}</h1>
+        <p class="hero__subtitle">&quot;{{ hero.subtitle }}&quot;</p>
+        <p class="hero__text">{{ hero.description }}</p>
+        <div class="hero__buttons">
+            <a href="#produk" class="btn btn--solid">{{ hero.cta_products }}</a>
+            <a href="{{ whatsapp_link }}" target="_blank" rel="noreferrer" class="btn btn--outline">{{ hero.cta_whatsapp }}</a>
+        </div>
+    </div>
+
+    <div class="hero__scroll"><span>{{ text.scroll_label }}</span><div></div></div>
+</section>{% endif %}

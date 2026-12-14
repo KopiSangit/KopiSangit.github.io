@@ -1,0 +1,19 @@
+{% load site_tags %}<nav id="navbar" class="navbar">
+    <div class="navbar__inner">
+        <a href="#" class="navbar__logo"><img src="{% media 'logo.png' %}" alt="Kopi Sangit"></a>
+
+        <div class="navbar__links desktop-only">
+            {% for label, href in nav %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
+            {% include "site/partials/lang_switch.html" %}
+        </div>
+
+        <button id="hamburger" class="hamburger mobile-only" aria-label="Toggle menu" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+    </div>
+
+    <div id="mobile-menu" class="mobile-menu" hidden>
+        {% for label, href in nav %}<a href="{{ href }}" class="mobile-menu__link">{{ label }}</a>{% endfor %}
+        <div class="mobile-menu__lang">{% include "site/partials/lang_switch.html" %}</div>
+    </div>
+</nav>

@@ -1,0 +1,10 @@
+{% if stats %}<div class="stats">
+    <div class="stats__grid" style="--count: {{ stats|length }}">
+        {% for s in stats %}
+        <div class="reveal" style="transition-delay: {% widthratio forloop.counter0 1 10 %}0ms">
+            <div class="stats__value">{{ s.value }}</div>
+            <div class="stats__label">{{ s.label }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>{% endif %}

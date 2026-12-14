@@ -1,0 +1,37 @@
+{% load site_tags %}<section id="kontak" class="section">
+    <div class="container">
+        <div class="section-head reveal">
+            <div class="eyebrow">{{ text.contact_eyebrow }}</div>
+            <h2 class="heading">{{ text.contact_title }}</h2>
+            <p class="section-head__text">{{ text.contact_description }}</p>
+        </div>
+
+        <div class="contact">
+            <div class="reveal contact__list" style="transition-delay: .1s">
+                {% for c in contacts %}
+                <a href="{{ c.link }}" {% if c.link|slice:":4" == "http" %}target="_blank" rel="noreferrer"{% endif %} class="contact-card">
+                    <img src="{% media c.icon %}" alt="{{ c.title }}" class="contact-card__icon">
+                    <div class="contact-card__info">
+                        <div class="contact-card__title">{{ c.title }}</div>
+                        <div class="contact-card__detail">{{ c.detail }}</div>
+                    </div>
+                    <div class="contact-card__arrow">&rarr;</div>
+                </a>
+                {% endfor %}
+            </div>
+
+            <div class="reveal" style="transition-delay: .2s">
+                <div class="map">
+                    <h3 class="map__title">{{ text.map_title }}</h3>
+                    <p class="map__address">{{ location.location_name }}<br>{{ location.location_address }}</p>
+                    {% if location.maps_embed_url %}
+                    <div class="map__frame">
+                        <iframe src="{{ location.maps_embed_url }}" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="{{ location.location_name }}"></iframe>
+                    </div>
+                    {% endif %}
+                    {% if location.maps_link %}<a class="map__link" href="{{ location.maps_link }}" target="_blank" rel="noreferrer">Google Maps &rarr;</a>{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

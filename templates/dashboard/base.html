@@ -1,0 +1,40 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Dashboard{% endblock %} · Kopi Sangit</title>
+    <link rel="icon" href="{% static 'img/logo.png' %}">
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+</head>
+<body>
+<div class="layout">
+    <header class="topbar mobile-only">
+        <button class="topbar__menu" id="sidebar-toggle" aria-label="Menu">&#9776;</button>
+        <span>Kopi Sangit Admin</span>
+    </header>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar__brand">
+            <img src="{% static 'img/logo.png' %}" alt="">
+            <div><strong>Kopi Sangit</strong><small>Admin panel</small></div>
+        </div>
+        <div class="sidebar__user">{{ user.get_username }}</div>
+        <nav class="sidebar__nav">
+            {% for item in dashboard_nav %}<a href="{{ item.url }}" class="{% if item.active %}is-active{% endif %}">{{ item.label }}</a>{% endfor %}
+        </nav>
+        <div class="sidebar__footer">
+            <a href="/" target="_blank">View site &nearr;</a>
+            <form method="post" action="{% url 'dashboard:logout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
+        </div>
+    </aside>
+
+    <main class="main">
+        <h1 class="page-title">{% block heading %}{% endblock %}</h1>
+        {% if messages %}<div class="messages">{% for m in messages %}<div class="message message--{{ m.tags }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+        {% block content %}{% endblock %}
+    </main>
+</div>
+<script src="{% static 'js/dashboard.js' %}"></script>
+</body>
+</html>
