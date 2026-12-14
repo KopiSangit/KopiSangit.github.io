@@ -3,10 +3,12 @@ import os
 import shutil
 import tempfile
 from datetime import date
+from io import StringIO
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 
@@ -142,6 +144,24 @@ class PublicSiteTests(TestCase):
             self.assertEqual(PublishLog.objects.filter(ok=True).count(), 1)
         finally:
             shutil.rmtree(tmp)
+
+    def test_build_static_copies_cloud_photos_and_links_them_locally(self):
+        cloud = {**settings.STORAGES, "default": {
+            "BACKEND": "django.core.files.storage.InMemoryStorage",
+            "OPTIONS": {"base_url": "https://bucket.example.com/"},
+        }}
+        out = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        with override_settings(STORAGES=cloud):
+            from django.core.files.storage import default_storage
+            default_storage.save("products/cloud.webp", ContentFile(b"webp-bytes"))
+            product = Product.objects.filter(language="en").order_by("order").first()
+            Product.objects.filter(pk=product.pk).update(image="products/cloud.webp")
+            call_command("build_static", out=str(out), stdout=StringIO())
+        html = (out / "index.html").read_text(encoding="utf-8")
+        self.assertIn('src="media/products/cloud.webp"', html)
+        self.assertNotIn("bucket.example.com", html)
+        self.assertEqual((out / "media" / "products" / "cloud.webp").read_bytes(), b"webp-bytes")
 
 
 class ImageOptimisationTests(TestCase):

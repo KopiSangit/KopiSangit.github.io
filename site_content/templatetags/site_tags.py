@@ -18,16 +18,14 @@ def media(context, file_field, fallback=""):
     Works with an ImageField or a plain path. If the file lives in cloud storage
     (an absolute https URL), that URL is used as is."""
     if hasattr(file_field, "name"):
-        if file_field.name:
+        name = file_field.name or fallback
+        if file_field.name and not context.get("static_build"):
             try:
                 url = file_field.url
             except ValueError:
                 url = ""
             if url.startswith(("http://", "https://")):
                 return url
-            name = file_field.name
-        else:
-            name = fallback
     else:
         name = file_field or fallback
     if not name:
