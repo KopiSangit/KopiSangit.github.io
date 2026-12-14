@@ -145,8 +145,13 @@ CONTACT = {
     "instagram_handle": env("INSTAGRAM_HANDLE", "kopisangitbintan"),
     "location_name": env("LOCATION_NAME", "Kopi Sangit Bawah Langit"),
     "location_address": env("LOCATION_ADDRESS", "Bintan, Kepulauan Riau, Indonesia"),
-    "maps_link": env("LOCATION_MAPS_LINK", ""),
-    "maps_embed_url": env("LOCATION_MAPS_EMBED_URL", ""),
+    # The farm's Google Maps listing: "Coffee Plantation 'Kopi Sangit Bawah Langit'
+    # & Kampung Kelulut", Kp. Bangun Rejo, Kota Baru, Teluk Sebong, Bintan.
+    # Place ID ChIJ0c8lXyx52TERapXhX5FwYcw (the same listing as CID 14727176026159420778).
+    "maps_link": env("LOCATION_MAPS_LINK", "https://www.google.com/maps?cid=14727176026159420778"),
+    "maps_embed_url": env("LOCATION_MAPS_EMBED_URL", "https://maps.google.com/maps?cid=14727176026159420778&output=embed"),
+    "google_review_url": env(
+        "GOOGLE_REVIEW_URL", "https://search.google.com/local/writereview?placeid=ChIJ0c8lXyx52TERapXhX5FwYcw"),
 }
 
 # ---------------------------------------------------------------------------

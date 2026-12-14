@@ -9,7 +9,7 @@
 # One-time setup: repo Settings > Pages > Source = "GitHub Actions".
 # Contact details: Settings > Secrets and variables > Actions > Variables
 #   (WHATSAPP_NUMBER, WHATSAPP_DISPLAY, CONTACT_EMAIL, INSTAGRAM_HANDLE, LOCATION_NAME,
-#    LOCATION_ADDRESS, LOCATION_MAPS_LINK, LOCATION_MAPS_EMBED_URL, SITE_URL, CUSTOM_DOMAIN)
+#    LOCATION_ADDRESS, LOCATION_MAPS_LINK, LOCATION_MAPS_EMBED_URL, GOOGLE_REVIEW_URL, SITE_URL, CUSTOM_DOMAIN)
 # Hosted mode only, as Secrets: DATABASE_URL (+ MEDIA_S3_* if images are in cloud storage).
 
 name: Build and deploy site
@@ -53,6 +53,7 @@ jobs:
       LOCATION_ADDRESS: ${{ vars.LOCATION_ADDRESS }}
       LOCATION_MAPS_LINK: ${{ vars.LOCATION_MAPS_LINK }}
       LOCATION_MAPS_EMBED_URL: ${{ vars.LOCATION_MAPS_EMBED_URL }}
+      GOOGLE_REVIEW_URL: ${{ vars.GOOGLE_REVIEW_URL }}
       SITE_URL: ${{ vars.SITE_URL }}
       CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
     steps:

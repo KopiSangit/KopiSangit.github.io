@@ -11,7 +11,7 @@
             <div class="reveal" style="transition-delay: {% widthratio forloop.counter0 1 15 %}0ms">
                 <article class="product-card">
                     <div class="product-card__image">
-                        <img src="{% media p.image %}" alt="{{ p.name }}" loading="lazy">
+                        <img src="{% media p.image %}" alt="{{ p.name }}" loading="lazy" decoding="async">
                         {% if p.badge %}<div class="product-card__badge">{{ p.badge }}</div>{% endif %}
                     </div>
                     <div class="product-card__body">

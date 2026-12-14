@@ -5,7 +5,7 @@
     <div class="container about__grid">
         <div class="reveal">
             <div class="about__image">
-                <img src="{% media about.image 'about/about.jpg' %}" alt="{{ about.title }}">
+                <img src="{% media about.image 'about/about.webp' %}" alt="{{ about.title }}" loading="lazy" decoding="async">
                 <div class="about__badge">
                     <div class="about__badge-value">{{ about.stat_value }}</div>
                     <div class="about__badge-label">{{ about.stat_label }}</div>

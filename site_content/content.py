@@ -13,6 +13,7 @@ from .models import (
     AboutFeature,
     ExportFeature,
     Hero,
+    JourneyCard,
     JourneyQuote,
     JourneyStep,
     Product,
@@ -27,7 +28,9 @@ def page_path(code):
     return "" if code == default else f"{code}/"
 
 
-def contact_methods():
+def contact_methods(text=None):
+    """Contact cards, in the order shown: WhatsApp, Email, Instagram, Google review.
+    The review card needs the page text (its heading is translated)."""
     c = settings.CONTACT
     methods = [
         {"key": "whatsapp", "title": "WhatsApp", "detail": c["whatsapp_display"],
@@ -37,14 +40,45 @@ def contact_methods():
         {"key": "instagram", "title": "Instagram", "detail": f"@{c['instagram_handle']}",
          "link": f"https://instagram.com/{c['instagram_handle']}", "icon": "contact/instagram.png"},
     ]
+    if text and c["google_review_url"]:
+        methods.append({"key": "review", "title": text.review_title, "detail": text.review_cta,
+                        "link": c["google_review_url"], "icon": ""})
     return [m for m in methods if m["detail"].strip("@")]
+
+
+def map_embed_url(language):
+    """The Google Maps embed, with Google's own labels in the page's language."""
+    url = settings.CONTACT["maps_embed_url"]
+    if not url or "hl=" in url or "/maps/embed?pb=" in url:
+        return url
+    return f"{url}{'&' if '?' in url else '?'}hl={language}"
+
+
+def journey_stages(language, text):
+    """F3: the journey stages with their cards, numbered 1..N. Stage n opens at
+    #stage-n (the address printed on the QR signs); the older #step-0n also works."""
+    steps = list(JourneyStep.objects.filter(language=language).prefetch_related("cards"))
+    labels = {key: getattr(text, f"journey_label_{key}") for key, _ in JourneyCard.TYPES} if text else {}
+    stages = []
+    for n, step in enumerate(steps, start=1):
+        cards = list(step.cards.all())
+        for card in cards:
+            card.label = labels.get(card.card_type, "")
+        count = ""
+        if text and cards:
+            count = (text.journey_card_one if len(cards) == 1 else text.journey_card_many).replace("{n}", str(len(cards)))
+        stages.append({
+            "n": n, "step": step, "cards": cards, "count_label": count,
+            "prev": n - 1 if n > 1 else None, "next": n + 1 if n < len(steps) else None,
+        })
+    return stages
 
 
 def build_context(language, root=""):
     """`root` is the relative path back to the site root ('' or '../'), so the
     built pages also work from a sub-folder such as username.github.io/repo/."""
     text = SiteText.objects.filter(language=language).first()
-    contacts = contact_methods()
+    contacts = contact_methods(text)
     whatsapp = next((m["link"] for m in contacts if m["key"] == "whatsapp"), "#kontak")
     nav = []
     if text:
@@ -64,18 +98,20 @@ def build_context(language, root=""):
         "root": root,
         "text": text,
         "copyright": (text.copyright.replace("{year}", str(date.today().year)) if text else ""),
+        "opening_hours": [line.strip() for line in text.opening_hours.splitlines() if line.strip()] if text else [],
         "nav": nav,
         "languages": languages,
         "hero": Hero.objects.filter(language=language).first(),
         "about": About.objects.filter(language=language).first(),
         "about_features": AboutFeature.objects.filter(language=language),
         "products": Product.objects.filter(language=language, is_active=True),
-        "steps": JourneyStep.objects.filter(language=language),
+        "stages": journey_stages(language, text),
         "quote": JourneyQuote.objects.filter(language=language).first(),
         "stats": Statistic.objects.filter(language=language),
         "export_features": ExportFeature.objects.filter(language=language),
         "contacts": contacts,
         "whatsapp_link": whatsapp,
         "location": settings.CONTACT,
+        "map_embed_url": map_embed_url(language),
         "site_url": settings.SITE_URL.rstrip("/"),
     }

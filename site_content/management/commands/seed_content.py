@@ -1,6 +1,7 @@
 """
 Fill an empty database with the content currently on kopisangitbintan.com
 (English + Indonesian, copied on 14 Dec 2026). Images point to the files in media/.
+Stage cards (F3) are left empty: the owner writes those in the dashboard.
 
     python manage.py seed_content           # only fills languages that are empty
     python manage.py seed_content --reset   # wipe the content and start again
@@ -27,20 +28,19 @@ CONTENT = {
             contact_eyebrow="Contact", contact_title="Get in Touch",
             contact_description="We are ready to answer your questions about our products, prices, and partnership opportunities.",
             map_title="Our Location",
-            footer_tagline="Under the Sky",
+            review_title="Google Review", review_cta="Rate your visit", hours_title="Opening Hours",
             footer_description="Pure 100% coffee powder from our own farm. Available for export and import with guaranteed quality.",
-            footer_nav_title="Navigation", footer_contact_title="Contact",
             copyright="© {year} Kopi Sangit. All rights reserved.",
         ),
         "hero": dict(
             badge="Local Coffee MSME · Own Plantation", title="Kopi Sangit", subtitle="Bawah Langit",
             description="From our own coffee plantation, processed with love, presented as pure coffee powder with rich flavors and authentic Indonesian aroma.",
-            cta_products="View Products", cta_whatsapp="WhatsApp Us", image="hero/hero.jpg",
+            cta_products="View Products", cta_whatsapp="WhatsApp Us", image="hero/hero.webp",
         ),
         "about": dict(
             eyebrow="For the World", title="From Our Own Land,",
             description="Kopi Sangit was born from a deep love for the land and coffee. Our coffee plantation stretches under the open sky, maintained through generations with local wisdom that produces high-quality coffee beans. As an MSME built on foundations of honesty and quality, we present pure coffee powder without additives — directly from picking, processing, to your hands.",
-            stat_value="7+", stat_label="Years Processing Coffee", image="about/about.jpg",
+            stat_value="7+", stat_label="Years Processing Coffee", image="about/about.webp",
         ),
         "about_features": [
             ("🌿", "Own Plantation", "Fully managed coffee plantation"),
@@ -51,23 +51,23 @@ CONTENT = {
         "products": [
             ("Kopi Sangit Regular", "Best Seller", "Medium Roast",
              "Balanced flavor profile between mild acidity and full body. Perfect for satisfying daily brewing.",
-             "Chocolate, Caramel, Slightly Sweet", "products/regular.jpg"),
+             "Chocolate, Caramel, Slightly Sweet", "products/regular.webp"),
             ("Kopi Sangit Dark", "Signature", "Dark Roast",
              "Deep roast with strong and bold bitter taste. For brave souls who love strong coffee.",
-             "Dark Chocolate, Smoky, Bold", "products/dark.jpg"),
+             "Dark Chocolate, Smoky, Bold", "products/dark.webp"),
             ("Kopi Sangit Excelsa", "Premium", "Light-Medium Roast",
              "Local excelsa variety with unique character. Fruity and floral aroma that delights the senses.",
-             "Fruity, Floral, Wine-like", "products/excelsa.jpg"),
+             "Fruity, Floral, Wine-like", "products/excelsa.webp"),
         ],
         "steps": [
-            ("Plant & Nurture", "Coffee beans are planted and nurtured in our own plantation using traditional methods proven to produce the best fruits.", "journey/step-1-plant.jpg"),
-            ("Selective Harvest", "Coffee cherries are picked selectively only when perfectly ripe — one by one with skilled farmers hands.", "journey/step-2-harvest.jpg"),
-            ("Process & Roast", "Beans are processed using wet or natural methods, then roasted at optimal temperature to lock in flavors.", "journey/step-3-roast.jpg"),
-            ("Grind & Pack", "Coffee is freshly ground and packed neatly, ready to be shipped across the country and even abroad.", "journey/step-4-pack.jpg"),
+            ("Plant & Nurture", "Coffee beans are planted and nurtured in our own plantation using traditional methods proven to produce the best fruits.", "journey/step-1-plant.webp"),
+            ("Selective Harvest", "Coffee cherries are picked selectively only when perfectly ripe — one by one with skilled farmers hands.", "journey/step-2-harvest.webp"),
+            ("Process & Roast", "Beans are processed using wet or natural methods, then roasted at optimal temperature to lock in flavors.", "journey/step-3-roast.webp"),
+            ("Grind & Pack", "Coffee is freshly ground and packed neatly, ready to be shipped across the country and even abroad.", "journey/step-4-pack.webp"),
         ],
         "quote": dict(
             quote="Every coffee bean we pick is the result of hard work and sincere love for the earth.",
-            author="Owner of Kopi Sangit Plantation", image="journey/quote.jpg",
+            author="Owner of Kopi Sangit Plantation", image="journey/quote.webp",
         ),
         "stats": [
             ("100%", "Pure Coffee Without Additives"), ("5 Ha+", "Coffee Plantation Area"),
@@ -89,25 +89,28 @@ CONTENT = {
             products_description="Bubuk kopi premium dari biji pilihan kebun kami, diproses dengan metode tradisional terbaik.",
             products_cta="Pesan via WhatsApp",
             journey_eyebrow="Perjalanan Kopi Kami", journey_title="Dari Kebun ke Cangkir",
+            journey_stage="Tahap", journey_card_one="{n} kartu", journey_card_many="{n} kartu",
+            journey_close="Tutup", journey_prev="Tahap sebelumnya", journey_next="Tahap berikutnya",
+            journey_label_about="Tentang tahap ini", journey_label_how="Cara ditanam",
+            journey_label_fact="Fakta menarik", journey_label_try="Coba di sini", journey_label_other="Info lainnya",
             export_eyebrow="Ekspor & Impor", export_title="Bawa Kopi Sangit ke Dunia",
             export_description="Kami terbuka untuk peluang kerja sama ekspor dan impor.",
             contact_eyebrow="Kontak", contact_title="Hubungi Kami",
             contact_description="Kami siap menjawab pertanyaan Anda tentang produk, harga, dan peluang kemitraan kami.",
             map_title="Lokasi Kami",
-            footer_tagline="Bawah Langit",
+            review_title="Ulasan Google", review_cta="Beri ulasan", hours_title="Jam Buka",
             footer_description="Kopi bubuk murni 100% dari kebun sendiri. Tersedia untuk ekspor dan impor dengan kualitas terjamin.",
-            footer_nav_title="Navigasi", footer_contact_title="Kontak",
             copyright="© {year} Kopi Sangit. Semua hak dilindungi.",
         ),
         "hero": dict(
             badge="UMKM Kopi Lokal · Kebun Sendiri", title="Kopi Sangit", subtitle="Bawah Langit",
             description="Dari kebun kopi kami sendiri, diolah dengan penuh cinta, hadir sebagai kopi bubuk murni yang kaya rasa dan aroma sejati nusantara.",
-            cta_products="Lihat Produk", cta_whatsapp="WhatsApp Kami", image="hero/hero.jpg",
+            cta_products="Lihat Produk", cta_whatsapp="WhatsApp Kami", image="hero/hero.webp",
         ),
         "about": dict(
             eyebrow="Bagi Dunia.", title="Dari Tanah Kita Sendiri,",
             description="Kopi Sangit lahir dari kecintaan yang mendalam terhadap tanah dan kopi. Perkebunan kopi kami membentang di bawah langit terbuka, dipelihara dari generasi ke generasi dengan kearifan lokal yang menghasilkan biji kopi berkualitas tinggi. Sebagai UMKM yang dibangun di atas dasar kejujuran dan kualitas, kami menghadirkan bubuk kopi murni tanpa aditif — langsung dari memetik, memproses, hingga ke tangan Anda.",
-            stat_value="7+", stat_label="Tahun Memproses Kopi", image="about/about.jpg",
+            stat_value="7+", stat_label="Tahun Memproses Kopi", image="about/about.webp",
         ),
         "about_features": [
             ("🌿", "Kebun Sendiri", "Lahan kopi milik sendiri, terkelola penuh"),
@@ -118,23 +121,23 @@ CONTENT = {
         "products": [
             ("Kopi Sangit Reguler", "Terlaris", "Medium Roast",
              "Profil rasa seimbang antara keasaman ringan dan body yang penuh. Cocok untuk seduhan harian yang memuaskan.",
-             "Cokelat, Karamel, Sedikit Manis", "products/regular.jpg"),
+             "Cokelat, Karamel, Sedikit Manis", "products/regular.webp"),
             ("Kopi Sangit Hitam", "Signature", "Dark Roast",
              "Sangrai dalam, rasa pahit yang kuat dan berkarakter. Untuk jiwa-jiwa pemberani yang mencintai kopi pekat.",
-             "Dark Chocolate, Smoky, Bold", "products/dark.jpg"),
+             "Dark Chocolate, Smoky, Bold", "products/dark.webp"),
             ("Kopi Sangit Excelsa", "Premium", "Light-Medium Roast",
              "Varietas excelsa lokal dengan karakter unik. Aroma buah dan floral yang memanjakan indera.",
-             "Fruity, Floral, Wine-like", "products/excelsa.jpg"),
+             "Fruity, Floral, Wine-like", "products/excelsa.webp"),
         ],
         "steps": [
-            ("Tanam & Rawat", "Biji kopi ditanam dan dirawat di kebun sendiri dengan cara tradisional yang terbukti menghasilkan buah terbaik.", "journey/step-1-plant.jpg"),
-            ("Panen Selektif", "Buah kopi dipetik secara selektif hanya saat matang sempurna — satu demi satu dengan tangan terampil petani.", "journey/step-2-harvest.jpg"),
-            ("Proses & Sangrai", "Biji diproses dengan metode wet atau natural, lalu disangrai pada suhu optimal untuk mengunci cita rasa.", "journey/step-3-roast.jpg"),
-            ("Giling & Kemas", "Kopi digiling segar dan dikemas rapi, siap dikirim ke seluruh penjuru negeri bahkan mancanegara.", "journey/step-4-pack.jpg"),
+            ("Tanam & Rawat", "Biji kopi ditanam dan dirawat di kebun sendiri dengan cara tradisional yang terbukti menghasilkan buah terbaik.", "journey/step-1-plant.webp"),
+            ("Panen Selektif", "Buah kopi dipetik secara selektif hanya saat matang sempurna — satu demi satu dengan tangan terampil petani.", "journey/step-2-harvest.webp"),
+            ("Proses & Sangrai", "Biji diproses dengan metode wet atau natural, lalu disangrai pada suhu optimal untuk mengunci cita rasa.", "journey/step-3-roast.webp"),
+            ("Giling & Kemas", "Kopi digiling segar dan dikemas rapi, siap dikirim ke seluruh penjuru negeri bahkan mancanegara.", "journey/step-4-pack.webp"),
         ],
         "quote": dict(
             quote="Setiap biji kopi yang kami petik adalah hasil dari kerja keras dan cinta yang tulus terhadap bumi.",
-            author="Pemilik Kebun Kopi Sangit", image="journey/quote.jpg",
+            author="Pemilik Kebun Kopi Sangit", image="journey/quote.webp",
         ),
         "stats": [
             ("100%", "Kopi Murni Tanpa Campuran"), ("5 Ha+", "Luas Kebun Kopi"),

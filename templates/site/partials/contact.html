@@ -1,37 +1,49 @@
-{% load site_tags %}<section id="kontak" class="section">
-    <div class="container">
+{% load site_tags %}<footer id="kontak" class="contact-section">
+    <img class="contact-section__bg" src="{% media text.contact_image 'journey/quote.webp' %}" alt="" loading="lazy" decoding="async">
+    <div class="contact-section__overlay"></div>
+
+    <div class="container contact-section__inner">
         <div class="section-head reveal">
             <div class="eyebrow">{{ text.contact_eyebrow }}</div>
             <h2 class="heading">{{ text.contact_title }}</h2>
             <p class="section-head__text">{{ text.contact_description }}</p>
         </div>
 
-        <div class="contact">
-            <div class="reveal contact__list" style="transition-delay: .1s">
-                {% for c in contacts %}
-                <a href="{{ c.link }}" {% if c.link|slice:":4" == "http" %}target="_blank" rel="noreferrer"{% endif %} class="contact-card">
-                    <img src="{% media c.icon %}" alt="{{ c.title }}" class="contact-card__icon">
-                    <div class="contact-card__info">
-                        <div class="contact-card__title">{{ c.title }}</div>
-                        <div class="contact-card__detail">{{ c.detail }}</div>
-                    </div>
-                    <div class="contact-card__arrow">&rarr;</div>
-                </a>
-                {% endfor %}
-            </div>
+        <div class="contact-cards reveal">
+            {% for c in contacts %}
+            <a href="{{ c.link }}" {% if c.link|slice:":4" == "http" %}target="_blank" rel="noreferrer"{% endif %} class="contact-card contact-card--{{ c.key }}">
+                {% if c.icon %}<img src="{% media c.icon %}" alt="" class="contact-card__icon" width="56" height="56" loading="lazy" decoding="async">{% else %}<span class="contact-card__icon contact-card__icon--glyph" aria-hidden="true">&#9733;</span>{% endif %}
+                <span class="contact-card__info">
+                    <span class="contact-card__title">{{ c.title }}</span>
+                    <span class="contact-card__detail">{{ c.detail }}</span>
+                </span>
+            </a>
+            {% endfor %}
+        </div>
 
-            <div class="reveal" style="transition-delay: .2s">
-                <div class="map">
-                    <h3 class="map__title">{{ text.map_title }}</h3>
-                    <p class="map__address">{{ location.location_name }}<br>{{ location.location_address }}</p>
-                    {% if location.maps_embed_url %}
-                    <div class="map__frame">
-                        <iframe src="{{ location.maps_embed_url }}" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="{{ location.location_name }}"></iframe>
-                    </div>
-                    {% endif %}
-                    {% if location.maps_link %}<a class="map__link" href="{{ location.maps_link }}" target="_blank" rel="noreferrer">Google Maps &rarr;</a>{% endif %}
+        <div class="contact-info reveal{% if not opening_hours %} contact-info--no-hours{% endif %}">
+            <div class="contact-box map">
+                {% if map_embed_url %}
+                <div class="map__frame">
+                    <iframe src="{{ map_embed_url }}" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="{{ text.map_title }}: {{ location.location_name }}"></iframe>
                 </div>
+                {% else %}
+                <h3 class="contact-box__title">{{ text.map_title }}</h3>
+                <p class="map__address">{{ location.location_name }}<br>{{ location.location_address }}</p>
+                {% endif %}
+                {% if location.maps_link %}<a class="map__link" href="{{ location.maps_link }}" target="_blank" rel="noreferrer">Google Maps &rarr;</a>{% endif %}
             </div>
+            {% if opening_hours %}
+            <div class="contact-box hours">
+                <h3 class="contact-box__title">{{ text.hours_title }}</h3>
+                <ul class="hours__list">{% for line in opening_hours %}<li>{{ line }}</li>{% endfor %}</ul>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="contact-section__bottom">
+            <div>{{ copyright }}</div>
+            <nav class="contact-section__links">{% for label, href in nav %}<a href="{{ href }}">{{ label }}</a>{% endfor %}</nav>
         </div>
     </div>
-</section>
+</footer>

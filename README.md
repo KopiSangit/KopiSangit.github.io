@@ -51,7 +51,8 @@ python manage.py runserver
 - Contact details come from `.env`, as agreed. They are not stored in the database.
 - On the Indonesian page, the Export heading and the scroll hint are now translated. On the live site they still show "Export & Import / Bring Kopi Sangit to the World" and "GULIR" in both languages.
 - Tasting notes are one comma-separated field per product instead of a separate table.
-- Each journey step has its own link (`#step-01` … `#step-04`), which the QR signs at each stage can point to.
+- **Coffee journey cards (F3):** tapping a step opens its information cards (about this stage, how it's grown, fun fact, try it here, other). The owner manages them under **Journey steps → Cards**. Each step has its own link, `#stage-1` … `#stage-4`, that opens it with its cards. This is the address for the QR signs; the older `#step-01` … still works. Language comes from the page path: `/id/#stage-2`.
+- **Contact section (F6):** contact cards, map, opening hours and the old footer are one section over a full-width photo. Opening hours and the background photo are under **Page text**. The four cards are WhatsApp, Email, Instagram and Google review. The map and the review link point at the farm's Google Maps listing (Place ID `ChIJ0c8lXyx52TERapXhX5FwYcw`) unless `LOCATION_MAPS_EMBED_URL` / `GOOGLE_REVIEW_URL` override them.
 
 ### Adding a new section (e.g. FAQ) or a language (e.g. Mandarin)
 - **Section:** add a model in `site_content/models.py`, then run `makemigrations` and `migrate`. Add it to `dashboard/sections.py` (one entry plus one `NAV` link), load it in `site_content/content.py`, and add a partial in `templates/site/partials/` with one `{% include %}` in `home.html`.
@@ -63,9 +64,11 @@ These were copied from the live site on 14 Dec 2026. The hero photo, the first j
 | File | Used for |
 |---|---|
 | `logo.png` | Navbar, footer, favicon (a copy is in `static/img/` for the dashboard) |
-| `hero/hero.jpg` | Hero background |
-| `about/about.jpg` | About photo |
-| `products/regular.jpg`, `dark.jpg`, `excelsa.jpg` | Product cards |
-| `journey/step-1-plant.jpg` … `step-4-pack.jpg` | Journey steps |
-| `journey/quote.jpg` | Big quote photo |
+| `hero/hero.webp` | Hero background |
+| `about/about.webp` | About photo |
+| `products/regular.webp`, `dark.webp`, `excelsa.webp` | Product cards |
+| `journey/step-1-plant.webp` … `step-4-pack.webp` | Journey steps |
+| `journey/quote.webp` | Big quote photo |
 | `contact/whatsapp.png`, `email.png`, `instagram.png` | Contact cards |
+
+Photos are stored as **WebP**, scaled to the widest size the page shows them (`image_max_width` on each model in `site_content/models.py`). Photos uploaded in the dashboard are converted automatically when saved. For photos added any other way, run `python manage.py optimize_images --delete-originals`, then `python manage.py export_content`. The logo and contact icons stay PNG at small sizes (192 px and 112 px), so they can still be swapped by replacing the file.

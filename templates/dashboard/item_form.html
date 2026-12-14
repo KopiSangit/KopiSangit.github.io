@@ -1,11 +1,12 @@
 {% extends "dashboard/base.html" %}
 {% block title %}{{ cfg.title }}{% endblock %}
-{% block heading %}{% if obj %}Edit {{ cfg.item }}{% else %}New {{ cfg.item }} ({{ lang|upper }}){% endif %}{% endblock %}
+{% block heading %}{% if obj %}Edit {{ cfg.item }}{% else %}New {{ cfg.item }} ({{ lang|upper }}){% endif %}{% if parent %} &middot; {{ parent }}{% endif %}{% endblock %}
 {% block content %}
-<p><a href="{% url 'dashboard:list' section %}?lang={{ lang }}">&larr; Back to {{ cfg.title|lower }}</a></p>
+<p><a href="{{ back_url }}">&larr; Back to {{ cfg.title|lower }}</a></p>
 <form method="post" enctype="multipart/form-data" class="card form">
     {% csrf_token %}
     <input type="hidden" name="lang" value="{{ lang }}">
+    {% if parent %}<input type="hidden" name="parent" value="{{ parent.pk }}">{% endif %}
     {% include "dashboard/_form_fields.html" %}
     <div class="form__actions"><button type="submit" class="button button--primary">Save</button></div>
 </form>

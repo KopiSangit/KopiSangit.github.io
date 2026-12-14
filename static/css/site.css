@@ -133,18 +133,40 @@ a { color: inherit; }
 .product-card__cta { display: inline-flex; padding: 10px 20px; border: 1px solid rgba(200,134,10,.5); color: var(--gold); text-decoration: none; font-size: 13px; font-weight: 600; letter-spacing: .05em; transition: all .2s; }
 .product-card__cta:hover { background: var(--gold); color: var(--bg); }
 
-/* ---------------------------------------------------------------- journey */
+/* ---------------------------------------------------------------- journey (F3: stages open their cards) */
 .journey { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-.journey__step { position: relative; height: 100%; padding: 32px 20px; display: flex; flex-direction: column; border-top: 3px solid transparent; scroll-margin-top: 96px; }
+.journey > div { display: flex; }
+.journey__step { position: relative; width: 100%; padding: 24px 20px; display: flex; flex-direction: column; gap: 12px; text-align: left; font: inherit; color: inherit; border: 0; border-top: 3px solid transparent; cursor: pointer; scroll-margin-top: 96px; transition: background-color .25s, border-color .25s, transform .25s; }
 .journey__step--a { background: var(--card); }
 .journey__step--b { background: var(--card-alt); }
 .journey__step--first { border-image: linear-gradient(to right, var(--gold), var(--rust)) 1; }
-.journey__number { font-family: var(--serif); font-size: 11px; letter-spacing: .3em; color: rgba(200,134,10,.5); margin-bottom: 16px; }
-.journey__image { width: 80px; height: 80px; border-radius: 4px; overflow: hidden; margin-bottom: 16px; }
-.journey__image img { width: 100%; height: 100%; object-fit: cover; }
-.journey__title { font-family: var(--serif); font-size: 20px; margin-bottom: 12px; }
-.journey__text { font-size: 14px; color: var(--muted); line-height: 1.75; flex: 1; }
-.journey__connector { position: absolute; top: 50%; right: -12px; width: 24px; height: 1px; background: rgba(200,134,10,.3); z-index: 2; }
+.journey__step:hover { transform: translateY(-3px); border-top-color: rgba(200,134,10,.6); }
+.journey__step.is-active { background: #3a2214; border-image: none; border-top-color: var(--gold); }
+.journey__step:focus-visible, .stage-panel__close:focus-visible, .stage-panel__button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.journey__number { font-family: var(--serif); font-size: 12px; letter-spacing: .3em; color: rgba(200,134,10,.7); }
+.journey__image { width: 100%; height: 140px; object-fit: cover; border-radius: 2px; }
+.journey__title { font-family: var(--serif); font-size: 20px; line-height: 1.3; }
+.journey__count { margin-top: auto; font-size: 13px; font-weight: 600; color: var(--gold); letter-spacing: .03em; }
+
+.stage-panel { margin-top: 24px; padding: clamp(20px, 3vw, 32px); background: var(--card-alt); border: 1px solid rgba(200,134,10,.35); scroll-margin-top: 88px; outline: none; }
+.stage-panel + .stage-panel { margin-top: 16px; }
+.journey--interactive .stage-panel + .stage-panel { margin-top: 24px; }
+.stage-panel__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+.stage-panel__head .eyebrow { margin-bottom: 8px; }
+.stage-panel__title { font-family: var(--serif); font-size: clamp(1.4rem, 3vw, 1.9rem); line-height: 1.2; }
+.stage-panel__close { flex-shrink: 0; min-height: 42px; padding: 8px 16px; background: none; border: 1px solid rgba(200,134,10,.5); color: var(--gold); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .2s, color .2s; }
+.stage-panel__close:hover { background: var(--gold); color: var(--bg); }
+.stage-panel__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 16px; }
+.stage-card { background: var(--card); border: 1px solid rgba(200,134,10,.15); padding: 20px; }
+.stage-card__image { width: 100%; height: 160px; object-fit: cover; margin-bottom: 16px; border-radius: 2px; }
+.stage-card__label { font-size: 12px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
+.stage-card__title { font-family: var(--serif); font-size: 18px; line-height: 1.3; margin-bottom: 8px; }
+.stage-card__text { font-size: 15px; color: var(--sand); line-height: 1.7; }
+.stage-panel__nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+.stage-panel__button { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 18px; border: 1px solid rgba(200,134,10,.5); color: var(--gold); text-decoration: none; font-size: 14px; font-weight: 600; transition: background .2s, color .2s; }
+.stage-panel__button:hover, .stage-panel__button--solid { background: var(--gold); color: var(--bg); }
+.stage-panel__button--solid:hover { background: var(--gold-light); }
+
 .quote { position: relative; overflow: hidden; margin-top: 64px; }
 .quote img { width: 100%; height: 420px; object-fit: cover; object-position: center 40%; }
 .quote__overlay { position: absolute; inset: 0; background: linear-gradient(to right, rgba(18,10,4,.85) 0%, transparent 60%); }
@@ -170,37 +192,37 @@ a { color: inherit; }
 .export-card__title { font-family: var(--serif); font-size: 18px; margin-bottom: 10px; }
 .export-card__text { font-size: 14px; color: var(--muted); line-height: 1.7; }
 
-/* ---------------------------------------------------------------- contact */
-.contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 40px; align-items: stretch; }
-.contact__list { display: flex; flex-direction: column; gap: 20px; }
-.contact-card { background: var(--card); padding: 24px; text-decoration: none; border: 1px solid rgba(200,134,10,.15); transition: all .3s; display: flex; align-items: center; gap: 20px; }
-.contact-card:hover { border-color: rgba(200,134,10,.5); transform: translateX(4px); }
-.contact-card__icon { width: 56px; height: 56px; object-fit: cover; border-radius: 4px; border: 1px solid rgba(200,134,10,.3); flex-shrink: 0; }
-.contact-card__info { flex: 1; }
-.contact-card__title { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
-.contact-card__detail { font-size: 14px; color: var(--gold); }
-.contact-card__arrow { font-size: 18px; color: var(--gold); }
-.map { background: var(--card); border: 1px solid rgba(200,134,10,.15); padding: 1.5rem; border-radius: 4px; height: 100%; display: flex; flex-direction: column; }
-.map__title { font-family: var(--serif); font-size: 20px; margin-bottom: 8px; }
-.map__address { font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
-.map__frame { position: relative; flex: 1; min-height: 300px; overflow: hidden; border-radius: 4px; border: 1px solid rgba(200,134,10,.2); }
-.map__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.map__link { margin-top: 12px; color: var(--gold); font-size: 14px; text-decoration: none; }
+/* ---------------------------------------------------------------- contact (F6: contact, map, hours and footer over one photo) */
+.contact-section { position: relative; overflow: hidden; padding: clamp(4rem, 8vw, 7rem) 2rem 2rem; background: var(--bg-dark); }
+.contact-section__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(3px); transform: scale(1.04); }
+.contact-section__overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(18,10,4,.82) 0%, rgba(18,10,4,.9) 55%, rgba(18,10,4,.97) 100%); }
+.contact-section__inner { position: relative; z-index: 1; }
+.contact-section .section-head { margin-bottom: 48px; }
+.contact-section .section-head__text { color: var(--sand); }
 
-/* ---------------------------------------------------------------- footer */
-.footer { background: var(--bg-dark); border-top: 1px solid rgba(200,134,10,.2); padding: 3rem 2rem 2rem; }
-.footer__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 32px; margin-bottom: 40px; }
-.footer__brand { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
-.footer__logo { width: 42px; height: 42px; object-fit: contain; }
-.footer__name { font-family: var(--serif); font-size: 18px; font-weight: 700; line-height: 1.1; }
-.footer__tagline { font-size: 10px; color: var(--gold); letter-spacing: .2em; text-transform: uppercase; }
-.footer__text { font-size: 14px; color: var(--muted); line-height: 1.7; }
-.footer__heading { font-family: var(--serif); font-size: 16px; margin-bottom: 20px; }
-.footer__links { display: flex; flex-direction: column; gap: 12px; font-size: 14px; color: var(--muted); }
-.footer__links a { color: var(--muted); text-decoration: none; transition: color .2s; }
-.footer__links a:hover { color: var(--gold); }
-.footer__contact-title { color: var(--gold); font-weight: 600; margin-bottom: 4px; }
-.footer__bottom { border-top: 1px solid rgba(200,134,10,.15); padding-top: 24px; text-align: center; font-size: 13px; color: var(--muted); }
+.contact-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px; margin-bottom: 16px; }
+.contact-card { display: flex; align-items: center; gap: 14px; padding: 18px; text-decoration: none; background: rgba(46,26,16,.72); border: 1px solid rgba(200,134,10,.25); backdrop-filter: blur(4px); transition: border-color .25s, transform .25s; min-height: 76px; }
+.contact-card:hover, .contact-card:focus-visible { border-color: var(--gold); transform: translateY(-2px); }
+.contact-card__icon { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+.contact-card__icon--glyph { display: grid; place-items: center; background: var(--gold); color: var(--bg); font-size: 22px; }
+.contact-card__info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.contact-card__title { font-size: 12px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: var(--gold); }
+.contact-card__detail { font-size: 15px; color: var(--cream); overflow-wrap: anywhere; }
+
+.contact-info { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+.contact-info--no-hours { grid-template-columns: 1fr; }
+.contact-box { background: rgba(46,26,16,.72); border: 1px solid rgba(200,134,10,.25); backdrop-filter: blur(4px); padding: 20px; display: flex; flex-direction: column; }
+.contact-box__title { font-size: 12px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; }
+.map__address { font-size: 15px; color: var(--sand); line-height: 1.6; margin-bottom: 14px; }
+.map__frame { position: relative; flex: 1; min-height: 340px; overflow: hidden; border-radius: 4px; border: 1px solid rgba(200,134,10,.2); }
+.map__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.map__link { margin-top: 12px; color: var(--gold); font-size: 15px; text-decoration: none; }
+.hours__list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 15px; color: var(--cream); line-height: 1.5; }
+
+.contact-section__bottom { margin-top: 56px; padding-top: 24px; border-top: 1px solid rgba(200,134,10,.2); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.contact-section__links { display: flex; gap: 6px 20px; flex-wrap: wrap; }
+.contact-section__links a { color: var(--muted); text-decoration: none; padding: 6px 0; }
+.contact-section__links a:hover { color: var(--gold); }
 
 /* ---------------------------------------------------------------- responsive */
 @media (max-width: 1024px) {
@@ -212,7 +234,15 @@ a { color: inherit; }
     .section { padding: 4rem 1.25rem; }
     .stats__grid { grid-template-columns: repeat(2, 1fr); }
     .about__badge { right: 0; }
+    .contact-section { padding: 4rem 1.25rem 1.5rem; }
+    .contact-info { grid-template-columns: 1fr; }
+    .contact-section__bottom { flex-direction: column; text-align: center; }
+    .contact-section__links { justify-content: center; }
 }
 @media (max-width: 640px) {
-    .journey { grid-template-columns: 1fr; }
+    /* two stages per row keeps the opened cards close to the tapped stage (F7 makes this a swipe row) */
+    .journey { gap: 10px; }
+    .journey__step { padding: 16px 14px; gap: 8px; }
+    .journey__image { height: 96px; }
+    .journey__title { font-size: 17px; }
 }

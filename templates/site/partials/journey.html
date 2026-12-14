@@ -1,27 +1,61 @@
-{% load site_tags %}<section id="kebun" class="section">
+{% load site_tags %}<section id="kebun" class="section" data-journey>
     <div class="container">
         <div class="section-head reveal">
             <div class="eyebrow">{{ text.journey_eyebrow }}</div>
             <h2 class="heading">{{ text.journey_title }}</h2>
         </div>
 
+        {# F3: tapping a stage opens its cards below the row. Without JavaScript every panel simply shows. #}
         <div class="journey">
-            {% for step in steps %}
+            {% for s in stages %}
             <div class="reveal" style="transition-delay: {% widthratio forloop.counter0 1 15 %}0ms">
-                <div class="journey__step {% cycle 'journey__step--a' 'journey__step--b' %}{% if forloop.first %} journey__step--first{% endif %}" id="step-{{ step.step_number }}">
-                    <div class="journey__number">{{ step.step_number }}</div>
-                    {% if step.image %}<div class="journey__image"><img src="{% media step.image %}" alt="{{ step.title }}" loading="lazy"></div>{% endif %}
-                    <h3 class="journey__title">{{ step.title }}</h3>
-                    <p class="journey__text">{{ step.description }}</p>
-                    {% if not forloop.last %}<div class="journey__connector desktop-only"></div>{% endif %}
-                </div>
+                <button type="button" class="journey__step {% cycle 'journey__step--a' 'journey__step--b' %}{% if forloop.first %} journey__step--first{% endif %}"
+                        id="step-{{ s.step.step_number }}" data-stage="{{ s.n }}" aria-expanded="false" aria-controls="stage-{{ s.n }}">
+                    <span class="journey__number">{{ s.step.step_number }}</span>
+                    {% if s.step.image %}<img class="journey__image" src="{% media s.step.image %}" alt="" loading="lazy" decoding="async">{% endif %}
+                    <span class="journey__title">{{ s.step.title }}</span>
+                    {% if s.count_label %}<span class="journey__count">{{ s.count_label }} &rsaquo;</span>{% endif %}
+                </button>
             </div>
             {% endfor %}
         </div>
 
+        {% for s in stages %}
+        <div class="stage-panel" id="stage-{{ s.n }}" role="region" aria-labelledby="stage-{{ s.n }}-title" tabindex="-1">
+            <div class="stage-panel__head">
+                <div>
+                    <div class="eyebrow">{{ text.journey_stage }} {{ s.n }} / {{ stages|length }}</div>
+                    <h3 class="stage-panel__title" id="stage-{{ s.n }}-title">{{ s.step.title }}</h3>
+                </div>
+                <button type="button" class="stage-panel__close" data-close hidden>{{ text.journey_close }} <span aria-hidden="true">&times;</span></button>
+            </div>
+
+            <div class="stage-panel__cards">
+                <article class="stage-card stage-card--lead">
+                    {% if s.step.image %}<img class="stage-card__image" src="{% media s.step.image %}" alt="{{ s.step.title }}" loading="lazy" decoding="async">{% endif %}
+                    <div class="stage-card__label">{{ text.journey_label_about }}</div>
+                    <p class="stage-card__text">{{ s.step.description|linebreaksbr }}</p>
+                </article>
+                {% for c in s.cards %}
+                <article class="stage-card stage-card--{{ c.card_type }}">
+                    {% if c.image %}<img class="stage-card__image" src="{% media c.image %}" alt="{{ c.title }}" loading="lazy" decoding="async">{% endif %}
+                    {% if c.label %}<div class="stage-card__label">{{ c.label }}</div>{% endif %}
+                    <h4 class="stage-card__title">{{ c.title }}</h4>
+                    <p class="stage-card__text">{{ c.text|linebreaksbr }}</p>
+                </article>
+                {% endfor %}
+            </div>
+
+            <div class="stage-panel__nav">
+                {% if s.prev %}<a class="stage-panel__button" href="#stage-{{ s.prev }}" data-goto="{{ s.prev }}">&lsaquo; {{ text.journey_prev }}</a>{% else %}<span></span>{% endif %}
+                {% if s.next %}<a class="stage-panel__button stage-panel__button--solid" href="#stage-{{ s.next }}" data-goto="{{ s.next }}">{{ text.journey_next }} &rsaquo;</a>{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+
         {% if quote %}
         <div class="reveal quote" style="transition-delay: .3s">
-            <img src="{% media quote.image 'journey/quote.jpg' %}" alt="" loading="lazy">
+            <img src="{% media quote.image 'journey/quote.webp' %}" alt="" loading="lazy" decoding="async">
             <div class="quote__overlay"></div>
             <div class="quote__text">
                 <div class="quote__body">&quot;{{ quote.quote }}&quot;</div>

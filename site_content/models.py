@@ -5,13 +5,37 @@ Like the Laravel version, every piece of text is stored once per language
 (`language` = "en" / "id"). Contact details (WhatsApp, email, Instagram,
 location) are NOT stored here: they come from .env (settings.CONTACT).
 """
+from pathlib import PurePosixPath
+
 from django.conf import settings
+from django.core.files.base import ContentFile
 from django.db import models
+
+from .images import to_webp, webp_name
 
 LANGUAGE_CHOICES = [(code, label) for code, label in settings.SITE_LANGUAGES]
 
 
-class LanguageModel(models.Model):
+class OptimizedImagesModel(models.Model):
+    """Shrinks new photo uploads to WebP when the record is saved (F8)."""
+
+    # Widest a photo of this model is ever shown (2x for sharp phone screens).
+    image_max_width = 1600
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        for field in self._meta.fields:
+            if isinstance(field, models.ImageField):
+                file = getattr(self, field.name)
+                if file and not file._committed:  # a new upload, not yet stored
+                    data = to_webp(file, self.image_max_width)
+                    file.save(webp_name(PurePosixPath(file.name).name), ContentFile(data), save=False)
+        super().save(*args, **kwargs)
+
+
+class LanguageModel(OptimizedImagesModel):
     language = models.CharField(max_length=5, choices=LANGUAGE_CHOICES, default="en")
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -47,6 +71,18 @@ class SiteText(LanguageModel):
 
     journey_eyebrow = models.CharField("Journey: small heading", max_length=80)
     journey_title = models.CharField("Journey: title", max_length=120)
+    # F3: words around the stage cards
+    journey_stage = models.CharField("Journey: the word 'Stage'", max_length=30, default="Stage")
+    journey_card_one = models.CharField("Journey: '1 card' (use {n})", max_length=30, default="{n} card")
+    journey_card_many = models.CharField("Journey: '3 cards' (use {n})", max_length=30, default="{n} cards")
+    journey_close = models.CharField("Journey: close button", max_length=30, default="Close")
+    journey_prev = models.CharField("Journey: previous stage button", max_length=40, default="Previous stage")
+    journey_next = models.CharField("Journey: next stage button", max_length=40, default="Next stage")
+    journey_label_about = models.CharField("Card label: about this stage", max_length=40, default="About this stage")
+    journey_label_how = models.CharField("Card label: how it's grown / made", max_length=40, default="How it's grown")
+    journey_label_fact = models.CharField("Card label: fun fact", max_length=40, default="Fun fact")
+    journey_label_try = models.CharField("Card label: try it here", max_length=40, default="Try it here")
+    journey_label_other = models.CharField("Card label: other", max_length=40, default="Good to know")
 
     export_eyebrow = models.CharField("Export: small heading", max_length=80)
     export_title = models.CharField("Export: title", max_length=120)
@@ -55,13 +91,22 @@ class SiteText(LanguageModel):
     contact_eyebrow = models.CharField("Contact: small heading", max_length=80)
     contact_title = models.CharField("Contact: title", max_length=120)
     contact_description = models.TextField("Contact: intro")
+    contact_image = models.ImageField(
+        "Contact: background photo", upload_to="contact/", blank=True,
+        help_text="Full-width photo behind the contact section. Empty = the cherries photo.")
+    review_title = models.CharField("Contact: review card heading", max_length=60, default="Google Review")
+    review_cta = models.CharField("Contact: review card text", max_length=80, default="Rate your visit")
     map_title = models.CharField("Contact: map heading", max_length=80)
+    hours_title = models.CharField("Contact: opening hours heading", max_length=60, default="Opening Hours")
+    opening_hours = models.TextField(
+        "Contact: opening hours", blank=True,
+        help_text="One line per row, e.g. 'Daily 08:00 – 17:00'. Leave empty to hide the box.")
 
-    footer_tagline = models.CharField("Footer: tagline under the name", max_length=80)
-    footer_description = models.TextField("Footer: description")
-    footer_nav_title = models.CharField("Footer: links heading", max_length=60)
-    footer_contact_title = models.CharField("Footer: contact heading", max_length=60)
-    copyright = models.CharField("Footer: copyright (use {year})", max_length=120)
+    footer_description = models.TextField(
+        "Search description", help_text="Short description of the farm shown by Google under the page title.")
+    copyright = models.CharField("Bottom line: copyright (use {year})", max_length=120)
+
+    image_max_width = 1920  # contact background, full screen width
 
     class Meta:
         verbose_name = "page text"
@@ -72,6 +117,7 @@ class SiteText(LanguageModel):
 
 
 class Hero(LanguageModel):
+    image_max_width = 1920  # full-screen banner
     badge = models.CharField(max_length=120)
     title = models.CharField(max_length=120)
     subtitle = models.CharField(max_length=120)
@@ -89,6 +135,7 @@ class Hero(LanguageModel):
 
 
 class About(LanguageModel):
+    image_max_width = 1200  # half of the 1200 px container
     eyebrow = models.CharField("Small heading", max_length=80)
     title = models.CharField(max_length=160)
     description = models.TextField()
@@ -105,6 +152,7 @@ class About(LanguageModel):
 
 
 class JourneyQuote(LanguageModel):
+    image_max_width = 1600  # full container width
     quote = models.TextField()
     author = models.CharField(max_length=120)
     image = models.ImageField(upload_to="journey/", blank=True)
@@ -128,6 +176,7 @@ class AboutFeature(OrderedLanguageModel):
 
 
 class Product(OrderedLanguageModel):
+    image_max_width = 800  # product card
     name = models.CharField(max_length=120)
     badge = models.CharField(max_length=40, blank=True)
     roast_level = models.CharField(max_length=60)
@@ -144,6 +193,7 @@ class Product(OrderedLanguageModel):
 
 
 class JourneyStep(OrderedLanguageModel):
+    image_max_width = 800  # stage photo
     title = models.CharField(max_length=120)
     description = models.TextField()
     image = models.ImageField(upload_to="journey/", blank=True)
@@ -154,6 +204,37 @@ class JourneyStep(OrderedLanguageModel):
 
     def __str__(self):
         return f"{self.step_number} {self.title}"
+
+
+class JourneyCard(OrderedLanguageModel):
+    """F3: an information card that opens when a visitor taps a journey stage
+    (or scans that stage's QR sign). Its language is always its stage's language."""
+
+    TYPES = [
+        ("about", "About this stage"),
+        ("how", "How it's grown / made"),
+        ("fact", "Fun fact"),
+        ("try", "Try it here"),
+        ("other", "Other"),
+    ]
+
+    step = models.ForeignKey(JourneyStep, on_delete=models.CASCADE, related_name="cards", verbose_name="stage")
+    card_type = models.CharField("Card type", max_length=10, choices=TYPES, default="about")
+    title = models.CharField(max_length=120)
+    text = models.TextField()
+    image = models.ImageField("Photo (optional)", upload_to="journey/cards/", blank=True)
+
+    image_max_width = 800  # card photo
+
+    class Meta:
+        ordering = ["step", "order", "id"]
+
+    def save(self, *args, **kwargs):
+        self.language = self.step.language
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.title
 
 
 class Statistic(OrderedLanguageModel):
