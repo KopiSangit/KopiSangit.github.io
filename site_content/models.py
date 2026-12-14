@@ -3,7 +3,7 @@ Content shown on the public one-page site.
 
 Like the Laravel version, every piece of text is stored once per language
 (`language` = "en" / "id"). Contact details (WhatsApp, email, Instagram,
-location) are NOT stored here: they come from .env (settings.CONTACT).
+location) are shared across languages and stored in ContactDetails.
 """
 from pathlib import PurePosixPath
 
@@ -55,6 +55,8 @@ class OrderedLanguageModel(LanguageModel):
 class SiteText(LanguageModel):
     """Headings and small texts around the page (the Laravel version hard-coded these)."""
 
+    seo_title = models.CharField("Browser tab title", max_length=120, default="")
+
     nav_about = models.CharField("Menu: about", max_length=60)
     nav_products = models.CharField("Menu: products", max_length=60)
     nav_journey = models.CharField("Menu: plantation / journey", max_length=60)
@@ -97,6 +99,7 @@ class SiteText(LanguageModel):
     review_title = models.CharField("Contact: review card heading", max_length=60, default="Google Review")
     review_cta = models.CharField("Contact: review card text", max_length=80, default="Rate your visit")
     map_title = models.CharField("Contact: map heading", max_length=80)
+    map_link_label = models.CharField("Contact: map link", max_length=60, default="")
     hours_title = models.CharField("Contact: opening hours heading", max_length=60, default="Opening Hours")
     opening_hours = models.TextField(
         "Contact: opening hours", blank=True,
@@ -136,7 +139,7 @@ class Hero(LanguageModel):
 
 class About(LanguageModel):
     image_max_width = 1200  # half of the 1200 px container
-    eyebrow = models.CharField("Small heading", max_length=80)
+    small_heading = models.CharField("Small heading", max_length=80)
     title = models.CharField(max_length=160)
     description = models.TextField()
     image = models.ImageField(upload_to="about/", blank=True)
@@ -245,13 +248,48 @@ class Statistic(OrderedLanguageModel):
         return f"{self.value} {self.label}"
 
 
-class ExportFeature(OrderedLanguageModel):
-    icon = models.CharField("Icon (emoji)", max_length=8)
-    title = models.CharField(max_length=80)
-    description = models.TextField()
+class ContactDetails(models.Model):
+    whatsapp_number = models.CharField("WhatsApp number (include country code)", max_length=30, blank=True)
+    whatsapp_display = models.CharField("WhatsApp number shown on the site", max_length=40, blank=True)
+    email = models.EmailField("Email address", blank=True)
+    instagram_handle = models.CharField("Instagram handle (without @)", max_length=80, blank=True)
+    location_name = models.CharField("Location name", max_length=120, blank=True)
+    location_address = models.CharField("Location address", max_length=255, blank=True)
+    # The farm's own Google Maps listing (Place ID ChIJ0c8lXyx52TERapXhX5FwYcw, CID 14727176026159420778).
+    # Empty = built from the location name and address above.
+    maps_link = models.URLField(
+        "Google Maps link", max_length=300, blank=True,
+        help_text="Opens the map app. Empty = search for the name and address above.")
+    maps_embed = models.URLField(
+        "Google Maps embed URL", max_length=500, blank=True,
+        help_text="Google Maps > Share > Embed a map > copy only the src=\"...\" URL. Empty = built from the name and address.")
+    google_review_url = models.URLField(
+        "Google review link", max_length=300, blank=True,
+        help_text="Google Business Profile > Ask for reviews. Empty = no review card.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def _query(self):
+        from urllib.parse import quote_plus
+
+        query = ", ".join(part for part in (self.location_name, self.location_address) if part)
+        return quote_plus(query) if query else ""
+
+    @property
+    def google_maps_url(self):
+        if self.maps_link:
+            return self.maps_link
+        query = self._query()
+        return f"https://www.google.com/maps/search/?api=1&query={query}" if query else ""
+
+    @property
+    def maps_embed_url(self):
+        if self.maps_embed:
+            return self.maps_embed
+        query = self._query()
+        return f"https://www.google.com/maps?q={query}&output=embed" if query else ""
 
     def __str__(self):
-        return self.title
+        return "Contact details"
 
 
 class PublishLog(models.Model):

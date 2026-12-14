@@ -29,9 +29,9 @@
                 </div>
                 {% else %}
                 <h3 class="contact-box__title">{{ text.map_title }}</h3>
-                <p class="map__address">{{ location.location_name }}<br>{{ location.location_address }}</p>
+                <a class="map__address" href="{{ location.google_maps_url }}" target="_blank" rel="noreferrer">{{ location.location_name }}<br>{{ location.location_address }}</a>
                 {% endif %}
-                {% if location.maps_link %}<a class="map__link" href="{{ location.maps_link }}" target="_blank" rel="noreferrer">Google Maps &rarr;</a>{% endif %}
+                {% if location.google_maps_url %}<a class="map__link" href="{{ location.google_maps_url }}" target="_blank" rel="noreferrer">{{ text.map_link_label|default:"Google Maps" }} &rarr;</a>{% endif %}
             </div>
             {% if opening_hours %}
             <div class="contact-box hours">

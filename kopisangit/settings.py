@@ -1,7 +1,7 @@
 """
 Django settings for the Kopi Sangit site.
 
-Secrets and contact details are read from the .env file in the project root
+Secrets and settings are read from the .env file in the project root
 (copy .env.example to .env). Nothing secret is written in this file.
 """
 import os
@@ -133,26 +133,7 @@ LOGOUT_REDIRECT_URL = "dashboard:login"
 # Site languages: (code, label). The first one is the default page (index.html);
 # the others are built to <code>/index.html.
 # ---------------------------------------------------------------------------
-SITE_LANGUAGES = [("en", "EN"), ("id", "ID")]
-
-# ---------------------------------------------------------------------------
-# Contact and location details (from .env) shown on the public page.
-# ---------------------------------------------------------------------------
-CONTACT = {
-    "whatsapp_number": env("WHATSAPP_NUMBER", "6287876843686"),
-    "whatsapp_display": env("WHATSAPP_DISPLAY", "+62 878-7684-3686"),
-    "email": env("CONTACT_EMAIL", "hello@kopisangit.com"),
-    "instagram_handle": env("INSTAGRAM_HANDLE", "kopisangitbintan"),
-    "location_name": env("LOCATION_NAME", "Kopi Sangit Bawah Langit"),
-    "location_address": env("LOCATION_ADDRESS", "Bintan, Kepulauan Riau, Indonesia"),
-    # The farm's Google Maps listing: "Coffee Plantation 'Kopi Sangit Bawah Langit'
-    # & Kampung Kelulut", Kp. Bangun Rejo, Kota Baru, Teluk Sebong, Bintan.
-    # Place ID ChIJ0c8lXyx52TERapXhX5FwYcw (the same listing as CID 14727176026159420778).
-    "maps_link": env("LOCATION_MAPS_LINK", "https://www.google.com/maps?cid=14727176026159420778"),
-    "maps_embed_url": env("LOCATION_MAPS_EMBED_URL", "https://maps.google.com/maps?cid=14727176026159420778&output=embed"),
-    "google_review_url": env(
-        "GOOGLE_REVIEW_URL", "https://search.google.com/local/writereview?placeid=ChIJ0c8lXyx52TERapXhX5FwYcw"),
-}
+SITE_LANGUAGES = [("en", "EN"), ("id", "ID"), ("zh", "中文"), ("ko", "한국어")]
 
 # ---------------------------------------------------------------------------
 # Publishing: where the static build goes and how the admin "Publish" button

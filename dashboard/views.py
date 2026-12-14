@@ -2,7 +2,7 @@
 Dashboard (the owner's content editor). Every page needs a logged-in staff user.
 
 Pages: overview, one form per SINGLE section, list + add/edit/delete/reorder
-per LIST section, contact details (read-only, from .env), publish, account.
+per LIST section, contact details (one shared ContactDetails row), publish, account.
 """
 from django.conf import settings
 from django.contrib import messages
@@ -15,7 +15,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from site_content.models import PublishLog
+from site_content.models import ContactDetails, PublishLog
 
 from . import publish as publisher
 from .sections import LIST, SINGLE
@@ -213,18 +213,20 @@ def item_move(request, section, pk, direction):
 # ------------------------------------------------------------------ contact, publish
 @staff_member_required
 def contact(request):
-    rows = [
-        ("WhatsApp number (for links)", "WHATSAPP_NUMBER", settings.CONTACT["whatsapp_number"]),
-        ("WhatsApp (shown on the page)", "WHATSAPP_DISPLAY", settings.CONTACT["whatsapp_display"]),
-        ("Email", "CONTACT_EMAIL", settings.CONTACT["email"]),
-        ("Instagram handle", "INSTAGRAM_HANDLE", settings.CONTACT["instagram_handle"]),
-        ("Location name", "LOCATION_NAME", settings.CONTACT["location_name"]),
-        ("Location address", "LOCATION_ADDRESS", settings.CONTACT["location_address"]),
-        ("Google Maps link", "LOCATION_MAPS_LINK", settings.CONTACT["maps_link"]),
-        ("Google Maps embed URL", "LOCATION_MAPS_EMBED_URL", settings.CONTACT["maps_embed_url"]),
-        ("Google review link", "GOOGLE_REVIEW_URL", settings.CONTACT["google_review_url"]),
+    instance = ContactDetails.objects.filter(pk=1).first() or ContactDetails(pk=1)
+    fields = [
+        "whatsapp_number", "whatsapp_display", "email", "instagram_handle",
+        "location_name", "location_address", "maps_link", "maps_embed", "google_review_url",
     ]
-    return render(request, "dashboard/contact.html", {"rows": rows})
+    Form = modelform_factory(ContactDetails, fields=fields)
+    form = Form(request.POST or None, instance=instance)
+    if request.method == "POST" and form.is_valid():
+        details = form.save(commit=False)
+        details.pk = 1
+        details.save()
+        _after_save(request)
+        return redirect("dashboard:contact")
+    return render(request, "dashboard/contact.html", {"form": form})
 
 
 @staff_member_required

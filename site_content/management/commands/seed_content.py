@@ -10,25 +10,26 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from site_content.models import (
-    About, AboutFeature, ExportFeature, Hero, JourneyQuote, JourneyStep, Product, SiteText, Statistic,
+    About, AboutFeature, ContactDetails, Hero, JourneyQuote, JourneyStep, Product, SiteText, Statistic,
 )
 
 CONTENT = {
     "en": {
         "text": dict(
             nav_about="About Us", nav_products="Products", nav_journey="Our Plantation",
-            nav_export="Export & Import", nav_contact="Contact", scroll_label="Scroll",
+            nav_export="Buying & Export", nav_contact="Contact", scroll_label="Scroll",
             tagline="Kopi Sangit Bawah Langit — where every sip tells a journey from earth to sky.",
             products_eyebrow="Our Products", products_title="Sangit Coffee Powder",
             products_description="Premium coffee powder from our selected beans, processed with the best traditional methods.",
             products_cta="Order via WhatsApp",
             journey_eyebrow="Our Coffee Journey", journey_title="From Farm to Cup",
-            export_eyebrow="Export & Import", export_title="Bring Kopi Sangit to the World",
-            export_description="We are open for export and import collaboration opportunities.",
+            export_eyebrow="Buying & Export", export_title="Buy On-site or Online",
+            export_description="Visit us to buy in person, or contact us online. Export orders are welcome.",
             contact_eyebrow="Contact", contact_title="Get in Touch",
             contact_description="We are ready to answer your questions about our products, prices, and partnership opportunities.",
-            map_title="Our Location",
+            map_title="Our Location", map_link_label="Google Maps",
             review_title="Google Review", review_cta="Rate your visit", hours_title="Opening Hours",
+            seo_title="Kopi Sangit - Bawah Langit | Pure Coffee Powder from Our Own Farm",
             footer_description="Pure 100% coffee powder from our own farm. Available for export and import with guaranteed quality.",
             copyright="© {year} Kopi Sangit. All rights reserved.",
         ),
@@ -38,7 +39,7 @@ CONTENT = {
             cta_products="View Products", cta_whatsapp="WhatsApp Us", image="hero/hero.webp",
         ),
         "about": dict(
-            eyebrow="For the World", title="From Our Own Land,",
+            small_heading="For the World", title="From Our Own Land,",
             description="Kopi Sangit was born from a deep love for the land and coffee. Our coffee plantation stretches under the open sky, maintained through generations with local wisdom that produces high-quality coffee beans. As an MSME built on foundations of honesty and quality, we present pure coffee powder without additives — directly from picking, processing, to your hands.",
             stat_value="7+", stat_label="Years Processing Coffee", image="about/about.webp",
         ),
@@ -73,17 +74,11 @@ CONTENT = {
             ("100%", "Pure Coffee Without Additives"), ("5 Ha+", "Coffee Plantation Area"),
             ("3 Variants", "Signature Products"), ("24/7", "WhatsApp Service"),
         ],
-        "export": [
-            ("📦", "Minimum Order", "Flexible MOQ for resellers and distributors. Starting from 10 kg to container scale."),
-            ("🎨", "Custom Packaging", "Plain or custom branded packaging available according to your business needs."),
-            ("📋", "Certification", "Export documentation and product certification process can be facilitated."),
-            ("🚚", "National Shipping", "Serving shipments to all regions of Indonesia with various courier services."),
-        ],
     },
     "id": {
         "text": dict(
             nav_about="Tentang Kami", nav_products="Produk", nav_journey="Kebun Kami",
-            nav_export="Ekspor & Impor", nav_contact="Kontak", scroll_label="Gulir",
+            nav_export="Pembelian & Ekspor", nav_contact="Kontak", scroll_label="Gulir",
             tagline="Kopi Sangit Bawah Langit — di mana setiap tegukan menceritakan perjalanan dari bumi ke langit.",
             products_eyebrow="Produk Kami", products_title="Bubuk Kopi Sangit",
             products_description="Bubuk kopi premium dari biji pilihan kebun kami, diproses dengan metode tradisional terbaik.",
@@ -93,12 +88,13 @@ CONTENT = {
             journey_close="Tutup", journey_prev="Tahap sebelumnya", journey_next="Tahap berikutnya",
             journey_label_about="Tentang tahap ini", journey_label_how="Cara ditanam",
             journey_label_fact="Fakta menarik", journey_label_try="Coba di sini", journey_label_other="Info lainnya",
-            export_eyebrow="Ekspor & Impor", export_title="Bawa Kopi Sangit ke Dunia",
-            export_description="Kami terbuka untuk peluang kerja sama ekspor dan impor.",
+            export_eyebrow="Pembelian & Ekspor", export_title="Beli di Lokasi atau Online",
+            export_description="Kunjungi kami untuk membeli langsung atau hubungi kami untuk pemesanan online. Pesanan ekspor juga tersedia.",
             contact_eyebrow="Kontak", contact_title="Hubungi Kami",
             contact_description="Kami siap menjawab pertanyaan Anda tentang produk, harga, dan peluang kemitraan kami.",
-            map_title="Lokasi Kami",
+            map_title="Lokasi Kami", map_link_label="Buka di Google Maps",
             review_title="Ulasan Google", review_cta="Beri ulasan", hours_title="Jam Buka",
+            seo_title="Kopi Sangit - Bawah Langit | Kopi Bubuk Murni dari Kebun Sendiri",
             footer_description="Kopi bubuk murni 100% dari kebun sendiri. Tersedia untuk ekspor dan impor dengan kualitas terjamin.",
             copyright="© {year} Kopi Sangit. Semua hak dilindungi.",
         ),
@@ -108,7 +104,7 @@ CONTENT = {
             cta_products="Lihat Produk", cta_whatsapp="WhatsApp Kami", image="hero/hero.webp",
         ),
         "about": dict(
-            eyebrow="Bagi Dunia.", title="Dari Tanah Kita Sendiri,",
+            small_heading="Bagi Dunia.", title="Dari Tanah Kita Sendiri,",
             description="Kopi Sangit lahir dari kecintaan yang mendalam terhadap tanah dan kopi. Perkebunan kopi kami membentang di bawah langit terbuka, dipelihara dari generasi ke generasi dengan kearifan lokal yang menghasilkan biji kopi berkualitas tinggi. Sebagai UMKM yang dibangun di atas dasar kejujuran dan kualitas, kami menghadirkan bubuk kopi murni tanpa aditif — langsung dari memetik, memproses, hingga ke tangan Anda.",
             stat_value="7+", stat_label="Tahun Memproses Kopi", image="about/about.webp",
         ),
@@ -119,15 +115,15 @@ CONTENT = {
             ("✈️", "Siap Ekspor", "Tersedia untuk pasar global"),
         ],
         "products": [
-            ("Kopi Sangit Reguler", "Terlaris", "Medium Roast",
+            ("Kopi Sangit Reguler", "Terlaris", "Sangrai Sedang",
              "Profil rasa seimbang antara keasaman ringan dan body yang penuh. Cocok untuk seduhan harian yang memuaskan.",
              "Cokelat, Karamel, Sedikit Manis", "products/regular.webp"),
-            ("Kopi Sangit Hitam", "Signature", "Dark Roast",
+            ("Kopi Sangit Hitam", "Khas", "Sangrai Gelap",
              "Sangrai dalam, rasa pahit yang kuat dan berkarakter. Untuk jiwa-jiwa pemberani yang mencintai kopi pekat.",
-             "Dark Chocolate, Smoky, Bold", "products/dark.webp"),
-            ("Kopi Sangit Excelsa", "Premium", "Light-Medium Roast",
-             "Varietas excelsa lokal dengan karakter unik. Aroma buah dan floral yang memanjakan indera.",
-             "Fruity, Floral, Wine-like", "products/excelsa.webp"),
+             "Cokelat Hitam, Berasap, Kuat", "products/dark.webp"),
+            ("Kopi Sangit Excelsa", "Premium", "Sangrai Terang-Sedang",
+             "Varietas excelsa lokal dengan karakter unik. Aroma buah dan bunga yang memanjakan indera.",
+             "Buah, Bunga, Seperti Anggur", "products/excelsa.webp"),
         ],
         "steps": [
             ("Tanam & Rawat", "Biji kopi ditanam dan dirawat di kebun sendiri dengan cara tradisional yang terbukti menghasilkan buah terbaik.", "journey/step-1-plant.webp"),
@@ -143,16 +139,147 @@ CONTENT = {
             ("100%", "Kopi Murni Tanpa Campuran"), ("5 Ha+", "Luas Kebun Kopi"),
             ("3 Varian", "Produk Unggulan"), ("24/7", "Layanan via WhatsApp"),
         ],
-        "export": [
-            ("📦", "Minimum Order", "MOQ fleksibel untuk reseller dan distributor. Mulai dari 10 kg hingga skala kontainer."),
-            ("🎨", "Packaging Custom", "Tersedia packaging polos atau branding custom sesuai kebutuhan bisnis Anda."),
-            ("📋", "Sertifikasi", "Proses pengurusan dokumen ekspor dan sertifikasi produk dapat difasilitasi."),
-            ("🚚", "Pengiriman Nasional", "Melayani pengiriman ke seluruh wilayah Indonesia dengan berbagai jasa ekspedisi."),
+    },
+    "zh": {
+        "text": dict(
+            nav_about="关于我们", nav_products="产品", nav_journey="我们的种植园",
+            nav_export="购买与出口", nav_contact="联系我们", scroll_label="向下滚动",
+            tagline="Kopi Sangit Bawah Langit —— 每一口咖啡，都讲述着从大地到天空的旅程。",
+            products_eyebrow="我们的产品", products_title="Sangit 咖啡粉",
+            products_description="精选自家咖啡豆制成的优质咖啡粉，以最好的传统工艺加工。",
+            products_cta="通过 WhatsApp 订购",
+            journey_eyebrow="我们的咖啡之旅", journey_title="从农场到杯中",
+            journey_stage="阶段", journey_card_one="{n} 张卡片", journey_card_many="{n} 张卡片",
+            journey_close="关闭", journey_prev="上一阶段", journey_next="下一阶段",
+            journey_label_about="关于这个阶段", journey_label_how="种植方式",
+            journey_label_fact="趣味知识", journey_label_try="现场体验", journey_label_other="其他信息",
+            export_eyebrow="购买与出口", export_title="现场购买或在线订购",
+            export_description="可在种植园直接购买，也可在线订购。欢迎出口订单。",
+            contact_eyebrow="联系方式", contact_title="与我们联系",
+            contact_description="我们随时解答您关于产品、价格和合作机会的问题。",
+            map_title="我们的位置", map_link_label="在 Google 地图中打开",
+            review_title="Google 评价", review_cta="为您的到访评分", hours_title="营业时间",
+            seo_title="Kopi Sangit - Bawah Langit | 自家农场的纯咖啡粉",
+            footer_description="来自自家农场的 100% 纯咖啡粉。品质有保障，可供出口与进口。",
+            copyright="© {year} Kopi Sangit. 版权所有。",
+        ),
+        "hero": dict(
+            badge="本地咖啡小微企业 · 自有种植园", title="Kopi Sangit", subtitle="Bawah Langit",
+            description="来自我们自己的咖啡种植园，用心加工，制成风味浓郁、带有地道印尼香气的纯咖啡粉。",
+            cta_products="查看产品", cta_whatsapp="WhatsApp 联系我们", image="hero/hero.webp",
+        ),
+        "about": dict(
+            small_heading="走向世界", title="源自我们自己的土地，",
+            description="Kopi Sangit 源于对土地与咖啡的深厚热爱。我们的咖啡种植园在广阔的天空下延展，世代以当地智慧悉心照料，孕育出高品质的咖啡豆。作为一家以诚信和品质为本的小微企业，我们提供不含任何添加剂的纯咖啡粉——从采摘、加工，直接送到您手中。",
+            stat_value="7+", stat_label="年咖啡加工经验", image="about/about.webp",
+        ),
+        "about_features": [
+            ("🌿", "自有种植园", "完全自主管理的咖啡种植园"),
+            ("☕", "纯咖啡粉", "100% 纯正，无添加"),
+            ("🤝", "本地小微企业", "助力当地农民"),
+            ("✈️", "可供出口", "面向全球市场"),
+        ],
+        "products": [
+            ("Kopi Sangit Regular", "畅销", "中度烘焙",
+             "在柔和酸度与饱满醇厚之间取得平衡，适合日常冲泡。",
+             "巧克力, 焦糖, 微甜", "products/regular.webp"),
+            ("Kopi Sangit Dark", "招牌", "深度烘焙",
+             "深度烘焙，苦味浓烈而鲜明，献给热爱浓咖啡的勇敢之人。",
+             "黑巧克力, 烟熏, 浓烈", "products/dark.webp"),
+            ("Kopi Sangit Excelsa", "精品", "浅中度烘焙",
+             "本地 Excelsa 品种，风格独特，果香与花香令人愉悦。",
+             "果香, 花香, 酒香", "products/excelsa.webp"),
+        ],
+        "steps": [
+            ("种植与培育", "咖啡在我们自己的种植园中种植和培育，采用经过验证的传统方法，结出最好的果实。", "journey/step-1-plant.webp"),
+            ("精选采摘", "咖啡果只在完全成熟时才被采摘——由熟练的农民一颗一颗手工挑选。", "journey/step-2-harvest.webp"),
+            ("加工与烘焙", "咖啡豆经水洗或日晒法处理，再以最佳温度烘焙，锁住风味。", "journey/step-3-roast.webp"),
+            ("研磨与包装", "咖啡新鲜研磨、精心包装，准备发往全国各地乃至海外。", "journey/step-4-pack.webp"),
+        ],
+        "quote": dict(
+            quote="我们采摘的每一颗咖啡豆，都是辛勤劳动和对大地真挚热爱的结晶。",
+            author="Kopi Sangit 种植园主", image="journey/quote.webp",
+        ),
+        "stats": [
+            ("100%", "纯咖啡，无添加"), ("5 公顷+", "咖啡种植面积"),
+            ("3 款", "招牌产品"), ("24/7", "WhatsApp 服务"),
+        ],
+    },
+    "ko": {
+        "text": dict(
+            nav_about="회사 소개", nav_products="제품", nav_journey="우리 농장",
+            nav_export="구매 및 수출", nav_contact="연락처", scroll_label="스크롤",
+            tagline="Kopi Sangit Bawah Langit — 한 모금마다 땅에서 하늘까지의 여정을 이야기합니다.",
+            products_eyebrow="우리 제품", products_title="Sangit 커피 파우더",
+            products_description="엄선한 원두로 만든 프리미엄 커피 파우더, 최고의 전통 방식으로 가공했습니다.",
+            products_cta="WhatsApp으로 주문",
+            journey_eyebrow="우리의 커피 여정", journey_title="농장에서 컵까지",
+            journey_stage="단계", journey_card_one="카드 {n}장", journey_card_many="카드 {n}장",
+            journey_close="닫기", journey_prev="이전 단계", journey_next="다음 단계",
+            journey_label_about="이 단계에 대해", journey_label_how="재배 방법",
+            journey_label_fact="재미있는 사실", journey_label_try="여기서 체험하기", journey_label_other="알아두면 좋은 점",
+            export_eyebrow="구매 및 수출", export_title="현장 구매 또는 온라인 주문",
+            export_description="농장에서 직접 구매하거나 온라인으로 주문하세요. 수출 주문도 환영합니다.",
+            contact_eyebrow="연락처", contact_title="문의하기",
+            contact_description="제품, 가격, 파트너십 기회에 관한 궁금한 점에 언제든지 답해 드립니다.",
+            map_title="오시는 길", map_link_label="Google 지도에서 보기",
+            review_title="Google 리뷰", review_cta="방문 후기 남기기", hours_title="영업시간",
+            seo_title="Kopi Sangit - Bawah Langit | 자체 농장에서 만든 순수 커피 파우더",
+            footer_description="자체 농장에서 생산한 100% 순수 커피 파우더. 품질을 보장하며 수출입이 가능합니다.",
+            copyright="© {year} Kopi Sangit. 모든 권리 보유.",
+        ),
+        "hero": dict(
+            badge="로컬 커피 소상공인 · 자체 농장", title="Kopi Sangit", subtitle="Bawah Langit",
+            description="우리 커피 농장에서 정성껏 가공하여, 풍부한 맛과 인도네시아 본연의 향을 담은 순수 커피 파우더로 선보입니다.",
+            cta_products="제품 보기", cta_whatsapp="WhatsApp 문의", image="hero/hero.webp",
+        ),
+        "about": dict(
+            small_heading="세계를 향해", title="우리 땅에서,",
+            description="Kopi Sangit은 땅과 커피에 대한 깊은 사랑에서 시작되었습니다. 탁 트인 하늘 아래 펼쳐진 우리 커피 농장은 대대로 이어진 지역의 지혜로 가꾸어져 고품질 커피 원두를 길러냅니다. 정직과 품질을 바탕으로 한 소상공인으로서, 첨가물 없는 순수 커피 파우더를 수확과 가공을 거쳐 여러분의 손에 직접 전해 드립니다.",
+            stat_value="7+", stat_label="년 커피 가공 경력", image="about/about.webp",
+        ),
+        "about_features": [
+            ("🌿", "자체 농장", "직접 관리하는 커피 농장"),
+            ("☕", "순수 커피 파우더", "100% 순수, 무첨가"),
+            ("🤝", "지역 소상공인", "지역 농부와 함께 성장"),
+            ("✈️", "수출 가능", "글로벌 시장 공급 가능"),
+        ],
+        "products": [
+            ("Kopi Sangit Regular", "베스트셀러", "미디엄 로스트",
+             "은은한 산미와 풍부한 바디감의 균형 잡힌 맛. 매일 즐기는 커피로 제격입니다.",
+             "초콜릿, 캐러멜, 은은한 단맛", "products/regular.webp"),
+            ("Kopi Sangit Dark", "시그니처", "다크 로스트",
+             "깊게 로스팅하여 쓴맛이 강하고 진합니다. 진한 커피를 사랑하는 분께.",
+             "다크 초콜릿, 스모키, 진한 맛", "products/dark.webp"),
+            ("Kopi Sangit Excelsa", "프리미엄", "라이트-미디엄 로스트",
+             "독특한 개성의 로컬 엑셀사 품종. 과일과 꽃 향이 감각을 즐겁게 합니다.",
+             "과일향, 꽃향, 와인 같은 풍미", "products/excelsa.webp"),
+        ],
+        "steps": [
+            ("심기와 가꾸기", "커피나무는 우리 농장에서 최고의 열매를 맺는 것으로 검증된 전통 방식으로 심고 가꿉니다.", "journey/step-1-plant.webp"),
+            ("선별 수확", "커피 체리는 완벽하게 익었을 때만 숙련된 농부의 손으로 하나하나 골라 땁니다.", "journey/step-2-harvest.webp"),
+            ("가공과 로스팅", "원두는 워시드 또는 내추럴 방식으로 가공한 뒤 최적의 온도로 로스팅해 풍미를 가둡니다.", "journey/step-3-roast.webp"),
+            ("분쇄와 포장", "커피는 신선하게 분쇄하여 깔끔하게 포장한 뒤 전국은 물론 해외로도 배송됩니다.", "journey/step-4-pack.webp"),
+        ],
+        "quote": dict(
+            quote="우리가 따는 커피 원두 한 알 한 알은 땀과 땅에 대한 진심 어린 사랑의 결실입니다.",
+            author="Kopi Sangit 농장 주인", image="journey/quote.webp",
+        ),
+        "stats": [
+            ("100%", "첨가물 없는 순수 커피"), ("5 ha+", "커피 농장 면적"),
+            ("3종", "시그니처 제품"), ("24/7", "WhatsApp 상담"),
         ],
     },
 }
 
-MODELS = [SiteText, Hero, About, AboutFeature, Product, JourneyStep, JourneyQuote, Statistic, ExportFeature]
+# The farm's own Google Maps listing (Place ID ChIJ0c8lXyx52TERapXhX5FwYcw).
+FARM_MAPS = {
+    "maps_link": "https://www.google.com/maps?cid=14727176026159420778",
+    "maps_embed": "https://maps.google.com/maps?cid=14727176026159420778&output=embed",
+    "google_review_url": "https://search.google.com/local/writereview?placeid=ChIJ0c8lXyx52TERapXhX5FwYcw",
+}
+
+MODELS = [SiteText, Hero, About, AboutFeature, Product, JourneyStep, JourneyQuote, Statistic, ContactDetails]
 
 
 class Command(BaseCommand):
@@ -183,6 +310,16 @@ class Command(BaseCommand):
                 JourneyStep.objects.create(language=lang, order=i, title=title, description=desc, image=image)
             for i, (value, label) in enumerate(c["stats"], 1):
                 Statistic.objects.create(language=lang, order=i, value=value, label=label)
-            for i, (icon, title, desc) in enumerate(c["export"], 1):
-                ExportFeature.objects.create(language=lang, order=i, icon=icon, title=title, description=desc)
             self.stdout.write(self.style.SUCCESS(f"{lang}: content created."))
+        ContactDetails.objects.get_or_create(
+            pk=1,
+            defaults={
+                "whatsapp_number": "6287876843686",
+                "whatsapp_display": "+62 878-7684-3686",
+                "email": "hello@kopisangit.com",
+                "instagram_handle": "kopisangitbintan",
+                "location_name": "Kopi Sangit Bawah Langit",
+                "location_address": "Bintan, Kepulauan Riau, Indonesia",
+                **FARM_MAPS,
+            },
+        )

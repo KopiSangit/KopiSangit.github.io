@@ -5,10 +5,11 @@
   "fields": {
     "language": "en",
     "updated_at": "2026-12-14T05:01:19.059Z",
+    "seo_title": "Kopi Sangit - Bawah Langit | Pure Coffee Powder from Our Own Farm",
     "nav_about": "About Us",
     "nav_products": "Products",
     "nav_journey": "Our Plantation",
-    "nav_export": "Export & Import",
+    "nav_export": "Buying & Export",
     "nav_contact": "Contact",
     "scroll_label": "Scroll",
     "tagline": "Kopi Sangit Bawah Langit — where every sip tells a journey from earth to sky.",
@@ -29,9 +30,9 @@
     "journey_label_fact": "Fun fact",
     "journey_label_try": "Try it here",
     "journey_label_other": "Good to know",
-    "export_eyebrow": "Export & Import",
-    "export_title": "Bring Kopi Sangit to the World",
-    "export_description": "We are open for export and import collaboration opportunities.",
+    "export_eyebrow": "Buying & Export",
+    "export_title": "Buy On-site or Online",
+    "export_description": "Buy our coffee at the plantation or order online. Export orders are welcome.",
     "contact_eyebrow": "Contact",
     "contact_title": "Get in Touch",
     "contact_description": "We are ready to answer your questions about our products, prices, and partnership opportunities.",
@@ -39,6 +40,7 @@
     "review_title": "Google Review",
     "review_cta": "Rate your visit",
     "map_title": "Our Location",
+    "map_link_label": "Google Maps",
     "hours_title": "Opening Hours",
     "opening_hours": "",
     "footer_description": "Pure 100% coffee powder from our own farm. Available for export and import with guaranteed quality.",
@@ -51,10 +53,11 @@
   "fields": {
     "language": "id",
     "updated_at": "2026-12-14T05:01:19.064Z",
+    "seo_title": "Kopi Sangit - Bawah Langit | Kopi Bubuk Murni dari Kebun Sendiri",
     "nav_about": "Tentang Kami",
     "nav_products": "Produk",
     "nav_journey": "Kebun Kami",
-    "nav_export": "Ekspor & Impor",
+    "nav_export": "Pembelian & Ekspor",
     "nav_contact": "Kontak",
     "scroll_label": "Gulir",
     "tagline": "Kopi Sangit Bawah Langit — di mana setiap tegukan menceritakan perjalanan dari bumi ke langit.",
@@ -75,9 +78,9 @@
     "journey_label_fact": "Fakta menarik",
     "journey_label_try": "Coba di sini",
     "journey_label_other": "Info lainnya",
-    "export_eyebrow": "Ekspor & Impor",
-    "export_title": "Bawa Kopi Sangit ke Dunia",
-    "export_description": "Kami terbuka untuk peluang kerja sama ekspor dan impor.",
+    "export_eyebrow": "Pembelian & Ekspor",
+    "export_title": "Beli di Lokasi atau Online",
+    "export_description": "Beli kopi langsung di kebun atau pesan secara online. Kami juga menerima pesanan ekspor.",
     "contact_eyebrow": "Kontak",
     "contact_title": "Hubungi Kami",
     "contact_description": "Kami siap menjawab pertanyaan Anda tentang produk, harga, dan peluang kemitraan kami.",
@@ -85,6 +88,7 @@
     "review_title": "Ulasan Google",
     "review_cta": "Beri ulasan",
     "map_title": "Lokasi Kami",
+    "map_link_label": "Buka di Google Maps",
     "hours_title": "Jam Buka",
     "opening_hours": "",
     "footer_description": "Kopi bubuk murni 100% dari kebun sendiri. Tersedia untuk ekspor dan impor dengan kualitas terjamin.",
@@ -92,11 +96,107 @@
   }
 },
 {
+  "model": "site_content.sitetext",
+  "pk": 3,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.355Z",
+    "seo_title": "Kopi Sangit - Bawah Langit | 自家农场的纯咖啡粉",
+    "nav_about": "关于我们",
+    "nav_products": "产品",
+    "nav_journey": "我们的种植园",
+    "nav_export": "购买与出口",
+    "nav_contact": "联系我们",
+    "scroll_label": "向下滚动",
+    "tagline": "Kopi Sangit Bawah Langit —— 每一口咖啡，都讲述着从大地到天空的旅程。",
+    "products_eyebrow": "我们的产品",
+    "products_title": "Sangit 咖啡粉",
+    "products_description": "精选自家咖啡豆制成的优质咖啡粉，以最好的传统工艺加工。",
+    "products_cta": "通过 WhatsApp 订购",
+    "journey_eyebrow": "我们的咖啡之旅",
+    "journey_title": "从农场到杯中",
+    "journey_stage": "阶段",
+    "journey_card_one": "{n} 张卡片",
+    "journey_card_many": "{n} 张卡片",
+    "journey_close": "关闭",
+    "journey_prev": "上一阶段",
+    "journey_next": "下一阶段",
+    "journey_label_about": "关于这个阶段",
+    "journey_label_how": "种植方式",
+    "journey_label_fact": "趣味知识",
+    "journey_label_try": "现场体验",
+    "journey_label_other": "其他信息",
+    "export_eyebrow": "购买与出口",
+    "export_title": "现场购买或在线订购",
+    "export_description": "可在种植园直接购买，也可在线订购。欢迎出口订单。",
+    "contact_eyebrow": "联系方式",
+    "contact_title": "与我们联系",
+    "contact_description": "我们随时解答您关于产品、价格和合作机会的问题。",
+    "contact_image": "",
+    "review_title": "Google 评价",
+    "review_cta": "为您的到访评分",
+    "map_title": "我们的位置",
+    "map_link_label": "在 Google 地图中打开",
+    "hours_title": "营业时间",
+    "opening_hours": "",
+    "footer_description": "来自自家农场的 100% 纯咖啡粉。品质有保障，可供出口与进口。",
+    "copyright": "© {year} Kopi Sangit. 版权所有。"
+  }
+},
+{
+  "model": "site_content.sitetext",
+  "pk": 4,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.371Z",
+    "seo_title": "Kopi Sangit - Bawah Langit | 자체 농장에서 만든 순수 커피 파우더",
+    "nav_about": "회사 소개",
+    "nav_products": "제품",
+    "nav_journey": "우리 농장",
+    "nav_export": "구매 및 수출",
+    "nav_contact": "연락처",
+    "scroll_label": "스크롤",
+    "tagline": "Kopi Sangit Bawah Langit — 한 모금마다 땅에서 하늘까지의 여정을 이야기합니다.",
+    "products_eyebrow": "우리 제품",
+    "products_title": "Sangit 커피 파우더",
+    "products_description": "엄선한 원두로 만든 프리미엄 커피 파우더, 최고의 전통 방식으로 가공했습니다.",
+    "products_cta": "WhatsApp으로 주문",
+    "journey_eyebrow": "우리의 커피 여정",
+    "journey_title": "농장에서 컵까지",
+    "journey_stage": "단계",
+    "journey_card_one": "카드 {n}장",
+    "journey_card_many": "카드 {n}장",
+    "journey_close": "닫기",
+    "journey_prev": "이전 단계",
+    "journey_next": "다음 단계",
+    "journey_label_about": "이 단계에 대해",
+    "journey_label_how": "재배 방법",
+    "journey_label_fact": "재미있는 사실",
+    "journey_label_try": "여기서 체험하기",
+    "journey_label_other": "알아두면 좋은 점",
+    "export_eyebrow": "구매 및 수출",
+    "export_title": "현장 구매 또는 온라인 주문",
+    "export_description": "농장에서 직접 구매하거나 온라인으로 주문하세요. 수출 주문도 환영합니다.",
+    "contact_eyebrow": "연락처",
+    "contact_title": "문의하기",
+    "contact_description": "제품, 가격, 파트너십 기회에 관한 궁금한 점에 언제든지 답해 드립니다.",
+    "contact_image": "",
+    "review_title": "Google 리뷰",
+    "review_cta": "방문 후기 남기기",
+    "map_title": "오시는 길",
+    "map_link_label": "Google 지도에서 보기",
+    "hours_title": "영업시간",
+    "opening_hours": "",
+    "footer_description": "자체 농장에서 생산한 100% 순수 커피 파우더. 품질을 보장하며 수출입이 가능합니다.",
+    "copyright": "© {year} Kopi Sangit. 모든 권리 보유."
+  }
+},
+{
   "model": "site_content.hero",
   "pk": 1,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-14T05:01:19.060Z",
+    "updated_at": "2026-12-14T06:37:51.364Z",
     "badge": "Local Coffee MSME · Own Plantation",
     "title": "Kopi Sangit",
     "subtitle": "Bawah Langit",
@@ -122,12 +222,42 @@
   }
 },
 {
+  "model": "site_content.hero",
+  "pk": 3,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.359Z",
+    "badge": "本地咖啡小微企业 · 自有种植园",
+    "title": "Kopi Sangit",
+    "subtitle": "Bawah Langit",
+    "description": "来自我们自己的咖啡种植园，用心加工，制成风味浓郁、带有地道印尼香气的纯咖啡粉。",
+    "image": "hero/hero.webp",
+    "cta_products": "查看产品",
+    "cta_whatsapp": "WhatsApp 联系我们"
+  }
+},
+{
+  "model": "site_content.hero",
+  "pk": 4,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.371Z",
+    "badge": "로컬 커피 소상공인 · 자체 농장",
+    "title": "Kopi Sangit",
+    "subtitle": "Bawah Langit",
+    "description": "우리 커피 농장에서 정성껏 가공하여, 풍부한 맛과 인도네시아 본연의 향을 담은 순수 커피 파우더로 선보입니다.",
+    "image": "hero/hero.webp",
+    "cta_products": "제품 보기",
+    "cta_whatsapp": "WhatsApp 문의"
+  }
+},
+{
   "model": "site_content.about",
   "pk": 1,
   "fields": {
     "language": "en",
     "updated_at": "2026-12-14T05:01:19.060Z",
-    "eyebrow": "For the World",
+    "small_heading": "For the World",
     "title": "From Our Own Land,",
     "description": "Kopi Sangit was born from a deep love for the land and coffee. Our coffee plantation stretches under the open sky, maintained through generations with local wisdom that produces high-quality coffee beans. As an MSME built on foundations of honesty and quality, we present pure coffee powder without additives — directly from picking, processing, to your hands.",
     "image": "about/about.webp",
@@ -141,12 +271,40 @@
   "fields": {
     "language": "id",
     "updated_at": "2026-12-14T05:01:19.065Z",
-    "eyebrow": "Bagi Dunia.",
+    "small_heading": "Bagi Dunia.",
     "title": "Dari Tanah Kita Sendiri,",
     "description": "Kopi Sangit lahir dari kecintaan yang mendalam terhadap tanah dan kopi. Perkebunan kopi kami membentang di bawah langit terbuka, dipelihara dari generasi ke generasi dengan kearifan lokal yang menghasilkan biji kopi berkualitas tinggi. Sebagai UMKM yang dibangun di atas dasar kejujuran dan kualitas, kami menghadirkan bubuk kopi murni tanpa aditif — langsung dari memetik, memproses, hingga ke tangan Anda.",
     "image": "about/about.webp",
     "stat_value": "7+",
     "stat_label": "Tahun Memproses Kopi"
+  }
+},
+{
+  "model": "site_content.about",
+  "pk": 3,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.360Z",
+    "small_heading": "走向世界",
+    "title": "源自我们自己的土地，",
+    "description": "Kopi Sangit 源于对土地与咖啡的深厚热爱。我们的咖啡种植园在广阔的天空下延展，世代以当地智慧悉心照料，孕育出高品质的咖啡豆。作为一家以诚信和品质为本的小微企业，我们提供不含任何添加剂的纯咖啡粉——从采摘、加工，直接送到您手中。",
+    "image": "about/about.webp",
+    "stat_value": "7+",
+    "stat_label": "年咖啡加工经验"
+  }
+},
+{
+  "model": "site_content.about",
+  "pk": 4,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.372Z",
+    "small_heading": "세계를 향해",
+    "title": "우리 땅에서,",
+    "description": "Kopi Sangit은 땅과 커피에 대한 깊은 사랑에서 시작되었습니다. 탁 트인 하늘 아래 펼쳐진 우리 커피 농장은 대대로 이어진 지역의 지혜로 가꾸어져 고품질 커피 원두를 길러냅니다. 정직과 품질을 바탕으로 한 소상공인으로서, 첨가물 없는 순수 커피 파우더를 수확과 가공을 거쳐 여러분의 손에 직접 전해 드립니다.",
+    "image": "about/about.webp",
+    "stat_value": "7+",
+    "stat_label": "년 커피 가공 경력"
   }
 },
 {
@@ -246,6 +404,102 @@
   }
 },
 {
+  "model": "site_content.aboutfeature",
+  "pk": 9,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.362Z",
+    "order": 1,
+    "icon": "🌿",
+    "title": "自有种植园",
+    "description": "完全自主管理的咖啡种植园"
+  }
+},
+{
+  "model": "site_content.aboutfeature",
+  "pk": 10,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.363Z",
+    "order": 2,
+    "icon": "☕",
+    "title": "纯咖啡粉",
+    "description": "100% 纯正，无添加"
+  }
+},
+{
+  "model": "site_content.aboutfeature",
+  "pk": 11,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.363Z",
+    "order": 3,
+    "icon": "🤝",
+    "title": "本地小微企业",
+    "description": "助力当地农民"
+  }
+},
+{
+  "model": "site_content.aboutfeature",
+  "pk": 12,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.363Z",
+    "order": 4,
+    "icon": "✈️",
+    "title": "可供出口",
+    "description": "面向全球市场"
+  }
+},
+{
+  "model": "site_content.aboutfeature",
+  "pk": 13,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.373Z",
+    "order": 1,
+    "icon": "🌿",
+    "title": "자체 농장",
+    "description": "직접 관리하는 커피 농장"
+  }
+},
+{
+  "model": "site_content.aboutfeature",
+  "pk": 14,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.373Z",
+    "order": 2,
+    "icon": "☕",
+    "title": "순수 커피 파우더",
+    "description": "100% 순수, 무첨가"
+  }
+},
+{
+  "model": "site_content.aboutfeature",
+  "pk": 15,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.374Z",
+    "order": 3,
+    "icon": "🤝",
+    "title": "지역 소상공인",
+    "description": "지역 농부와 함께 성장"
+  }
+},
+{
+  "model": "site_content.aboutfeature",
+  "pk": 16,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.374Z",
+    "order": 4,
+    "icon": "✈️",
+    "title": "수출 가능",
+    "description": "글로벌 시장 공급 가능"
+  }
+},
+{
   "model": "site_content.product",
   "pk": 1,
   "fields": {
@@ -302,7 +556,7 @@
     "order": 1,
     "name": "Kopi Sangit Reguler",
     "badge": "Terlaris",
-    "roast_level": "Medium Roast",
+    "roast_level": "Sangrai Sedang",
     "description": "Profil rasa seimbang antara keasaman ringan dan body yang penuh. Cocok untuk seduhan harian yang memuaskan.",
     "notes": "Cokelat, Karamel, Sedikit Manis",
     "image": "products/regular.webp",
@@ -317,10 +571,10 @@
     "updated_at": "2026-12-14T05:01:19.066Z",
     "order": 2,
     "name": "Kopi Sangit Hitam",
-    "badge": "Signature",
-    "roast_level": "Dark Roast",
+    "badge": "Khas",
+    "roast_level": "Sangrai Gelap",
     "description": "Sangrai dalam, rasa pahit yang kuat dan berkarakter. Untuk jiwa-jiwa pemberani yang mencintai kopi pekat.",
-    "notes": "Dark Chocolate, Smoky, Bold",
+    "notes": "Cokelat Hitam, Berasap, Kuat",
     "image": "products/dark.webp",
     "is_active": true
   }
@@ -334,9 +588,105 @@
     "order": 3,
     "name": "Kopi Sangit Excelsa",
     "badge": "Premium",
-    "roast_level": "Light-Medium Roast",
-    "description": "Varietas excelsa lokal dengan karakter unik. Aroma buah dan floral yang memanjakan indera.",
-    "notes": "Fruity, Floral, Wine-like",
+    "roast_level": "Sangrai Terang-Sedang",
+    "description": "Varietas excelsa lokal dengan karakter unik. Aroma buah dan bunga yang memanjakan indera.",
+    "notes": "Buah, Bunga, Seperti Anggur",
+    "image": "products/excelsa.webp",
+    "is_active": true
+  }
+},
+{
+  "model": "site_content.product",
+  "pk": 7,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.365Z",
+    "order": 1,
+    "name": "Kopi Sangit Regular",
+    "badge": "畅销",
+    "roast_level": "中度烘焙",
+    "description": "在柔和酸度与饱满醇厚之间取得平衡，适合日常冲泡。",
+    "notes": "巧克力, 焦糖, 微甜",
+    "image": "products/regular.webp",
+    "is_active": true
+  }
+},
+{
+  "model": "site_content.product",
+  "pk": 8,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.366Z",
+    "order": 2,
+    "name": "Kopi Sangit Dark",
+    "badge": "招牌",
+    "roast_level": "深度烘焙",
+    "description": "深度烘焙，苦味浓烈而鲜明，献给热爱浓咖啡的勇敢之人。",
+    "notes": "黑巧克力, 烟熏, 浓烈",
+    "image": "products/dark.webp",
+    "is_active": true
+  }
+},
+{
+  "model": "site_content.product",
+  "pk": 9,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.366Z",
+    "order": 3,
+    "name": "Kopi Sangit Excelsa",
+    "badge": "精品",
+    "roast_level": "浅中度烘焙",
+    "description": "本地 Excelsa 品种，风格独特，果香与花香令人愉悦。",
+    "notes": "果香, 花香, 酒香",
+    "image": "products/excelsa.webp",
+    "is_active": true
+  }
+},
+{
+  "model": "site_content.product",
+  "pk": 10,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.375Z",
+    "order": 1,
+    "name": "Kopi Sangit Regular",
+    "badge": "베스트셀러",
+    "roast_level": "미디엄 로스트",
+    "description": "은은한 산미와 풍부한 바디감의 균형 잡힌 맛. 매일 즐기는 커피로 제격입니다.",
+    "notes": "초콜릿, 캐러멜, 은은한 단맛",
+    "image": "products/regular.webp",
+    "is_active": true
+  }
+},
+{
+  "model": "site_content.product",
+  "pk": 11,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.375Z",
+    "order": 2,
+    "name": "Kopi Sangit Dark",
+    "badge": "시그니처",
+    "roast_level": "다크 로스트",
+    "description": "깊게 로스팅하여 쓴맛이 강하고 진합니다. 진한 커피를 사랑하는 분께.",
+    "notes": "다크 초콜릿, 스모키, 진한 맛",
+    "image": "products/dark.webp",
+    "is_active": true
+  }
+},
+{
+  "model": "site_content.product",
+  "pk": 12,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.376Z",
+    "order": 3,
+    "name": "Kopi Sangit Excelsa",
+    "badge": "프리미엄",
+    "roast_level": "라이트-미디엄 로스트",
+    "description": "독특한 개성의 로컬 엑셀사 품종. 과일과 꽃 향이 감각을 즐겁게 합니다.",
+    "notes": "과일향, 꽃향, 와인 같은 풍미",
     "image": "products/excelsa.webp",
     "is_active": true
   }
@@ -438,6 +788,102 @@
   }
 },
 {
+  "model": "site_content.journeystep",
+  "pk": 9,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.366Z",
+    "order": 1,
+    "title": "种植与培育",
+    "description": "咖啡在我们自己的种植园中种植和培育，采用经过验证的传统方法，结出最好的果实。",
+    "image": "journey/step-1-plant.webp"
+  }
+},
+{
+  "model": "site_content.journeystep",
+  "pk": 10,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.367Z",
+    "order": 2,
+    "title": "精选采摘",
+    "description": "咖啡果只在完全成熟时才被采摘——由熟练的农民一颗一颗手工挑选。",
+    "image": "journey/step-2-harvest.webp"
+  }
+},
+{
+  "model": "site_content.journeystep",
+  "pk": 11,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.367Z",
+    "order": 3,
+    "title": "加工与烘焙",
+    "description": "咖啡豆经水洗或日晒法处理，再以最佳温度烘焙，锁住风味。",
+    "image": "journey/step-3-roast.webp"
+  }
+},
+{
+  "model": "site_content.journeystep",
+  "pk": 12,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.368Z",
+    "order": 4,
+    "title": "研磨与包装",
+    "description": "咖啡新鲜研磨、精心包装，准备发往全国各地乃至海外。",
+    "image": "journey/step-4-pack.webp"
+  }
+},
+{
+  "model": "site_content.journeystep",
+  "pk": 13,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.376Z",
+    "order": 1,
+    "title": "심기와 가꾸기",
+    "description": "커피나무는 우리 농장에서 최고의 열매를 맺는 것으로 검증된 전통 방식으로 심고 가꿉니다.",
+    "image": "journey/step-1-plant.webp"
+  }
+},
+{
+  "model": "site_content.journeystep",
+  "pk": 14,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.377Z",
+    "order": 2,
+    "title": "선별 수확",
+    "description": "커피 체리는 완벽하게 익었을 때만 숙련된 농부의 손으로 하나하나 골라 땁니다.",
+    "image": "journey/step-2-harvest.webp"
+  }
+},
+{
+  "model": "site_content.journeystep",
+  "pk": 15,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.377Z",
+    "order": 3,
+    "title": "가공과 로스팅",
+    "description": "원두는 워시드 또는 내추럴 방식으로 가공한 뒤 최적의 온도로 로스팅해 풍미를 가둡니다.",
+    "image": "journey/step-3-roast.webp"
+  }
+},
+{
+  "model": "site_content.journeystep",
+  "pk": 16,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.378Z",
+    "order": 4,
+    "title": "분쇄와 포장",
+    "description": "커피는 신선하게 분쇄하여 깔끔하게 포장한 뒤 전국은 물론 해외로도 배송됩니다.",
+    "image": "journey/step-4-pack.webp"
+  }
+},
+{
   "model": "site_content.journeyquote",
   "pk": 1,
   "fields": {
@@ -456,6 +902,28 @@
     "updated_at": "2026-12-14T05:01:19.065Z",
     "quote": "Setiap biji kopi yang kami petik adalah hasil dari kerja keras dan cinta yang tulus terhadap bumi.",
     "author": "Pemilik Kebun Kopi Sangit",
+    "image": "journey/quote.webp"
+  }
+},
+{
+  "model": "site_content.journeyquote",
+  "pk": 3,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.361Z",
+    "quote": "我们采摘的每一颗咖啡豆，都是辛勤劳动和对大地真挚热爱的结晶。",
+    "author": "Kopi Sangit 种植园主",
+    "image": "journey/quote.webp"
+  }
+},
+{
+  "model": "site_content.journeyquote",
+  "pk": 4,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.372Z",
+    "quote": "우리가 따는 커피 원두 한 알 한 알은 땀과 땅에 대한 진심 어린 사랑의 결실입니다.",
+    "author": "Kopi Sangit 농장 주인",
     "image": "journey/quote.webp"
   }
 },
@@ -548,99 +1016,107 @@
   }
 },
 {
-  "model": "site_content.exportfeature",
+  "model": "site_content.statistic",
+  "pk": 9,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.369Z",
+    "order": 1,
+    "value": "100%",
+    "label": "纯咖啡，无添加"
+  }
+},
+{
+  "model": "site_content.statistic",
+  "pk": 10,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.369Z",
+    "order": 2,
+    "value": "5 公顷+",
+    "label": "咖啡种植面积"
+  }
+},
+{
+  "model": "site_content.statistic",
+  "pk": 11,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.369Z",
+    "order": 3,
+    "value": "3 款",
+    "label": "招牌产品"
+  }
+},
+{
+  "model": "site_content.statistic",
+  "pk": 12,
+  "fields": {
+    "language": "zh",
+    "updated_at": "2026-12-14T07:41:07.370Z",
+    "order": 4,
+    "value": "24/7",
+    "label": "WhatsApp 服务"
+  }
+},
+{
+  "model": "site_content.statistic",
+  "pk": 13,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.378Z",
+    "order": 1,
+    "value": "100%",
+    "label": "첨가물 없는 순수 커피"
+  }
+},
+{
+  "model": "site_content.statistic",
+  "pk": 14,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.378Z",
+    "order": 2,
+    "value": "5 ha+",
+    "label": "커피 농장 면적"
+  }
+},
+{
+  "model": "site_content.statistic",
+  "pk": 15,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.379Z",
+    "order": 3,
+    "value": "3종",
+    "label": "시그니처 제품"
+  }
+},
+{
+  "model": "site_content.statistic",
+  "pk": 16,
+  "fields": {
+    "language": "ko",
+    "updated_at": "2026-12-14T07:41:07.379Z",
+    "order": 4,
+    "value": "24/7",
+    "label": "WhatsApp 상담"
+  }
+},
+{
+  "model": "site_content.contactdetails",
   "pk": 1,
   "fields": {
-    "language": "en",
-    "updated_at": "2026-12-14T05:01:19.063Z",
-    "order": 1,
-    "icon": "📦",
-    "title": "Minimum Order",
-    "description": "Flexible MOQ for resellers and distributors. Starting from 10 kg to container scale."
-  }
-},
-{
-  "model": "site_content.exportfeature",
-  "pk": 2,
-  "fields": {
-    "language": "en",
-    "updated_at": "2026-12-14T05:01:19.063Z",
-    "order": 2,
-    "icon": "🎨",
-    "title": "Custom Packaging",
-    "description": "Plain or custom branded packaging available according to your business needs."
-  }
-},
-{
-  "model": "site_content.exportfeature",
-  "pk": 3,
-  "fields": {
-    "language": "en",
-    "updated_at": "2026-12-14T05:01:19.064Z",
-    "order": 3,
-    "icon": "📋",
-    "title": "Certification",
-    "description": "Export documentation and product certification process can be facilitated."
-  }
-},
-{
-  "model": "site_content.exportfeature",
-  "pk": 4,
-  "fields": {
-    "language": "en",
-    "updated_at": "2026-12-14T05:01:19.064Z",
-    "order": 4,
-    "icon": "🚚",
-    "title": "National Shipping",
-    "description": "Serving shipments to all regions of Indonesia with various courier services."
-  }
-},
-{
-  "model": "site_content.exportfeature",
-  "pk": 5,
-  "fields": {
-    "language": "id",
-    "updated_at": "2026-12-14T05:01:19.067Z",
-    "order": 1,
-    "icon": "📦",
-    "title": "Minimum Order",
-    "description": "MOQ fleksibel untuk reseller dan distributor. Mulai dari 10 kg hingga skala kontainer."
-  }
-},
-{
-  "model": "site_content.exportfeature",
-  "pk": 6,
-  "fields": {
-    "language": "id",
-    "updated_at": "2026-12-14T05:01:19.067Z",
-    "order": 2,
-    "icon": "🎨",
-    "title": "Packaging Custom",
-    "description": "Tersedia packaging polos atau branding custom sesuai kebutuhan bisnis Anda."
-  }
-},
-{
-  "model": "site_content.exportfeature",
-  "pk": 7,
-  "fields": {
-    "language": "id",
-    "updated_at": "2026-12-14T05:01:19.067Z",
-    "order": 3,
-    "icon": "📋",
-    "title": "Sertifikasi",
-    "description": "Proses pengurusan dokumen ekspor dan sertifikasi produk dapat difasilitasi."
-  }
-},
-{
-  "model": "site_content.exportfeature",
-  "pk": 8,
-  "fields": {
-    "language": "id",
-    "updated_at": "2026-12-14T05:01:19.068Z",
-    "order": 4,
-    "icon": "🚚",
-    "title": "Pengiriman Nasional",
-    "description": "Melayani pengiriman ke seluruh wilayah Indonesia dengan berbagai jasa ekspedisi."
+    "whatsapp_number": "6287876843686",
+    "whatsapp_display": "+62 878-7684-3686",
+    "email": "hello@kopisangit.com",
+    "instagram_handle": "kopisangitbintan",
+    "location_name": "Kopi Sangit Bawah Langit",
+    "location_address": "Bintan, Kepulauan Riau, Indonesia",
+    "maps_link": "https://www.google.com/maps?cid=14727176026159420778",
+    "maps_embed": "https://maps.google.com/maps?cid=14727176026159420778&output=embed",
+    "google_review_url": "https://search.google.com/local/writereview?placeid=ChIJ0c8lXyx52TERapXhX5FwYcw",
+    "updated_at": "2026-12-14T07:01:11.959Z"
   }
 }
 ]

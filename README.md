@@ -2,8 +2,8 @@
 
 The Kopi Sangit Bawah Langit website rebuilt in Django:
 
-- **Customer side:** one page (English at `/`, Indonesian at `/id/`). It has the same sections and look as kopisangitbintan.com: hero, about, tagline, products, farm-to-cup journey, stats, export and contact.
-- **Admin side:** a multi-page dashboard at `/dashboard/`, laid out like the Laravel admin. It has an overview, page text, hero, about, about features, products, journey steps, journey quote, statistics, export, contact details, publish and account pages.
+- **Customer side:** one page per language (English at `/`, then `/id/`, `/zh/` and `/ko/`). It has the same sections and look as kopisangitbintan.com: hero, about, tagline, products, farm-to-cup journey, stats, buying and export information, and contact.
+- **Admin side:** a multi-page dashboard at `/dashboard/`, laid out like the Laravel admin. It has an overview, hero, about, about features, products, journey steps, journey quote, statistics, contact details, publish and account pages.
 - **Hosting:** the customer page is built into plain HTML/CSS/JS for **GitHub Pages**. The Publish button and pushes to `main` trigger a GitHub Actions workflow that rebuilds and deploys it. See `DEPLOYMENT.md`.
 
 Stack: HTML, CSS and JavaScript (no framework or build step) plus Python/Django.
@@ -28,7 +28,7 @@ python manage.py runserver
 - Tests: `python manage.py test`
 - Static build: `python manage.py build_static`, which writes to `dist/`. Open `dist/index.html` to check it.
 
-`.env` holds the contact details (WhatsApp, email, Instagram, location) and settings. It is git-ignored. `.env.example` is the template to share.
+`.env` holds local settings and is git-ignored. The owner edits contact details in Dashboard > Contact details. `.env.example` is the template to share.
 
 ## How the project is laid out (and the Laravel equivalent)
 
@@ -48,15 +48,15 @@ python manage.py runserver
 
 ### Changes compared to the Laravel site
 - The headings that were hard-coded in `HomeController` (e.g. "Our Products") are now editable under **Page text**.
-- Contact details come from `.env`, as agreed. They are not stored in the database.
+- Contact details (WhatsApp, email, Instagram, location) are stored once, shared by all languages, and edited in **Dashboard > Contact details**.
 - On the Indonesian page, the Export heading and the scroll hint are now translated. On the live site they still show "Export & Import / Bring Kopi Sangit to the World" and "GULIR" in both languages.
 - Tasting notes are one comma-separated field per product instead of a separate table.
 - **Coffee journey cards (F3):** tapping a step opens its information cards (about this stage, how it's grown, fun fact, try it here, other). The owner manages them under **Journey steps → Cards**. Each step has its own link, `#stage-1` … `#stage-4`, that opens it with its cards. This is the address for the QR signs; the older `#step-01` … still works. Language comes from the page path: `/id/#stage-2`.
-- **Contact section (F6):** contact cards, map, opening hours and the old footer are one section over a full-width photo. Opening hours and the background photo are under **Page text**. The four cards are WhatsApp, Email, Instagram and Google review. The map and the review link point at the farm's Google Maps listing (Place ID `ChIJ0c8lXyx52TERapXhX5FwYcw`) unless `LOCATION_MAPS_EMBED_URL` / `GOOGLE_REVIEW_URL` override them.
+- **Contact section (F6):** contact cards, map, opening hours and the old footer are one section over a full-width photo. Opening hours and the background photo are under **Page text**. The four cards are WhatsApp, Email, Instagram and Google review. The map and the review link point at the farm's Google Maps listing (Place ID `ChIJ0c8lXyx52TERapXhX5FwYcw`). These links are set in **Dashboard > Contact details** (Google Maps link, embed URL, review link). If the map fields are empty, the map is built from the location name and address.
 
 ### Adding a new section (e.g. FAQ) or a language (e.g. Mandarin)
 - **Section:** add a model in `site_content/models.py`, then run `makemigrations` and `migrate`. Add it to `dashboard/sections.py` (one entry plus one `NAV` link), load it in `site_content/content.py`, and add a partial in `templates/site/partials/` with one `{% include %}` in `home.html`.
-- **Language:** add `("zh", "中文")` to `SITE_LANGUAGES` in `settings.py` and run `makemigrations`. Every language tab, the language switcher and the static build (`dist/zh/`) pick it up automatically. Then fill in the content for that language in the dashboard.
+- **Language:** the site has EN, ID, 中文 and 한국어. To add another (e.g. Japanese), add `("ja", "日本語")` to `SITE_LANGUAGES` in `settings.py` and run `makemigrations`. Every language tab, the language switcher and the static build (`dist/ja/`) pick it up automatically. Then fill in the content for that language in the dashboard.
 
 ## Images in `media/`
 These were copied from the live site on 14 Dec 2026. The hero photo, the first journey photo and the contact icons are the owner's uploads. The other photos are Unsplash photos that the live site was hot-linking. Unsplash's licence allows this use, but real farm photos would be better.

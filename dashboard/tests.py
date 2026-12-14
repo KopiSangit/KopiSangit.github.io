@@ -10,7 +10,9 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 
-from site_content.models import AboutFeature, Hero, JourneyCard, JourneyStep, Product, PublishLog, SiteText
+from site_content.models import (
+    AboutFeature, ContactDetails, Hero, JourneyCard, JourneyStep, Product, PublishLog, SiteText,
+)
 
 from .sections import LIST, SINGLE
 
@@ -48,6 +50,28 @@ class DashboardTests(TestCase):
         self.client.post("/dashboard/edit/hero/?lang=en", data)
         self.assertEqual(Hero.objects.get(language="en").title, "New title")
 
+    def test_hero_buttons_are_not_owner_editable(self):
+        response = self.client.get("/dashboard/edit/hero/?lang=en")
+        self.assertNotIn("cta_products", response.context["form"].fields)
+        self.assertNotIn("cta_whatsapp", response.context["form"].fields)
+
+    def test_owner_can_edit_contact_details(self):
+        response = self.client.post("/dashboard/contact/", {
+            "whatsapp_number": "+62 812-3456-7890",
+            "whatsapp_display": "+62 812-3456-7890",
+            "email": "owner@example.com",
+            "instagram_handle": "kopisangit",
+            "location_name": "Kopi Sangit Farm",
+            "location_address": "Bintan, Indonesia",
+        })
+        self.assertEqual(response.status_code, 302)
+        details = ContactDetails.objects.get(pk=1)
+        self.assertEqual(details.email, "owner@example.com")
+        self.assertEqual(
+            details.google_maps_url,
+            "https://www.google.com/maps/search/?api=1&query=Kopi+Sangit+Farm%2C+Bintan%2C+Indonesia",
+        )
+
     def test_add_move_delete(self):
         self.client.post("/dashboard/list/about-features/new/?lang=en",
                          {"icon": "*", "title": "Fifth", "description": "x", "lang": "en"})
@@ -73,11 +97,32 @@ class PublicSiteTests(TestCase):
     def test_pages(self):
         en = self.client.get("/")
         self.assertContains(en, "From Farm to Cup")
+        self.assertContains(en, "Visit us to buy in person, or contact us online.")
+        self.assertNotContains(en, "export-card")
         self.assertContains(en, 'href="static/css/site.css"')
         idn = self.client.get("/id/")
         self.assertContains(idn, "Dari Kebun ke Cangkir")
         self.assertContains(idn, 'href="../static/css/site.css"')
         self.assertEqual(self.client.get("/xx/").status_code, 404)
+
+    def test_each_language_has_own_title_and_map_link(self):
+        pages = {
+            "/": ("Pure Coffee Powder from Our Own Farm", "Google Maps &rarr;"),
+            "/id/": ("Kopi Bubuk Murni dari Kebun Sendiri", "Buka di Google Maps &rarr;"),
+            "/zh/": ("自家农场的纯咖啡粉", "在 Google 地图中打开 &rarr;"),
+            "/ko/": ("자체 농장에서 만든 순수 커피 파우더", "Google 지도에서 보기 &rarr;"),
+        }
+        for url, (title, map_link) in pages.items():
+            with self.subTest(url=url):
+                page = self.client.get(url)
+                self.assertContains(page, f"<title>Kopi Sangit - Bawah Langit | {title}</title>")
+                self.assertContains(page, map_link)
+
+    def test_indonesian_page_has_no_english_product_text(self):
+        page = self.client.get("/id/")
+        for english in ("Medium Roast", "Dark Roast", "Dark Chocolate", "Smoky", "Fruity", "Wine-like", "Signature"):
+            with self.subTest(english=english):
+                self.assertNotContains(page, english)
 
     def test_hidden_product(self):
         Product.objects.filter(name="Kopi Sangit Dark").update(is_active=False)
@@ -211,15 +256,14 @@ class ContactSectionTests(TestCase):
         self.assertIn('href="https://www.google.com/maps?cid=14727176026159420778"', en)
 
     def test_address_shown_when_no_map(self):
-        with override_settings(CONTACT={**settings.CONTACT, "maps_embed_url": ""}):
-            section = self.contact_html()
+        ContactDetails.objects.filter(pk=1).update(maps_embed="", location_name="", location_address="")
+        section = self.contact_html()
         self.assertNotIn("<iframe", section)
         self.assertIn("map__address", section)
 
     def test_review_card_link_override_and_translated(self):
-        contact = {**settings.CONTACT, "google_review_url": "https://g.page/r/example/review"}
-        with override_settings(CONTACT=contact):
-            en, idn = self.contact_html("/"), self.contact_html("/id/")
+        ContactDetails.objects.filter(pk=1).update(google_review_url="https://g.page/r/example/review")
+        en, idn = self.contact_html("/"), self.contact_html("/id/")
         self.assertIn("https://g.page/r/example/review", en)
         self.assertIn("Google Review", en)
         self.assertIn("Rate your visit", en)
@@ -242,7 +286,7 @@ class ContactSectionTests(TestCase):
     def test_dashboard_lists_review_link(self):
         admin = get_user_model().objects.create_user("owner", password="pw-123456!", is_staff=True)
         self.client.force_login(admin)
-        self.assertContains(self.client.get("/dashboard/contact/"), "GOOGLE_REVIEW_URL")
+        self.assertContains(self.client.get("/dashboard/contact/"), 'name="google_review_url"')
         page = self.client.get("/dashboard/edit/page-text/?lang=id")
         for field in ("contact_image", "opening_hours", "review_title", "hours_title"):
             self.assertContains(page, f'name="{field}"')

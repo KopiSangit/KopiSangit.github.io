@@ -5,7 +5,7 @@
 **Yes, it works, with one catch.** GitHub Pages only serves static files (HTML, CSS, JS, images). It cannot run Python, so Django itself cannot live there. Two things follow from that:
 
 1. **The customer page goes on GitHub Pages.** Django renders the page into plain HTML (`python manage.py build_static`), and GitHub Actions builds and deploys it. That's already set up in `.github/workflows/deploy.yml`.
-2. **The admin dashboard has to run somewhere else.** It can run either on a laptop (free, simplest) or on a small hosted server (so the owner can edit from his phone). Pressing **Publish** in the dashboard starts the GitHub Actions rebuild, and the live page updates about 1–2 minutes later.
+2. **The admin dashboard has to run somewhere else.** It can run either on a laptop (free, simplest) or on a small hosted server (so the owner can edit from her phone). Pressing **Publish** in the dashboard starts the GitHub Actions rebuild, and the live page updates about 1–2 minutes later.
 
 ```
   Dashboard (Django)                  GitHub                         Visitors
@@ -24,7 +24,7 @@ The dashboard runs on a teammate's laptop. The content travels to GitHub inside 
 3. The push starts the workflow, which loads `content/content.json`, builds the site and deploys it.
 
 Good for: the Bintan programme, a student team, handing over a finished site.
-Limit: the owner can't edit himself unless Django runs on his machine. This is the same limit the cPanel site had in practice.
+Limit: the owner can't edit it herself unless Django runs on her machine. This is the same limit the cPanel site had in practice.
 
 ## Option B: "Hosted admin" (owner edits from anywhere, still $0 on free tiers)
 
@@ -47,7 +47,7 @@ Setup outline:
    - Build command: `pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate`
    - Start command: `gunicorn kopisangit.wsgi`
    - Environment: the `.env` values plus `DJANGO_DEBUG=false`, `DJANGO_ALLOWED_HOSTS=<app>.onrender.com`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://<app>.onrender.com`, `DATABASE_URL`, `MEDIA_S3_*` and `MEDIA_PUBLIC_DOMAIN`.
-3. Run `python manage.py seed_content` and `createsuperuser` once (Render shell), then upload the photos from `media/` again through the dashboard so they land in the storage bucket.
+3. Run `python manage.py seed_content` and `createsuperuser` once (Render shell), then edit the contact details in the dashboard and upload the photos from `media/` again so they land in the storage bucket.
 4. GitHub: create a fine-grained token limited to this repo with **Contents: Read and write**, and put it in Render as `GITHUB_DISPATCH_TOKEN` along with `GITHUB_REPO=owner/repo`. In the repo's Actions **Secrets**, add `DATABASE_URL` and the `MEDIA_S3_*` keys so the build can read the content.
 
 Note: the hosted mode (Postgres + S3 storage + dispatch) has only been tested here in pieces: settings load, and the dispatch call matches GitHub's API. Do a full test run on Render/Supabase before handing it to the owner.
@@ -60,7 +60,7 @@ Equivalent pieces would be S3 + CloudFront for the static site, plus Lightsail o
 
 1. Create the repo and push this project.
 2. Go to Settings > Pages > Source and choose **GitHub Actions**.
-3. Under Settings > Secrets and variables > Actions > **Variables**, add the contact values from `.env` (`WHATSAPP_NUMBER`, `WHATSAPP_DISPLAY`, `CONTACT_EMAIL`, `INSTAGRAM_HANDLE`, `LOCATION_*`), plus `SITE_URL` and, for a custom domain, `CUSTOM_DOMAIN=www.kopisangitbintan.com`. If they're left empty, the build uses the current details built into `settings.py`.
+3. Under Settings > Secrets and variables > Actions > **Variables**, add `SITE_URL` and, for a custom domain, `CUSTOM_DOMAIN=www.kopisangitbintan.com`. Contact details come from `content/content.json` in local mode or the dashboard database in hosted mode.
 4. For a custom domain, point the domain's DNS at GitHub Pages: a CNAME for `www` to `<user>.github.io`. It's currently pointed at the cPanel host, so this is the owner's or domain holder's call.
 
 Things to know about GitHub Pages:
