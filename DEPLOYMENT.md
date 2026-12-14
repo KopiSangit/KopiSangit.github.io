@@ -5,7 +5,7 @@
 **Yes, it works, with one catch.** GitHub Pages only serves static files (HTML, CSS, JS, images). It cannot run Python, so Django itself cannot live there. Two things follow from that:
 
 1. **The customer page goes on GitHub Pages.** Django renders the page into plain HTML (`python manage.py build_static`), and GitHub Actions builds and deploys it. That's already set up in `.github/workflows/deploy.yml`.
-2. **The admin dashboard has to run somewhere else.** It can run either on a laptop (free, simplest) or on a small hosted server (so the owner can edit from his phone). Pressing **Publish** in the dashboard starts the GitHub Actions rebuild, and the live page updates about 1–2 minutes later.
+2. **The admin dashboard has to run somewhere else.** It can run either on a laptop (free, simplest) or on a small hosted server (so the owner can edit from her phone). Pressing **Publish** in the dashboard starts the GitHub Actions rebuild, and the live page updates about 1–2 minutes later.
 
 ```
   Dashboard (Django)                  GitHub                         Visitors
@@ -24,7 +24,7 @@ The dashboard runs on a teammate's laptop. The content travels to GitHub inside 
 3. The push starts the workflow, which loads `content/content.json`, builds the site and deploys it.
 
 Good for: the Bintan programme, a student team, handing over a finished site.
-Limit: the owner can't edit himself unless Django runs on his machine. This is the same limit the cPanel site had in practice.
+Limit: the owner can't edit it herself unless Django runs on her machine. This is the same limit the cPanel site had in practice.
 
 ## Option B: "Hosted admin" (owner edits from anywhere, still $0 on free tiers)
 
