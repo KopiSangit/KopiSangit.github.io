@@ -6,6 +6,7 @@ Used by the live view (views.home) and by the static build
 """
 import re
 from datetime import date
+from urllib.parse import quote
 
 from django.conf import settings
 
@@ -18,6 +19,8 @@ from .models import (
     JourneyQuote,
     JourneyStep,
     Product,
+    QuizQuestion,
+    QuizResult,
     SiteText,
     Statistic,
 )
@@ -46,6 +49,19 @@ def contact_methods(c, text=None):
         methods.append({"key": "review", "title": text.review_title, "detail": text.review_cta,
                         "link": c.google_review_url, "icon": "contact/google.png"})
     return [m for m in methods if m["detail"].strip("@")]
+
+
+def quiz_results(language, location):
+    number = re.sub(r"\D", "", location.whatsapp_number)
+    english = {r.bean: r for r in QuizResult.objects.filter(language="en")}
+    results = list(QuizResult.objects.filter(language=language))
+    for result in results:
+        fallback = english.get(result.bean, result)
+        if not result.video:
+            result.video = fallback.video
+        message = location.quiz_whatsapp_message.replace("{coffee}", fallback.coffee)
+        result.whatsapp_link = f"https://wa.me/{number}" + (f"?text={quote(message)}" if message else "")
+    return results
 
 
 def map_embed_url(location, language):
@@ -89,6 +105,7 @@ def build_context(language, root=""):
             (text.nav_about, "#tentang"),
             (text.nav_products, "#produk"),
             (text.nav_journey, "#kebun"),
+            (text.nav_quiz, "#kuis"),
             (text.nav_contact, "#kontak"),
         ]
     languages = [
@@ -111,6 +128,8 @@ def build_context(language, root=""):
         "quote": JourneyQuote.objects.filter(language=language).first(),
         "stats": Statistic.objects.filter(language=language),
         "contacts": contacts,
+        "quiz_questions": QuizQuestion.objects.filter(language=language),
+        "quiz_results": quiz_results(language, location),
         "whatsapp_link": whatsapp,
         "location": location,
         "map_embed_url": map_embed_url(location, language),

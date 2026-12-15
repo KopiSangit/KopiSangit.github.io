@@ -9,6 +9,7 @@ from pathlib import PurePosixPath
 
 from django.conf import settings
 from django.core.files.base import ContentFile
+from django.core.validators import FileExtensionValidator
 from django.db import models
 
 from .images import to_webp, webp_name
@@ -62,6 +63,18 @@ class SiteText(LanguageModel):
     nav_journey = models.CharField("Menu: plantation / journey", max_length=60)
     nav_export = models.CharField("Menu: export", max_length=60)
     nav_contact = models.CharField("Menu: contact", max_length=60)
+    nav_quiz = models.CharField("Menu: personality quiz", max_length=60, default="Personality Quiz")
+    quiz_title = models.CharField("Quiz page: title", max_length=120, default="Find Your Coffee Personality")
+    quiz_intro = models.TextField(
+        "Quiz page: intro", default="Answer a few quick questions and find out which of our coffees matches your personality.")
+    quiz_start = models.CharField("Quiz page: start button", max_length=60, default="Start the quiz")
+    quiz_progress = models.CharField(
+        "Quiz page: progress", max_length=60, default="Question {n} of {total}",
+        help_text="{n} becomes the question number and {total} the number of questions.")
+    quiz_result_eyebrow = models.CharField(
+        "Quiz page: result heading", max_length=80, default="Your coffee personality is")
+    quiz_order_button = models.CharField("Quiz page: WhatsApp button", max_length=60, default="Order on WhatsApp")
+    quiz_retake = models.CharField("Quiz page: retake button", max_length=60, default="Retake the quiz")
     scroll_label = models.CharField("Scroll hint under the banner", max_length=30)
 
     tagline = models.CharField("Gold quote strip", max_length=255)
@@ -249,6 +262,42 @@ class JourneyCard(OrderedLanguageModel):
         return self.title
 
 
+BEANS = [("regular", "Regular"), ("dark", "Dark"), ("excelsa", "Excelsa")]
+
+
+class QuizQuestion(OrderedLanguageModel):
+    question = models.CharField(max_length=255)
+    option_regular = models.CharField("Answer for Regular", max_length=160)
+    option_dark = models.CharField("Answer for Dark", max_length=160)
+    option_excelsa = models.CharField("Answer for Excelsa", max_length=160)
+
+    class Meta(OrderedLanguageModel.Meta):
+        verbose_name = "quiz question"
+
+    def options(self):
+        return [("regular", self.option_regular), ("dark", self.option_dark), ("excelsa", self.option_excelsa)]
+
+    def __str__(self):
+        return self.question
+
+
+class QuizResult(OrderedLanguageModel):
+    bean = models.CharField("Coffee", max_length=10, choices=BEANS)
+    name = models.CharField("Personality name", max_length=60)
+    coffee = models.CharField("Coffee name", max_length=80,
+                              help_text="Shown under the name and used in the WhatsApp message.")
+    description = models.TextField()
+    video = models.FileField(
+        "Video (MP4)", upload_to="quiz/", blank=True, validators=[FileExtensionValidator(["mp4"])],
+        help_text="A short looping clip, ideally under 3 MB. Other languages use the English video unless they have their own.")
+
+    class Meta(OrderedLanguageModel.Meta):
+        verbose_name = "quiz result"
+
+    def __str__(self):
+        return f"{self.name} ({self.get_bean_display()})"
+
+
 class Statistic(OrderedLanguageModel):
     value = models.CharField(max_length=20)
     label = models.CharField(max_length=80)
@@ -275,6 +324,11 @@ class ContactDetails(models.Model):
     google_review_url = models.URLField(
         "Google review link", max_length=300, blank=True,
         help_text="Google Business Profile > Ask for reviews. Empty = no review card.")
+    quiz_whatsapp_message = models.CharField(
+        "Quiz: WhatsApp message (English)", max_length=255, blank=True,
+        default="Hi! I took the coffee personality quiz and I'd like to buy {coffee} beans.",
+        help_text="Filled in for the visitor after the quiz, in every language; they still press Send themselves. "
+                  "{coffee} becomes the English coffee name of their result. Empty = WhatsApp opens with no message.")
     updated_at = models.DateTimeField(auto_now=True)
 
     def _query(self):

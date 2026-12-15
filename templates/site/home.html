@@ -1,28 +1,10 @@
-{% load site_tags %}<!DOCTYPE html>
-<html lang="{{ lang }}">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ text.seo_title }}</title>
-    <meta name="description" content="{{ text.footer_description }}">
-    <link rel="icon" href="{% media 'logo.png' %}" type="image/png">
-    <link rel="apple-touch-icon" href="{% media 'logo.png' %}">
-    {% for l in languages %}{% if site_url %}<link rel="alternate" hreflang="{{ l.code }}" href="{{ site_url }}/{% if not forloop.first %}{{ l.code }}/{% endif %}">
-    {% endif %}{% endfor %}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:wght@300;400;600;700&family=Noto+Sans+SC:wght@400;700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% asset 'css/site.css' %}">
-</head>
-<body>
-    {% include "site/partials/navbar.html" %}
+{% extends "site/base.html" %}
+{% block content %}
     {% include "site/partials/hero.html" %}
     {% include "site/partials/about.html" %}
     {% include "site/partials/tagline.html" %}
     {% include "site/partials/products.html" %}
     {% include "site/partials/journey.html" %}
     {% include "site/partials/stats.html" %}
-    {% include "site/partials/contact.html" %}
-    <script src="{% asset 'js/site.js' %}"></script>
-</body>
-</html>
+    {% include "site/partials/quiz.html" %}
+{% endblock %}

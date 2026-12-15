@@ -13,7 +13,8 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 
 from site_content.models import (
-    AboutFeature, ContactDetails, Hero, JourneyCard, JourneyStep, Product, PublishLog, SiteText,
+    AboutFeature, ContactDetails, Hero, JourneyCard, JourneyStep, Product, PublishLog, QuizQuestion, QuizResult,
+    SiteText,
 )
 
 from site_content.templatetags.site_tags import rupiah
@@ -57,6 +58,36 @@ class DashboardTests(TestCase):
     def test_hero_buttons_are_not_owner_editable(self):
         response = self.client.get("/dashboard/edit/hero/?lang=en")
         self.assertNotIn("cta_products", response.context["form"].fields)
+
+    def test_quiz_text_is_editable_in_every_language(self):
+        response = self.client.get("/dashboard/edit/page-text/?lang=en")
+        self.assertIn("nav_quiz", response.context["form"].fields)
+        self.assertIn("quiz_title", response.context["form"].fields)
+        labels = set(SiteText.objects.values_list("nav_quiz", flat=True))
+        self.assertEqual(len(labels), len(settings.SITE_LANGUAGES))
+
+    def test_quiz_content_in_every_language(self):
+        for code, _ in settings.SITE_LANGUAGES:
+            questions = QuizQuestion.objects.filter(language=code)
+            self.assertEqual(questions.count(), 7, code)
+            for q in questions:
+                self.assertTrue(all(text for _, text in q.options()), q)
+            beans = list(QuizResult.objects.filter(language=code).values_list("bean", flat=True))
+            self.assertEqual(beans, ["regular", "dark", "excelsa"], code)
+
+    def test_quiz_whatsapp_message_is_one_english_text_in_contact_details(self):
+        self.assertNotIn("quiz_whatsapp_message", [f.name for f in SiteText._meta.fields])
+        response = self.client.get("/dashboard/contact/")
+        self.assertIn("quiz_whatsapp_message", response.context["form"].fields)
+        self.assertEqual(QuizResult.objects.get(language="en", bean="dark").coffee, "Dark Coffee")
+
+    def test_quiz_result_only_accepts_mp4(self):
+        result = QuizResult.objects.get(language="en", bean="dark")
+        data = {"bean": "dark", "name": "Noir", "coffee": "Dark Coffee", "description": "Bold.", "lang": "en"}
+        url = f"/dashboard/list/quiz-results/{result.pk}/"
+        gif = ContentFile(b"GIF89a", name="noir.gif")
+        response = self.client.post(url, {**data, "video": gif})
+        self.assertFormError(response.context["form"], "video", "File extension “gif” is not allowed. Allowed extensions are: mp4.")
         self.assertNotIn("cta_whatsapp", response.context["form"].fields)
 
     def test_owner_can_edit_contact_details(self):
@@ -113,11 +144,67 @@ class PublicSiteTests(TestCase):
         self.assertNotContains(en, "export-card")
         self.assertNotContains(en, 'id="ekspor"')
         self.assertContains(en, "Bulk orders are available.")
-        self.assertContains(en, 'href="static/css/site.css"')
+        self.assertContains(en, 'href="static/css/site.css?v=')
         idn = self.client.get("/id/")
         self.assertContains(idn, "Dari Kebun ke Cangkir")
-        self.assertContains(idn, 'href="../static/css/site.css"')
+        self.assertContains(idn, 'href="../static/css/site.css?v=')
         self.assertEqual(self.client.get("/xx/").status_code, 404)
+
+    def test_quiz_title_in_every_language(self):
+        for code, _ in settings.SITE_LANGUAGES:
+            prefix = "" if code == settings.SITE_LANGUAGES[0][0] else f"/{code}"
+            response = self.client.get(f"{prefix}/")
+            text = SiteText.objects.get(language=code)
+            self.assertContains(response, f'<h2 class="heading">{text.quiz_title}</h2>', html=True)
+
+    def test_separate_quiz_page_is_gone(self):
+        self.assertEqual(self.client.get("/quiz/").status_code, 404)
+        self.assertEqual(self.client.get("/id/quiz/").status_code, 404)
+
+    def test_quiz_is_on_home_page_after_stats_in_every_language(self):
+        for prefix in ("", "/id", "/zh", "/ko"):
+            html = self.client.get(f"{prefix}/").content.decode()
+            self.assertIn('id="kuis"', html)
+            self.assertEqual(html.count("data-quiz-question"), 7)
+            self.assertLess(html.index('class="stats"'), html.index('id="kuis"'))
+            self.assertLess(html.index('id="kuis"'), html.index('id="kontak"'))
+
+    def test_quiz_lists_questions_and_results(self):
+        response = self.client.get("/")
+        html = response.content.decode()
+        self.assertEqual(html.count("data-quiz-question"), 7)
+        for bean in ("regular", "dark", "excelsa"):
+            self.assertEqual(html.count(f'data-bean="{bean}"'), 7)
+            self.assertIn(f'data-quiz-result="{bean}"', html)
+        self.assertContains(response, 'data-progress="Question {n} of {total}"')
+        self.assertContains(response, "Beanie")
+
+    def test_quiz_whatsapp_message_is_english_on_every_page(self):
+        message = "?text=Hi%21%20I%20took%20the%20coffee%20personality%20quiz%20and%20I%27d%20like%20to%20buy%20Dark%20Coffee%20beans."
+        for url in ("/", "/ko/"):
+            dark = next(r for r in self.client.get(url).context["quiz_results"] if r.bean == "dark")
+            self.assertEqual(dark.whatsapp_link, "https://wa.me/6287876843686" + message)
+        details = ContactDetails.objects.get(pk=1)
+        details.quiz_whatsapp_message = ""
+        details.save()
+        dark = next(r for r in self.client.get("/").context["quiz_results"] if r.bean == "dark")
+        self.assertEqual(dark.whatsapp_link, "https://wa.me/6287876843686")
+
+    def test_quiz_video_falls_back_to_english(self):
+        QuizResult.objects.filter(language="en", bean="excelsa").update(video="quiz/flora.mp4")
+        for url in ("/", "/zh/"):
+            self.assertContains(self.client.get(url), 'media/quiz/flora.mp4"')
+        QuizResult.objects.filter(language="zh", bean="excelsa").update(video="quiz/flora-zh.mp4")
+        self.assertContains(self.client.get("/zh/"), 'media/quiz/flora-zh.mp4"')
+
+    def test_menu_follows_the_page_scroll_order(self):
+        for prefix in ("", "/id", "/zh", "/ko"):
+            response = self.client.get(f"{prefix}/")
+            html = response.content.decode()
+            anchors = [href for _, href in response.context["nav"]]
+            self.assertEqual(anchors, ["#tentang", "#produk", "#kebun", "#kuis", "#kontak"])
+            positions = [html.index(f'id="{a[1:]}"') for a in anchors]
+            self.assertEqual(positions, sorted(positions))
 
     def test_each_language_has_own_title_and_map_link(self):
         pages = {
@@ -176,6 +263,7 @@ class PublicSiteTests(TestCase):
                 self.assertTrue(ok)
             self.assertTrue((tmp / "dist" / "index.html").exists())
             self.assertTrue((tmp / "dist" / "id" / "index.html").exists())
+            self.assertFalse((tmp / "dist" / "quiz").exists())
             self.assertTrue((tmp / "dist" / ".nojekyll").exists())
             self.assertTrue((tmp / "content" / "content.json").exists())
             self.assertEqual(PublishLog.objects.filter(ok=True).count(), 1)

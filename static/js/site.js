@@ -111,3 +111,84 @@
     fromAddress();
     window.addEventListener('hashchange', fromAddress);
 })();
+
+(function () {
+    var quiz = document.querySelector('[data-quiz]');
+    if (!quiz) return;
+    var intro = quiz.querySelector('[data-quiz-intro]');
+    var questions = Array.prototype.slice.call(quiz.querySelectorAll('[data-quiz-question]'));
+    var results = Array.prototype.slice.call(quiz.querySelectorAll('[data-quiz-result]'));
+    var progress = quiz.getAttribute('data-progress') || '';
+    var priority = ['regular', 'dark', 'excelsa'];
+    var scores;
+    var current;
+
+    if (!questions.length || !results.length) {
+        intro.hidden = true;
+        return;
+    }
+
+    function shuffle(container) {
+        var items = Array.prototype.slice.call(container.children);
+        for (var i = items.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var swap = items[i];
+            items[i] = items[j];
+            items[j] = swap;
+        }
+        items.forEach(function (item) { container.appendChild(item); });
+    }
+
+    function hideAll() {
+        intro.hidden = true;
+        questions.concat(results).forEach(function (el) { el.hidden = true; });
+        quiz.querySelectorAll('video').forEach(function (video) { video.pause(); });
+    }
+
+    function reveal(el, heading) {
+        el.hidden = false;
+        heading.focus({ preventScroll: true });
+        if (quiz.getBoundingClientRect().top < 0) quiz.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function showQuestion(index) {
+        var question = questions[index];
+        hideAll();
+        shuffle(question.querySelector('[data-quiz-options]'));
+        question.querySelector('[data-quiz-progress]').textContent = progress
+            .replace('{n}', index + 1)
+            .replace('{total}', questions.length);
+        reveal(question, question.querySelector('.quiz__text'));
+    }
+
+    function showResult() {
+        var best = priority.reduce(function (winner, bean) {
+            return scores[bean] > scores[winner] ? bean : winner;
+        });
+        var result = results.filter(function (r) { return r.getAttribute('data-quiz-result') === best; })[0] || results[0];
+        hideAll();
+        reveal(result, result.querySelector('.quiz-result__name'));
+        var video = result.querySelector('video');
+        if (video) {
+            var playing = video.play();
+            if (playing && playing.catch) playing.catch(function () {});
+        }
+    }
+
+    function start() {
+        scores = { regular: 0, dark: 0, excelsa: 0 };
+        current = 0;
+        showQuestion(0);
+    }
+
+    quiz.addEventListener('click', function (event) {
+        var option = event.target.closest('[data-bean]');
+        if (option) {
+            scores[option.getAttribute('data-bean')] += 1;
+            current += 1;
+            if (current < questions.length) showQuestion(current); else showResult();
+        } else if (event.target.closest('[data-quiz-start], [data-quiz-retake]')) {
+            start();
+        }
+    });
+})();

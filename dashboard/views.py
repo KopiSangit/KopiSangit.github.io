@@ -217,6 +217,7 @@ def contact(request):
     fields = [
         "whatsapp_number", "whatsapp_display", "email", "instagram_handle",
         "location_name", "location_address", "maps_link", "maps_embed", "google_review_url",
+        "quiz_whatsapp_message",
     ]
     Form = modelform_factory(ContactDetails, fields=fields)
     form = Form(request.POST or None, instance=instance)

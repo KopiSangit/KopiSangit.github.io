@@ -1,6 +1,10 @@
 """Template helpers that build RELATIVE links, so the static build works on
 GitHub Pages both at a custom domain and under username.github.io/repo/."""
+import hashlib
+from pathlib import Path
+
 from django import template
+from django.conf import settings
 
 register = template.Library()
 
@@ -25,7 +29,15 @@ def with_grams(wording, grams):
 @register.simple_tag(takes_context=True)
 def asset(context, path):
     """{% asset 'css/site.css' %} -> 'static/css/site.css' (or '../static/...')."""
-    return f"{context.get('root', '')}static/{path}"
+    return f"{context.get('root', '')}static/{path}{_version(path)}"
+
+
+def _version(path):
+    for folder in settings.STATICFILES_DIRS:
+        file = Path(folder) / path
+        if file.is_file():
+            return "?v=" + hashlib.md5(file.read_bytes()).hexdigest()[:8]
+    return ""
 
 
 @register.simple_tag(takes_context=True)

@@ -16,6 +16,8 @@ from site_content.models import (
     JourneyQuote,
     JourneyStep,
     Product,
+    QuizQuestion,
+    QuizResult,
     SiteText,
     Statistic,
 )
@@ -59,6 +61,16 @@ LIST = {
     "statistics": {"model": Statistic, "title": "Statistics", "item": "statistic",
                    "help": "The row of big numbers.",
                    "fields": ["value", "label"], "columns": ["value", "label"]},
+    "quiz-questions": {"model": QuizQuestion, "title": "Quiz questions", "item": "question",
+                       "help": "The personality quiz asks these one at a time. Each answer counts for one coffee; "
+                               "visitors see the answers in a random order.",
+                       "fields": ["question", "option_regular", "option_dark", "option_excelsa"],
+                       "columns": ["question"]},
+    "quiz-results": {"model": QuizResult, "title": "Quiz results", "item": "result",
+                     "help": "One result per coffee. The coffee with the most answers wins; "
+                             "a tie goes to Regular, then Dark, then Excelsa.",
+                     "fields": ["bean", "name", "coffee", "description", "video"],
+                     "columns": ["name", "bean", "coffee"]},
 }
 
 # Sidebar: (label, url name, kwargs)
@@ -72,6 +84,8 @@ NAV = [
     ("Journey steps", "dashboard:list", {"section": "journey"}),
     ("Journey quote", "dashboard:single", {"section": "journey-quote"}),
     ("Statistics", "dashboard:list", {"section": "statistics"}),
+    ("Quiz questions", "dashboard:list", {"section": "quiz-questions"}),
+    ("Quiz results", "dashboard:list", {"section": "quiz-results"}),
     ("Contact details", "dashboard:contact", {}),
     ("Publish", "dashboard:publish", {}),
     ("Account", "dashboard:password", {}),

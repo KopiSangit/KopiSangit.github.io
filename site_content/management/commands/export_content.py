@@ -17,7 +17,7 @@ from django.core.management.base import BaseCommand
 MODELS = [
     "site_content.SiteText", "site_content.Hero", "site_content.About", "site_content.AboutFeature",
     "site_content.Product", "site_content.JourneyStep", "site_content.JourneyCard", "site_content.JourneyQuote",
-    "site_content.Statistic", "site_content.ContactDetails",
+    "site_content.Statistic", "site_content.QuizQuestion", "site_content.QuizResult", "site_content.ContactDetails",
 ]
 
 
