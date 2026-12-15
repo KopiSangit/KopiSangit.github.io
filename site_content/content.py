@@ -89,7 +89,6 @@ def build_context(language, root=""):
             (text.nav_about, "#tentang"),
             (text.nav_products, "#produk"),
             (text.nav_journey, "#kebun"),
-            (text.nav_export, "#ekspor"),
             (text.nav_contact, "#kontak"),
         ]
     languages = [

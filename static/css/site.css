@@ -191,18 +191,6 @@ a { color: inherit; }
 .stats__value { font-family: var(--serif); font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; color: var(--gold); line-height: 1; }
 .stats__label { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
 
-/* ---------------------------------------------------------------- export */
-.export { overflow: hidden; }
-.export__pattern { position: absolute; inset: 0; opacity: .03; background-image: repeating-linear-gradient(45deg, var(--gold) 0, var(--gold) 1px, transparent 0, transparent 50%); background-size: 20px 20px; }
-.export__inner { position: relative; z-index: 1; }
-.export .section-head { margin-bottom: 56px; }
-.export__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 20px; }
-.export-card { background: var(--card); padding: 28px 24px; border: 1px solid rgba(200,134,10,.15); transition: border-color .3s, transform .3s; height: 100%; }
-.export-card:hover { border-color: rgba(200,134,10,.5); transform: translateY(-4px); }
-.export-card__icon { font-size: 32px; margin-bottom: 16px; }
-.export-card__title { font-family: var(--serif); font-size: 18px; margin-bottom: 10px; }
-.export-card__text { font-size: 14px; color: var(--muted); line-height: 1.7; }
-
 /* ---------------------------------------------------------------- contact (F6: contact, map, hours and footer over one photo) */
 .contact-section { position: relative; overflow: hidden; padding: clamp(4rem, 8vw, 7rem) 2rem 2rem; background: var(--bg-dark); }
 .contact-section__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(3px); transform: scale(1.04); }

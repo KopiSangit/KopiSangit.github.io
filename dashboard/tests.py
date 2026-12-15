@@ -111,6 +111,8 @@ class PublicSiteTests(TestCase):
         self.assertContains(en, "From Farm to Cup")
         self.assertContains(en, "Visit us to buy in person, or contact us online.")
         self.assertNotContains(en, "export-card")
+        self.assertNotContains(en, 'id="ekspor"')
+        self.assertContains(en, "Bulk orders are available.")
         self.assertContains(en, 'href="static/css/site.css"')
         idn = self.client.get("/id/")
         self.assertContains(idn, "Dari Kebun ke Cangkir")
