@@ -1,3 +1,4 @@
+import importlib
 import os
 import shutil
 import tempfile
@@ -5,6 +6,7 @@ from datetime import date
 from io import StringIO
 from pathlib import Path
 
+from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
@@ -268,6 +270,22 @@ class PublicSiteTests(TestCase):
         self.assertContains(response, long_text)
         self.assertContains(response, 'aria-label="Tutup"')
         self.assertNotContains(response, "<form")
+
+    def test_data_migration_fills_missing_quiz_and_translations_only(self):
+        fill = importlib.import_module("site_content.migrations.0013_fill_quiz_and_activities_text").fill_content
+        QuizQuestion.objects.all().delete()
+        QuizResult.objects.filter(language="id").delete()
+        SiteText.objects.update(quiz_retake="Retake the quiz", activities_close="Close")
+        SiteText.objects.filter(language="ko").update(activities_close="Owner's own text")
+        Hero.objects.filter(language="id").update(cta_whatsapp="WhatsApp Kami")
+        fill(apps, None)
+        fill(apps, None)
+        self.assertEqual(QuizQuestion.objects.count(), 28)
+        self.assertEqual(QuizResult.objects.count(), 12)
+        self.assertEqual(SiteText.objects.get(language="id").quiz_retake, "Ulangi kuis")
+        self.assertEqual(SiteText.objects.get(language="zh").activities_close, "关闭")
+        self.assertEqual(SiteText.objects.get(language="ko").activities_close, "Owner's own text")
+        self.assertEqual(Hero.objects.get(language="id").cta_whatsapp, "Lihat Aktivitas")
 
     def test_activities_page_links_back_to_home(self):
         en = self.client.get("/activities/")
