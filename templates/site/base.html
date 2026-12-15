@@ -7,8 +7,21 @@
     <meta name="description" content="{{ text.footer_description }}">
     <link rel="icon" href="{% media 'logo.png' %}" type="image/png">
     <link rel="apple-touch-icon" href="{% media 'logo.png' %}">
-    {% for l in languages %}{% if site_url %}<link rel="alternate" hreflang="{{ l.code }}" href="{{ site_url }}/{% if not forloop.first %}{{ l.code }}/{% endif %}{{ page }}">
-    {% endif %}{% endfor %}
+    {% if seo %}{% for code, url in seo.alternates %}<link rel="alternate" hreflang="{{ code }}" href="{{ url }}">
+    {% endfor %}<link rel="alternate" hreflang="x-default" href="{{ seo.default_url }}">
+    <link rel="canonical" href="{{ seo.page_url }}">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ text.seo_title }}">
+    <meta property="og:description" content="{{ text.footer_description }}">
+    <meta property="og:url" content="{{ seo.page_url }}">
+    <meta property="og:image" content="{{ seo.image_url }}">
+    <meta property="og:locale" content="{{ seo.locale }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ text.seo_title }}">
+    <meta name="twitter:description" content="{{ text.footer_description }}">
+    <meta name="twitter:image" content="{{ seo.image_url }}">
+    {% endif %}{% if google_verification %}<meta name="google-site-verification" content="{{ google_verification }}">
+    {% endif %}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:wght@300;400;600;700&family=Noto+Sans+SC:wght@400;700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">

@@ -701,3 +701,34 @@ class LoginsTests(TestCase):
         self.client.post(f"/dashboard/logins/{self.editor.pk}/remove/")
         self.assertFalse(get_user_model().objects.filter(username="owner").exists())
         self.assertEqual(self.client.post(f"/dashboard/logins/{self.admin.pk}/remove/").status_code, 404)
+
+
+class SearchAndSharingTests(TestCase):
+    def build(self, **settings_overrides):
+        out = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        with override_settings(**settings_overrides):
+            call_command("seed_content", stdout=StringIO())
+            call_command("build_static", out=str(out), stdout=StringIO())
+        return out
+
+    def test_sitemap_robots_and_preview_tags_with_site_url(self):
+        out = self.build(SITE_URL="https://kopisangit.pages.dev/", GOOGLE_SITE_VERIFICATION="abc123")
+        self.assertIn("Sitemap: https://kopisangit.pages.dev/sitemap.xml", (out / "robots.txt").read_text())
+        sitemap = (out / "sitemap.xml").read_text()
+        for url in ["https://kopisangit.pages.dev/", "https://kopisangit.pages.dev/id/",
+                    "https://kopisangit.pages.dev/products/", "https://kopisangit.pages.dev/ko/activities/"]:
+            self.assertIn(f"<loc>{url}</loc>", sitemap)
+        page = (out / "id" / "products" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<link rel="canonical" href="https://kopisangit.pages.dev/id/products/">', page)
+        self.assertIn('hreflang="zh" href="https://kopisangit.pages.dev/zh/products/"', page)
+        self.assertIn('property="og:image" content="https://kopisangit.pages.dev/media/share.jpg"', page)
+        self.assertIn('property="og:locale" content="id_ID"', page)
+        self.assertIn('name="google-site-verification" content="abc123"', page)
+        self.assertTrue((out / "media" / "share.jpg").exists())
+
+    def test_no_site_url_means_robots_only(self):
+        out = self.build(SITE_URL="")
+        self.assertTrue((out / "robots.txt").exists())
+        self.assertFalse((out / "sitemap.xml").exists())
+        self.assertNotIn("og:image", (out / "index.html").read_text(encoding="utf-8"))

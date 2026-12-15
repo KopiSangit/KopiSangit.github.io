@@ -1,4 +1,5 @@
 import os
+from datetime import date
 import shutil
 from pathlib import Path
 
@@ -8,7 +9,12 @@ from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
 from django.test import RequestFactory
 
-from site_content.content import ACTIVITIES_PAGE, PRODUCTS_PAGE, build_context, page_path
+from PIL import Image, ImageOps
+
+from site_content.content import ACTIVITIES_PAGE, PRODUCTS_PAGE, SHARE_IMAGE, build_context, page_path
+from site_content.models import Hero
+
+PAGES = (("", "site/home.html"), (PRODUCTS_PAGE, "site/products.html"), (ACTIVITIES_PAGE, "site/activities.html"))
 
 
 def storage_files(storage, path=""):
@@ -17,6 +23,30 @@ def storage_files(storage, path=""):
         yield f"{path}/{name}" if path else name
     for folder in dirs:
         yield from storage_files(storage, f"{path}/{folder}" if path else folder)
+
+
+def share_image(media_dir):
+    hero = Hero.objects.exclude(image="").first()
+    source = media_dir / hero.image.name if hero else None
+    if not source or not source.exists():
+        source = media_dir / "logo.png"
+    if not source.exists():
+        return
+    with Image.open(source) as img:
+        card = ImageOps.fit(img.convert("RGB"), (1200, 630))
+        card.save(media_dir / SHARE_IMAGE, "JPEG", quality=82, optimize=True)
+
+
+def sitemap(site):
+    today = date.today().isoformat()
+    urls = []
+    for page, _template in PAGES:
+        group = [(code, f"{site}/{page_path(code)}{page}") for code, _label in settings.SITE_LANGUAGES]
+        alternates = "".join(f'<xhtml:link rel="alternate" hreflang="{code}" href="{url}"/>' for code, url in group)
+        urls += [f"<url><loc>{url}</loc><lastmod>{today}</lastmod>{alternates}</url>" for _code, url in group]
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
+            f"{''.join(urls)}</urlset>\n")
 
 
 class Command(BaseCommand):
@@ -32,9 +62,8 @@ class Command(BaseCommand):
         out.mkdir(parents=True)
 
         request = RequestFactory().get("/")
-        pages = (("", "site/home.html"), (PRODUCTS_PAGE, "site/products.html"), (ACTIVITIES_PAGE, "site/activities.html"))
         for code, _label in settings.SITE_LANGUAGES:
-            for page, template in pages:
+            for page, template in PAGES:
                 sub = page_path(code) + page
                 root = "../" * sub.count("/")
                 context = build_context(code, root, page=page)
@@ -57,6 +86,13 @@ class Command(BaseCommand):
                 with default_storage.open(name, "rb") as source:
                     target.write_bytes(source.read())
 
+        share_image(out / "media")
+        site = settings.SITE_URL.rstrip("/")
+        robots = "User-agent: *\nAllow: /\n"
+        if site:
+            robots += f"Sitemap: {site}/sitemap.xml\n"
+            (out / "sitemap.xml").write_text(sitemap(site), encoding="utf-8")
+        (out / "robots.txt").write_text(robots, encoding="utf-8")
         (out / ".nojekyll").write_text("", encoding="utf-8")
         domain = os.environ.get("CUSTOM_DOMAIN", "").strip()
         if domain:

@@ -6,6 +6,7 @@ python manage.py export_content
 
 find dist/media -type f | while read -r file; do
     target="media/${file#dist/media/}"
+    [ "$target" = "media/share.jpg" ] && continue
     if [ ! -e "$target" ]; then
         mkdir -p "$(dirname "$target")"
         cp "$file" "$target"

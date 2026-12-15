@@ -30,6 +30,23 @@ def page_path(code):
     return "" if code == default else f"{code}/"
 
 
+SHARE_IMAGE = "share.jpg"
+OG_LOCALES = {"en": "en_US", "id": "id_ID", "zh": "zh_CN", "ko": "ko_KR"}
+
+
+def seo_context(language, page=""):
+    site = settings.SITE_URL.rstrip("/")
+    if not site:
+        return {}
+    return {
+        "page_url": f"{site}/{page_path(language)}{page}",
+        "default_url": f"{site}/{page}",
+        "alternates": [(code, f"{site}/{page_path(code)}{page}") for code, _label in settings.SITE_LANGUAGES],
+        "image_url": f"{site}/media/{SHARE_IMAGE}",
+        "locale": OG_LOCALES.get(language, language),
+    }
+
+
 def contact_methods(c, text=None):
     whatsapp_number = re.sub(r"\D", "", c.whatsapp_number)
     instagram_handle = c.instagram_handle.lstrip("@")
@@ -150,5 +167,7 @@ def build_context(language, root="", page=""):
         "location": location,
         "map_embed_url": map_embed_url(location, language),
         "site_url": settings.SITE_URL.rstrip("/"),
+        "seo": seo_context(language, page),
+        "google_verification": settings.GOOGLE_SITE_VERIFICATION,
     }
 

@@ -70,6 +70,14 @@ The public pages load GoatCounter when `GOATCOUNTER_CODE` is set in `kopisangit/
 | Tables | `https://kopisangit.github.io/?ref=qr-table` |
 | Stage 1–4 signs | `https://kopisangit.github.io/?ref=qr-stage-1#stage-1` … `?ref=qr-stage-4#stage-4` |
 
+## Cloudflare Pages (second host)
+
+When the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` exist, every build also deploys `dist/` to the Cloudflare Pages project `kopisangit` (https://kopisangit.pages.dev). GitHub Pages keeps deploying too, until it is switched off in repo Settings → Pages.
+
+## Search engines and sharing
+
+Set the repository variable `SITE_URL` to the public address. The build then adds `sitemap.xml` (every page in every language), a `robots.txt` that points to it, canonical and language links, and preview tags for WhatsApp, Facebook and X with `media/share.jpg` (1200×630, made from the hero photo). The variable `GOOGLE_SITE_VERIFICATION` adds Google Search Console's verification tag. `GOATCOUNTER_CODE` turns on visit counting.
+
 ## Known limits
 
 - One writer at a time: don't edit in the dashboard while Render is deploying.
