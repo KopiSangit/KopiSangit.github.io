@@ -66,6 +66,7 @@ Supabase's free tier pauses a project after a quiet week, and the owner edits ra
 How it fits together:
 - **Render start** (`scripts/start-dashboard.sh`): restore the database from S3 → migrate → on the very first start, load `content/content.json` and create the admin login from `DJANGO_SUPERUSER_*` → upload any photo from `media/` that's missing in S3 → start gunicorn under `litestream replicate`.
 - **GitHub Actions** (`scripts/load-content.sh`): restore the same database from S3 (read-only keys), build, deploy. If the dashboard has never run, it falls back to `content/content.json`.
+- **Content backup in the repo:** after each build from S3, the robot exports the database to `content/content.json`, copies new photos into `media/` and commits both to `main` (`scripts/save-content.sh`). The fallback is never more than one Publish behind. Render ignores these commits (`buildFilter` in `render.yaml`), so a Publish never restarts the dashboard. Run `git pull` before you start work.
 - **The bucket stays private.** Visitors never load anything from S3: the build copies the photos into the site. The dashboard shows them with short-lived signed links.
 
 IAM users (each limited to this bucket):
@@ -79,6 +80,7 @@ Setup:
 4. Open the dashboard, change something, press Publish, and watch the Actions run.
 
 Known limits:
+- **Fallback photos:** if the bucket is ever lost, the photos in `media/` are the ones from the last backup commit.
 - **One writer at a time.** Litestream assumes one server writes the database. During a Render deploy the old and new copies overlap for a moment, so don't edit while a deploy is running.
 - **Render free sleeps** after 15 minutes idle. Waking takes about a minute, plus a few seconds to restore the database.
 - **Bucket versioning is on**, so Litestream's old backup pieces stay as old versions. Add a lifecycle rule ("Expire noncurrent versions after 30 days") to keep the bill at cents.

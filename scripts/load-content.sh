@@ -20,6 +20,9 @@ fi
 if [ -f "$SQLITE_PATH" ]; then
     echo "Building from the dashboard's database."
     python manage.py migrate --noinput
+    if [ -n "${GITHUB_ENV:-}" ]; then
+        echo "CONTENT_SOURCE=s3" >> "$GITHUB_ENV"
+    fi
 else
     echo "Building from content/content.json."
     python manage.py migrate --noinput

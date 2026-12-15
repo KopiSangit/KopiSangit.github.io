@@ -6,6 +6,10 @@ services:
     region: singapore
     branch: main
     healthCheckPath: /dashboard/login/
+    buildFilter:
+      ignoredPaths:
+        - content/**
+        - media/**
     envVars:
       - key: DJANGO_SECRET_KEY
         generateValue: true
