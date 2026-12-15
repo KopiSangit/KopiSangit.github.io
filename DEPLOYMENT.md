@@ -6,17 +6,17 @@ Last checked: 15 Dec 2026. Hosted and maintained by Jason.
 
 | Part | Address | Runs on | Status |
 |---|---|---|---|
-| Public site | https://kopisangit.github.io | GitHub Pages | Live |
+| Public site | https://kopisangit.pages.dev | Cloudflare Pages, project `kopisangit` | Live |
 | Dashboard (owner edits here) | https://kopisangit-dashboard.onrender.com/dashboard/ | Render, free web service, Singapore | Live |
 | Photos + database backup | `s3://kopisangit-site/` (`media/`, `db/`) | AWS S3, Singapore | Live |
 | Build and deploy robot | `.github/workflows/deploy.yml` | GitHub Actions | Passing |
-| Code | https://github.com/KopiSangit/KopiSangit.github.io | GitHub, KopiSangit organization | Public repo |
+| Code | https://github.com/KopiSangit/KopiSangit.github.io | GitHub, KopiSangit organization | Public repo (the name is historical; GitHub Pages is off) |
 
 ## What is used, and why
 
 | Service | Job | Why this one | Cost |
 |---|---|---|---|
-| GitHub Pages | Serves the built HTML, CSS, JS and photos | Free, global CDN, no server to look after | Free |
+| Cloudflare Pages | Serves the built HTML, CSS, JS and photos | Free, unlimited bandwidth, global CDN, custom domain and analytics free | Free |
 | GitHub Actions | Tests, builds and deploys on every push and every Publish | Built into GitHub, free for public repos | Free |
 | Render | Runs the Django dashboard (Docker, gunicorn) | Free plan, deploys straight from GitHub | Free (sleeps after 15 min idle) |
 | AWS S3 | Photos and the live database backup | Never pauses, costs cents for this size | Cents a month, US$1 budget alert set |
@@ -30,7 +30,7 @@ Not used: Supabase (pauses quiet projects), AWS RDS (bills every hour, even when
 **Owner edits and presses Publish**
 1. The dashboard saves to SQLite on Render. Litestream copies the change to `s3://kopisangit-site/db/`.
 2. Publish sends a `repository_dispatch` to GitHub with `GITHUB_DISPATCH_TOKEN`.
-3. GitHub Actions: run the tests → restore the database from S3 → build the static site (photos copied from S3) → back up the content to `content/content.json` and `media/` on `main` → deploy to Pages.
+3. GitHub Actions: run the tests → restore the database from S3 → build the static site (photos copied from S3) → back up the content to `content/content.json` and `media/` on `main` → deploy to Cloudflare Pages.
 4. The live site updates in about 1–2 minutes.
 
 **A developer pushes to `main`**
@@ -55,6 +55,7 @@ Admins add editors on the Logins page. The editor gets a one-time link (valid 7 
 |---|---|---|
 | GitHub → Settings → Secrets → Actions | `MEDIA_S3_BUCKET`, `MEDIA_S3_REGION`, `MEDIA_S3_ACCESS_KEY`, `MEDIA_S3_SECRET_KEY` | `kopisangit-build`: read only |
 | Render → Environment | `MEDIA_S3_*`, `DJANGO_SECRET_KEY`, `GITHUB_DISPATCH_TOKEN`, `DJANGO_SUPERUSER_*` | `kopisangit-dashboard`: read, write, delete |
+| GitHub → Settings → Secrets → Actions | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Token `kopisangit-github-deploy`: Cloudflare Pages Edit only |
 | GitHub token | Fine-grained, KopiSangit org, Contents read/write | Expires Dec 2027 |
 
 ## S3 bucket settings
@@ -67,16 +68,18 @@ The public pages load GoatCounter when `GOATCOUNTER_CODE` is set in `kopisangit/
 
 | QR | Link |
 |---|---|
-| Tables | `https://kopisangit.github.io/?ref=qr-table` |
-| Stage 1–4 signs | `https://kopisangit.github.io/?ref=qr-stage-1#stage-1` … `?ref=qr-stage-4#stage-4` |
+| Tables | `https://kopisangit.pages.dev/?ref=qr-table` |
+| Stage 1–4 signs | `https://kopisangit.pages.dev/?ref=qr-stage-1#stage-1` … `?ref=qr-stage-4#stage-4` |
 
-## Cloudflare Pages (second host)
+## Cloudflare Pages
 
-When the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` exist, every build also deploys `dist/` to the Cloudflare Pages project `kopisangit` (https://kopisangit.pages.dev). GitHub Pages keeps deploying too, until it is switched off in repo Settings → Pages.
+Every build deploys `dist/` to the Cloudflare Pages project `kopisangit` with `cloudflare/wrangler-action`. The build also writes `404.html` (a real "not found" page, so unknown links don't show the home page) and `_headers` (basic security headers). GitHub Pages is switched off.
+
+A custom domain (e.g. `www.kopisangitbintan.com`) is added in Cloudflare → Workers & Pages → `kopisangit` → Custom domains. Then change `SITE_URL` in GitHub variables and in Render to the new address.
 
 ## Search engines and sharing
 
-Set the repository variable `SITE_URL` to the public address. The build then adds `sitemap.xml` (every page in every language), a `robots.txt` that points to it, canonical and language links, and preview tags for WhatsApp, Facebook and X with `media/share.jpg` (1200×630, made from the hero photo). The variable `GOOGLE_SITE_VERIFICATION` adds Google Search Console's verification tag. `GOATCOUNTER_CODE` turns on visit counting.
+The repository variable `SITE_URL` (and Render's `SITE_URL`) must be the public address, now `https://kopisangit.pages.dev`. The build then adds `sitemap.xml` (every page in every language), a `robots.txt` that points to it, canonical and language links, and preview tags for WhatsApp, Facebook and X with `media/share.jpg` (1200×630, made from the hero photo). The variable `GOOGLE_SITE_VERIFICATION` adds Google Search Console's verification tag. `GOATCOUNTER_CODE` turns on visit counting.
 
 ## Known limits
 

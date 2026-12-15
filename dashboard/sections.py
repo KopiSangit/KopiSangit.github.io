@@ -65,8 +65,8 @@ LIST = {
     "activities": {"model": Activity, "title": "Activities", "item": "activity",
                    "help": "Cards on the Activities page, opened from the second button on the hero banner. "
                            "Untick 'Show on site' to hide one without deleting it.",
-                   "fields": ["title", "price_per_minute", "description", "image", "is_active"],
-                   "columns": ["image", "title", "price_per_minute", "is_active"]},
+                   "fields": ["title", "price", "description", "image", "is_active"],
+                   "columns": ["image", "title", "price", "is_active"]},
 }
 
 NAV = [

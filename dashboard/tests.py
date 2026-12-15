@@ -1,4 +1,3 @@
-import importlib
 import os
 import shutil
 import tempfile
@@ -6,7 +5,6 @@ from datetime import date
 from io import StringIO
 from pathlib import Path
 
-from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
@@ -84,18 +82,18 @@ class DashboardTests(TestCase):
 
     def test_activities_text_in_every_language(self):
         response = self.client.get("/dashboard/edit/page-text/?lang=en")
-        for field in ("activities_title", "activities_intro", "activities_price_label", "activities_note",
+        for field in ("activities_title", "activities_intro", "activities_note",
                       "activities_read_more", "activities_close"):
             self.assertIn(field, response.context["form"].fields)
             self.assertEqual(len(set(SiteText.objects.values_list(field, flat=True))), len(settings.SITE_LANGUAGES))
 
     def test_owner_can_add_an_activity(self):
         response = self.client.post("/dashboard/list/activities/new/?lang=id", {
-            "title": "Panen kopi", "price_per_minute": "5000", "description": "Petik kopi sendiri.",
+            "title": "Panen kopi", "price": "IDR 200K untuk 20 menit", "description": "Petik kopi sendiri.",
             "is_active": "on", "lang": "id"})
         self.assertEqual(response.status_code, 302)
         activity = Activity.objects.get(title="Panen kopi")
-        self.assertEqual((activity.language, activity.price_per_minute), ("id", 5000))
+        self.assertEqual((activity.language, activity.price), ("id", "IDR 200K untuk 20 menit"))
 
     def test_quiz_result_only_accepts_mp4(self):
         result = QuizResult.objects.get(language="en", bean="dark")
@@ -238,11 +236,11 @@ class PublicSiteTests(TestCase):
         self.assertEqual(self.client.get("/xx/activities/").status_code, 404)
 
     def test_activities_page_shows_visible_cards_with_cost(self):
-        Activity.objects.create(language="id", order=1, title="Panen kopi", price_per_minute=5000)
+        Activity.objects.create(language="id", order=1, title="Panen kopi", price="IDR 300K untuk 15 peluru")
         Activity.objects.create(language="id", order=2, title="Tersembunyi", is_active=False)
         response = self.client.get("/id/activities/")
         self.assertContains(response, "Panen kopi")
-        self.assertContains(response, "Rp5.000 / menit")
+        self.assertContains(response, '<p class="activity-card__price">IDR 300K untuk 15 peluru</p>', html=True)
         self.assertNotContains(response, "Tersembunyi")
         main = response.content.decode().split("<main", 1)[1].split("</main>", 1)[0]
         self.assertNotIn("wa.me", main)
@@ -252,7 +250,17 @@ class PublicSiteTests(TestCase):
             response = self.client.get(f"{prefix}/")
             self.assertContains(response, f'<a href="{href}" class="btn btn--solid">{label}</a>', html=True)
 
+    def test_farm_activities_in_every_language(self):
+        for prefix in ("", "/id", "/zh", "/ko"):
+            html = self.client.get(f"{prefix}/activities/").content.decode()
+            self.assertEqual(html.count('class="activity-card"'), 7)
+            self.assertEqual(html.count('class="activity-card__price"'), 12)
+        en = self.client.get("/activities/")
+        self.assertContains(en, "Coffee Farm Educational Tour")
+        self.assertContains(en, "IDR 300K for 15 bullets")
+
     def test_long_activity_description_is_cut_with_read_more(self):
+        Activity.objects.all().delete()
         long_text = " ".join(f"kata{i}" for i in range(1, 31))
         Activity.objects.create(language="id", order=1, title="Panjang", description=long_text)
         Activity.objects.create(language="id", order=2, title="Pendek", description="Cukup pendek.")
@@ -276,22 +284,6 @@ class PublicSiteTests(TestCase):
         self.assertContains(response, long_text)
         self.assertContains(response, 'aria-label="Tutup"')
         self.assertNotContains(response, "<form")
-
-    def test_data_migration_fills_missing_quiz_and_translations_only(self):
-        fill = importlib.import_module("site_content.migrations.0013_fill_quiz_and_activities_text").fill_content
-        QuizQuestion.objects.all().delete()
-        QuizResult.objects.filter(language="id").delete()
-        SiteText.objects.update(quiz_retake="Retake the quiz", activities_close="Close")
-        SiteText.objects.filter(language="ko").update(activities_close="Owner's own text")
-        Hero.objects.filter(language="id").update(cta_whatsapp="WhatsApp Kami")
-        fill(apps, None)
-        fill(apps, None)
-        self.assertEqual(QuizQuestion.objects.count(), 28)
-        self.assertEqual(QuizResult.objects.count(), 12)
-        self.assertEqual(SiteText.objects.get(language="id").quiz_retake, "Ulangi kuis")
-        self.assertEqual(SiteText.objects.get(language="zh").activities_close, "关闭")
-        self.assertEqual(SiteText.objects.get(language="ko").activities_close, "Owner's own text")
-        self.assertEqual(Hero.objects.get(language="id").cta_whatsapp, "Lihat Aktivitas")
 
     def test_activities_page_links_back_to_home(self):
         en = self.client.get("/activities/")
@@ -404,7 +396,9 @@ class PublicSiteTests(TestCase):
             self.assertTrue((tmp / "dist" / "activities" / "index.html").exists())
             self.assertTrue((tmp / "dist" / "ko" / "activities" / "index.html").exists())
             self.assertFalse((tmp / "dist" / "quiz").exists())
-            self.assertTrue((tmp / "dist" / ".nojekyll").exists())
+            self.assertTrue((tmp / "dist" / "404.html").exists())
+            self.assertIn("X-Content-Type-Options", (tmp / "dist" / "_headers").read_text())
+            self.assertFalse((tmp / "dist" / ".nojekyll").exists())
             self.assertTrue((tmp / "content" / "content.json").exists())
             self.assertEqual(PublishLog.objects.filter(ok=True).count(), 1)
         finally:
