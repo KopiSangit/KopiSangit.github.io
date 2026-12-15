@@ -17,6 +17,9 @@
     "products_title": "Sangit Coffee Powder",
     "products_description": "Premium coffee powder from our selected beans, processed with the best traditional methods.",
     "products_cta": "Order via WhatsApp",
+    "products_beans_label": "Beans",
+    "products_powder_label": "Powder",
+    "products_pack_label": "per {grams} g pack",
     "journey_eyebrow": "Our Coffee Journey",
     "journey_title": "From Farm to Cup",
     "journey_stage": "Stage",
@@ -65,6 +68,9 @@
     "products_title": "Bubuk Kopi Sangit",
     "products_description": "Bubuk kopi premium dari biji pilihan kebun kami, diproses dengan metode tradisional terbaik.",
     "products_cta": "Pesan via WhatsApp",
+    "products_beans_label": "Biji",
+    "products_powder_label": "Bubuk",
+    "products_pack_label": "per kemasan {grams} g",
     "journey_eyebrow": "Perjalanan Kopi Kami",
     "journey_title": "Dari Kebun ke Cangkir",
     "journey_stage": "Tahap",
@@ -113,6 +119,9 @@
     "products_title": "Sangit 咖啡粉",
     "products_description": "精选自家咖啡豆制成的优质咖啡粉，以最好的传统工艺加工。",
     "products_cta": "通过 WhatsApp 订购",
+    "products_beans_label": "咖啡豆",
+    "products_powder_label": "咖啡粉",
+    "products_pack_label": "每包 {grams} 克",
     "journey_eyebrow": "我们的咖啡之旅",
     "journey_title": "从农场到杯中",
     "journey_stage": "阶段",
@@ -161,6 +170,9 @@
     "products_title": "Sangit 커피 파우더",
     "products_description": "엄선한 원두로 만든 프리미엄 커피 파우더, 최고의 전통 방식으로 가공했습니다.",
     "products_cta": "WhatsApp으로 주문",
+    "products_beans_label": "원두",
+    "products_powder_label": "파우더",
+    "products_pack_label": "({grams}g 1팩 기준)",
     "journey_eyebrow": "우리의 커피 여정",
     "journey_title": "농장에서 컵까지",
     "journey_stage": "단계",
@@ -504,13 +516,15 @@
   "pk": 1,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-14T05:01:19.061Z",
+    "updated_at": "2026-12-15T03:17:54.509Z",
     "order": 1,
     "name": "Kopi Sangit Regular",
     "badge": "Best Seller",
     "roast_level": "Medium Roast",
     "description": "Balanced flavor profile between mild acidity and full body. Perfect for satisfying daily brewing.",
     "notes": "Chocolate, Caramel, Slightly Sweet",
+    "price": 150000,
+    "pack_grams": 120,
     "image": "products/regular.webp",
     "is_active": true
   }
@@ -520,13 +534,15 @@
   "pk": 2,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-14T05:01:19.062Z",
+    "updated_at": "2026-12-15T03:17:54.510Z",
     "order": 2,
     "name": "Kopi Sangit Dark",
     "badge": "Signature",
     "roast_level": "Dark Roast",
     "description": "Deep roast with strong and bold bitter taste. For brave souls who love strong coffee.",
     "notes": "Dark Chocolate, Smoky, Bold",
+    "price": 150000,
+    "pack_grams": 120,
     "image": "products/dark.webp",
     "is_active": true
   }
@@ -536,13 +552,15 @@
   "pk": 3,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-14T05:01:19.062Z",
+    "updated_at": "2026-12-15T03:17:54.511Z",
     "order": 3,
     "name": "Kopi Sangit Excelsa",
     "badge": "Premium",
     "roast_level": "Light-Medium Roast",
     "description": "Local excelsa variety with unique character. Fruity and floral aroma that delights the senses.",
     "notes": "Fruity, Floral, Wine-like",
+    "price": 180000,
+    "pack_grams": 150,
     "image": "products/excelsa.webp",
     "is_active": true
   }
@@ -552,13 +570,15 @@
   "pk": 4,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-14T05:01:19.066Z",
+    "updated_at": "2026-12-15T03:17:54.516Z",
     "order": 1,
     "name": "Kopi Sangit Reguler",
     "badge": "Terlaris",
     "roast_level": "Sangrai Sedang",
     "description": "Profil rasa seimbang antara keasaman ringan dan body yang penuh. Cocok untuk seduhan harian yang memuaskan.",
     "notes": "Cokelat, Karamel, Sedikit Manis",
+    "price": 150000,
+    "pack_grams": 120,
     "image": "products/regular.webp",
     "is_active": true
   }
@@ -568,13 +588,15 @@
   "pk": 5,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-14T05:01:19.066Z",
+    "updated_at": "2026-12-15T03:17:54.516Z",
     "order": 2,
     "name": "Kopi Sangit Hitam",
     "badge": "Khas",
     "roast_level": "Sangrai Gelap",
     "description": "Sangrai dalam, rasa pahit yang kuat dan berkarakter. Untuk jiwa-jiwa pemberani yang mencintai kopi pekat.",
     "notes": "Cokelat Hitam, Berasap, Kuat",
+    "price": 150000,
+    "pack_grams": 120,
     "image": "products/dark.webp",
     "is_active": true
   }
@@ -584,13 +606,15 @@
   "pk": 6,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-14T05:01:19.066Z",
+    "updated_at": "2026-12-15T03:17:54.517Z",
     "order": 3,
     "name": "Kopi Sangit Excelsa",
     "badge": "Premium",
     "roast_level": "Sangrai Terang-Sedang",
     "description": "Varietas excelsa lokal dengan karakter unik. Aroma buah dan bunga yang memanjakan indera.",
     "notes": "Buah, Bunga, Seperti Anggur",
+    "price": 180000,
+    "pack_grams": 150,
     "image": "products/excelsa.webp",
     "is_active": true
   }
@@ -600,13 +624,15 @@
   "pk": 7,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-14T07:41:07.365Z",
+    "updated_at": "2026-12-15T03:17:54.521Z",
     "order": 1,
     "name": "Kopi Sangit Regular",
     "badge": "畅销",
     "roast_level": "中度烘焙",
     "description": "在柔和酸度与饱满醇厚之间取得平衡，适合日常冲泡。",
     "notes": "巧克力, 焦糖, 微甜",
+    "price": 150000,
+    "pack_grams": 120,
     "image": "products/regular.webp",
     "is_active": true
   }
@@ -616,13 +642,15 @@
   "pk": 8,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-14T07:41:07.366Z",
+    "updated_at": "2026-12-15T03:17:54.521Z",
     "order": 2,
     "name": "Kopi Sangit Dark",
     "badge": "招牌",
     "roast_level": "深度烘焙",
     "description": "深度烘焙，苦味浓烈而鲜明，献给热爱浓咖啡的勇敢之人。",
     "notes": "黑巧克力, 烟熏, 浓烈",
+    "price": 150000,
+    "pack_grams": 120,
     "image": "products/dark.webp",
     "is_active": true
   }
@@ -632,13 +660,15 @@
   "pk": 9,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-14T07:41:07.366Z",
+    "updated_at": "2026-12-15T03:17:54.522Z",
     "order": 3,
     "name": "Kopi Sangit Excelsa",
     "badge": "精品",
     "roast_level": "浅中度烘焙",
     "description": "本地 Excelsa 品种，风格独特，果香与花香令人愉悦。",
     "notes": "果香, 花香, 酒香",
+    "price": 180000,
+    "pack_grams": 150,
     "image": "products/excelsa.webp",
     "is_active": true
   }
@@ -648,13 +678,15 @@
   "pk": 10,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-14T07:41:07.375Z",
+    "updated_at": "2026-12-15T03:17:54.525Z",
     "order": 1,
     "name": "Kopi Sangit Regular",
     "badge": "베스트셀러",
     "roast_level": "미디엄 로스트",
     "description": "은은한 산미와 풍부한 바디감의 균형 잡힌 맛. 매일 즐기는 커피로 제격입니다.",
     "notes": "초콜릿, 캐러멜, 은은한 단맛",
+    "price": 150000,
+    "pack_grams": 120,
     "image": "products/regular.webp",
     "is_active": true
   }
@@ -664,13 +696,15 @@
   "pk": 11,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-14T07:41:07.375Z",
+    "updated_at": "2026-12-15T03:17:54.525Z",
     "order": 2,
     "name": "Kopi Sangit Dark",
     "badge": "시그니처",
     "roast_level": "다크 로스트",
     "description": "깊게 로스팅하여 쓴맛이 강하고 진합니다. 진한 커피를 사랑하는 분께.",
     "notes": "다크 초콜릿, 스모키, 진한 맛",
+    "price": 150000,
+    "pack_grams": 120,
     "image": "products/dark.webp",
     "is_active": true
   }
@@ -680,13 +714,15 @@
   "pk": 12,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-14T07:41:07.376Z",
+    "updated_at": "2026-12-15T03:17:54.526Z",
     "order": 3,
     "name": "Kopi Sangit Excelsa",
     "badge": "프리미엄",
     "roast_level": "라이트-미디엄 로스트",
     "description": "독특한 개성의 로컬 엑셀사 품종. 과일과 꽃 향이 감각을 즐겁게 합니다.",
     "notes": "과일향, 꽃향, 와인 같은 풍미",
+    "price": 180000,
+    "pack_grams": 150,
     "image": "products/excelsa.webp",
     "is_active": true
   }
@@ -696,10 +732,10 @@
   "pk": 1,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-14T05:01:19.062Z",
+    "updated_at": "2026-12-15T03:17:54.512Z",
     "order": 1,
-    "title": "Plant & Nurture",
-    "description": "Coffee beans are planted and nurtured in our own plantation using traditional methods proven to produce the best fruits.",
+    "title": "Coffee bushes",
+    "description": "Our coffee cherries take about 4 to 5 months to ripen, and they are picked one by one by hand, only when they turn fully red. Look closely and you'll find two kinds of beans: most cherries hold two flat-sided beans, while some hold a single, rounder bean that locals call \"male\" coffee. Nothing goes to waste, because the dried cherry skins become cascara and the leaves are brewed into a tea.",
     "image": "journey/step-1-plant.webp"
   }
 },
@@ -708,10 +744,10 @@
   "pk": 2,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-14T05:01:19.062Z",
+    "updated_at": "2026-12-15T03:17:54.513Z",
     "order": 2,
-    "title": "Selective Harvest",
-    "description": "Coffee cherries are picked selectively only when perfectly ripe — one by one with skilled farmers hands.",
+    "title": "Manual roasting",
+    "description": "The beans are carefully sorted first, so that only the best ones go on to be processed. They are then dried over smoke, which gives them a subtle smoky character before they are roasted by hand. Raw coffee beans have almost no smell, and the rich coffee aroma only appears once they're roasted.",
     "image": "journey/step-2-harvest.webp"
   }
 },
@@ -720,10 +756,10 @@
   "pk": 3,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-14T05:01:19.062Z",
+    "updated_at": "2026-12-15T03:17:54.513Z",
     "order": 3,
-    "title": "Process & Roast",
-    "description": "Beans are processed using wet or natural methods, then roasted at optimal temperature to lock in flavors.",
+    "title": "Machine roasting",
+    "description": "A roasting machine turns the beans in a heated drum, which roasts every bean evenly and gives the same result from batch to batch. The roaster watches the temperature and listens for the \"first crack,\" a popping sound that tells them how far along the roast is. Machine roasting lets the café roast larger batches quickly while keeping the flavour consistent.",
     "image": "journey/step-3-roast.webp"
   }
 },
@@ -732,10 +768,10 @@
   "pk": 4,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-14T05:01:19.062Z",
+    "updated_at": "2026-12-15T03:17:54.514Z",
     "order": 4,
-    "title": "Grind & Pack",
-    "description": "Coffee is freshly ground and packed neatly, ready to be shipped across the country and even abroad.",
+    "title": "Stingless bees",
+    "description": "Bees live alongside our coffee bushes and pollinate the coffee flowers as they feed, which helps the plants produce more cherries. In return, the coffee blossoms give the bees a rich source of nectar. It's a simple, natural partnership that keeps our farm sustainable.",
     "image": "journey/step-4-pack.webp"
   }
 },
@@ -744,10 +780,10 @@
   "pk": 5,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-14T05:01:19.066Z",
+    "updated_at": "2026-12-15T03:17:54.517Z",
     "order": 1,
-    "title": "Tanam & Rawat",
-    "description": "Biji kopi ditanam dan dirawat di kebun sendiri dengan cara tradisional yang terbukti menghasilkan buah terbaik.",
+    "title": "Pohon Kopi",
+    "description": "Buah kopi kami membutuhkan waktu sekitar 4 hingga 5 bulan untuk matang. Buah-buah tersebut dipetik satu per satu dengan tangan hanya ketika sudah benar-benar berwarna merah. Jika diperhatikan dengan saksama, terdapat dua jenis biji kopi: sebagian besar buah kopi memiliki dua biji berbentuk pipih, sementara sebagian lainnya hanya memiliki satu biji yang lebih bulat, yang oleh masyarakat setempat disebut kopi “jantan”. Tidak ada yang terbuang, karena kulit buah kopi yang telah dikeringkan diolah menjadi cascara, sedangkan daunnya diseduh menjadi teh.",
     "image": "journey/step-1-plant.webp"
   }
 },
@@ -756,10 +792,10 @@
   "pk": 6,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-14T05:01:19.066Z",
+    "updated_at": "2026-12-15T03:17:54.518Z",
     "order": 2,
-    "title": "Panen Selektif",
-    "description": "Buah kopi dipetik secara selektif hanya saat matang sempurna — satu demi satu dengan tangan terampil petani.",
+    "title": "Penyangraian Manual",
+    "description": "Biji kopi disortir dengan teliti terlebih dahulu agar hanya biji terbaik yang diproses. Setelah itu, biji dikeringkan dengan asap, sehingga menghasilkan aroma khas berasap yang lembut sebelum disangrai secara manual. Biji kopi mentah hampir tidak memiliki aroma, dan aroma kopi yang kaya baru muncul setelah biji disangrai.",
     "image": "journey/step-2-harvest.webp"
   }
 },
@@ -768,10 +804,10 @@
   "pk": 7,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-14T05:01:19.066Z",
+    "updated_at": "2026-12-15T03:17:54.519Z",
     "order": 3,
-    "title": "Proses & Sangrai",
-    "description": "Biji diproses dengan metode wet atau natural, lalu disangrai pada suhu optimal untuk mengunci cita rasa.",
+    "title": "Penyangraian dengan Mesin",
+    "description": "Mesin sangrai memutar biji kopi di dalam drum yang dipanaskan, sehingga setiap biji matang secara merata dan menghasilkan cita rasa yang konsisten dari satu batch ke batch berikutnya. Penyangrai memantau suhu dan mendengarkan bunyi “first crack”, yaitu suara letupan yang menandakan tingkat kematangan biji kopi. Penyangraian dengan mesin memungkinkan kafe menyangrai biji dalam jumlah lebih besar dengan cepat, sekaligus menjaga cita rasanya tetap konsisten.",
     "image": "journey/step-3-roast.webp"
   }
 },
@@ -780,10 +816,10 @@
   "pk": 8,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-14T05:01:19.067Z",
+    "updated_at": "2026-12-15T03:17:54.519Z",
     "order": 4,
-    "title": "Giling & Kemas",
-    "description": "Kopi digiling segar dan dikemas rapi, siap dikirim ke seluruh penjuru negeri bahkan mancanegara.",
+    "title": "Lebah",
+    "description": "Lebah hidup berdampingan dengan pohon-pohon kopi kami dan membantu menyerbuki bunga kopi saat mencari makan. Proses ini membantu tanaman menghasilkan lebih banyak buah kopi. Sebagai gantinya, bunga kopi menyediakan sumber nektar yang melimpah bagi lebah. Ini merupakan hubungan alami yang sederhana dan membantu menjaga keberlanjutan perkebunan kami.",
     "image": "journey/step-4-pack.webp"
   }
 },
@@ -792,10 +828,10 @@
   "pk": 9,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-14T07:41:07.366Z",
+    "updated_at": "2026-12-15T03:17:54.522Z",
     "order": 1,
-    "title": "种植与培育",
-    "description": "咖啡在我们自己的种植园中种植和培育，采用经过验证的传统方法，结出最好的果实。",
+    "title": "咖啡树",
+    "description": "我们的咖啡果大约需要 4 到 5 个月才能成熟，只有在完全变红时，才会被一颗一颗地手工采摘。仔细观察会发现两种咖啡豆：大多数咖啡果里有两颗扁平的豆子，少数只有一颗较圆的豆子，当地人称之为“公豆”。我们不浪费任何部分：晒干的咖啡果皮可制成咖啡果皮茶（cascara），咖啡叶则用来泡茶。",
     "image": "journey/step-1-plant.webp"
   }
 },
@@ -804,10 +840,10 @@
   "pk": 10,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-14T07:41:07.367Z",
+    "updated_at": "2026-12-15T03:17:54.523Z",
     "order": 2,
-    "title": "精选采摘",
-    "description": "咖啡果只在完全成熟时才被采摘——由熟练的农民一颗一颗手工挑选。",
+    "title": "手工烘焙",
+    "description": "咖啡豆会先经过仔细挑选，只有最好的豆子才会进入加工。随后，豆子以烟熏的方式干燥，带出淡淡的烟熏风味，再以手工烘焙。生咖啡豆几乎没有气味，浓郁的咖啡香气要在烘焙之后才会出现。",
     "image": "journey/step-2-harvest.webp"
   }
 },
@@ -816,10 +852,10 @@
   "pk": 11,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-14T07:41:07.367Z",
+    "updated_at": "2026-12-15T03:17:54.523Z",
     "order": 3,
-    "title": "加工与烘焙",
-    "description": "咖啡豆经水洗或日晒法处理，再以最佳温度烘焙，锁住风味。",
+    "title": "机器烘焙",
+    "description": "烘焙机在加热的滚筒中翻动咖啡豆，让每一颗豆子受热均匀，每一批的风味都保持一致。烘焙师会留意温度，并倾听“一爆”的声音——这种爆裂声能告诉他们烘焙进行到了哪个阶段。机器烘焙让咖啡馆能够快速烘焙更大批量的咖啡豆，同时保持风味稳定。",
     "image": "journey/step-3-roast.webp"
   }
 },
@@ -828,10 +864,10 @@
   "pk": 12,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-14T07:41:07.368Z",
+    "updated_at": "2026-12-15T03:17:54.524Z",
     "order": 4,
-    "title": "研磨与包装",
-    "description": "咖啡新鲜研磨、精心包装，准备发往全国各地乃至海外。",
+    "title": "无刺蜂",
+    "description": "无刺蜂与我们的咖啡树比邻而居，在采食花蜜时为咖啡花授粉，帮助咖啡树结出更多果实。作为回报，咖啡花为它们提供丰富的花蜜。这是一种简单而自然的共生关系，让我们的农场得以持续发展。",
     "image": "journey/step-4-pack.webp"
   }
 },
@@ -840,10 +876,10 @@
   "pk": 13,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-14T07:41:07.376Z",
+    "updated_at": "2026-12-15T03:17:54.526Z",
     "order": 1,
-    "title": "심기와 가꾸기",
-    "description": "커피나무는 우리 농장에서 최고의 열매를 맺는 것으로 검증된 전통 방식으로 심고 가꿉니다.",
+    "title": "커피나무",
+    "description": "우리 커피 체리는 익는 데 약 4~5개월이 걸리며, 완전히 빨갛게 익었을 때만 하나하나 손으로 땁니다. 자세히 보면 두 종류의 원두가 있습니다. 대부분의 체리에는 납작한 원두가 두 알 들어 있지만, 일부에는 더 둥근 원두가 한 알만 들어 있는데, 현지에서는 이를 ‘수컷’ 커피라고 부릅니다. 버려지는 것은 하나도 없습니다. 말린 체리 껍질은 카스카라가 되고, 잎은 차로 우려 마십니다.",
     "image": "journey/step-1-plant.webp"
   }
 },
@@ -852,10 +888,10 @@
   "pk": 14,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-14T07:41:07.377Z",
+    "updated_at": "2026-12-15T03:17:54.527Z",
     "order": 2,
-    "title": "선별 수확",
-    "description": "커피 체리는 완벽하게 익었을 때만 숙련된 농부의 손으로 하나하나 골라 땁니다.",
+    "title": "핸드 로스팅",
+    "description": "먼저 원두를 꼼꼼하게 선별해 가장 좋은 원두만 가공합니다. 그다음 연기로 건조해 은은한 스모키 풍미를 더한 뒤, 손으로 직접 로스팅합니다. 생두에는 향이 거의 없으며, 풍부한 커피 향은 로스팅을 거친 뒤에야 비로소 나타납니다.",
     "image": "journey/step-2-harvest.webp"
   }
 },
@@ -864,10 +900,10 @@
   "pk": 15,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-14T07:41:07.377Z",
+    "updated_at": "2026-12-15T03:17:54.528Z",
     "order": 3,
-    "title": "가공과 로스팅",
-    "description": "원두는 워시드 또는 내추럴 방식으로 가공한 뒤 최적의 온도로 로스팅해 풍미를 가둡니다.",
+    "title": "머신 로스팅",
+    "description": "로스팅 머신은 가열된 드럼 안에서 원두를 굴려 모든 원두를 고르게 볶고, 매번 같은 결과를 냅니다. 로스터는 온도를 지켜보며, 로스팅이 얼마나 진행되었는지 알려 주는 ‘1차 크랙’의 톡톡 튀는 소리에 귀를 기울입니다. 머신 로스팅 덕분에 카페는 많은 양의 원두를 빠르게 볶으면서도 맛을 일정하게 유지할 수 있습니다.",
     "image": "journey/step-3-roast.webp"
   }
 },
@@ -876,10 +912,10 @@
   "pk": 16,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-14T07:41:07.378Z",
+    "updated_at": "2026-12-15T03:17:54.528Z",
     "order": 4,
-    "title": "분쇄와 포장",
-    "description": "커피는 신선하게 분쇄하여 깔끔하게 포장한 뒤 전국은 물론 해외로도 배송됩니다.",
+    "title": "침 없는 벌",
+    "description": "침 없는 벌들은 우리 커피나무 곁에서 함께 살며, 꽃꿀을 먹는 동안 커피꽃의 수분을 도와 더 많은 열매가 맺히게 합니다. 그 대가로 커피꽃은 벌들에게 풍부한 꽃꿀을 제공합니다. 이는 우리 농장을 지속 가능하게 해 주는 소박하고 자연스러운 공생 관계입니다.",
     "image": "journey/step-4-pack.webp"
   }
 },
