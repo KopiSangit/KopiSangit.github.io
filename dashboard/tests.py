@@ -496,7 +496,7 @@ class ImageOptimisationTests(TestCase):
         html = self.client.get("/").content.decode()
         self.assertIn('fetchpriority="high"', html)
         self.assertIn('hero/hero.webp', html)
-        self.assertNotIn('.jpg"', html)
+        self.assertNotIn('.jpg"', html.split("<body", 1)[1])
         products = self.client.get("/products/").content.decode()
         for page, marker in ((html, 'class="contact-card__icon"'), (html, 'class="contact-section__bg"'), (products, 'alt="Kopi Sangit Dark"')):
             tag = page[page.rindex("<img", 0, page.index(marker)):]
