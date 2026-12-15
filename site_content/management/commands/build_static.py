@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
 from django.test import RequestFactory
 
-from site_content.content import PRODUCTS_PAGE, build_context, page_path
+from site_content.content import ACTIVITIES_PAGE, PRODUCTS_PAGE, build_context, page_path
 
 
 def storage_files(storage, path=""):
@@ -32,25 +32,18 @@ class Command(BaseCommand):
         out.mkdir(parents=True)
 
         request = RequestFactory().get("/")
+        pages = (("", "site/home.html"), (PRODUCTS_PAGE, "site/products.html"), (ACTIVITIES_PAGE, "site/activities.html"))
         for code, _label in settings.SITE_LANGUAGES:
-            sub = page_path(code)
-            root = "../" * sub.count("/")
-            context = build_context(code, root)
-            context["static_build"] = True
-            html = render_to_string("site/home.html", context, request=request)
-            target = out / sub / "index.html"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(html, encoding="utf-8")
-            self.stdout.write(f"  {target}")
-
-            sub = page_path(code) + PRODUCTS_PAGE
-            context = build_context(code, "../" * sub.count("/"), PRODUCTS_PAGE)
-            context["static_build"] = True
-            html = render_to_string("site/products.html", context, request=request)
-            target = out / sub / "index.html"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(html, encoding="utf-8")
-            self.stdout.write(f"  {target}")
+            for page, template in pages:
+                sub = page_path(code) + page
+                root = "../" * sub.count("/")
+                context = build_context(code, root, page=page)
+                context["static_build"] = True
+                html = render_to_string(template, context, request=request)
+                target = out / sub / "index.html"
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(html, encoding="utf-8")
+                self.stdout.write(f"  {target}")
 
         for folder in settings.STATICFILES_DIRS:
             shutil.copytree(folder, out / "static", dirs_exist_ok=True)

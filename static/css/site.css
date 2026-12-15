@@ -148,6 +148,33 @@ a { color: inherit; }
 @keyframes persona-swing { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
 @media (prefers-reduced-motion: reduce) { .products__persona { animation: none !important; transition: none; } }
 
+.activities-page { min-height: 60vh; padding-top: calc(clamp(4rem, 8vw, 8rem) + 40px); }
+.activities { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 24px; }
+.activity-card { position: relative; background: var(--card); overflow: hidden; height: 100%; display: flex; flex-direction: column; transition: transform .3s; cursor: pointer; }
+.activity-card:hover { transform: translateY(-4px); }
+.activity-card__image { aspect-ratio: 4 / 3; background: var(--card-alt); overflow: hidden; }
+.activity-card__image img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.activity-card:hover .activity-card__image img { transform: scale(1.05); }
+.activity-card__body { padding: 24px; display: flex; flex-direction: column; gap: 10px; }
+.activity-card__title { font-family: var(--serif); font-size: 22px; color: var(--cream); }
+.activity-card__price { font-size: 16px; font-weight: 700; color: var(--gold); }
+.activity-card__text { font-size: 14px; color: var(--muted); line-height: 1.7; }
+.activity-card__more { color: var(--gold); font-weight: 600; white-space: nowrap; }
+.activity-card__open { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.activity-card__open::after { content: ""; position: absolute; inset: 0; }
+.activity-card__open:focus-visible { outline: none; }
+.activity-card:has(.activity-card__open:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+.activity-dialog { margin: auto; width: min(640px, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid rgba(200,134,10,.35); border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.5); background: var(--card); color: var(--cream); overflow-y: auto; }
+.activity-dialog::backdrop { background: rgba(10,6,2,.75); }
+.activity-dialog__close { position: sticky; top: 12px; float: right; z-index: 1; width: 40px; height: 40px; margin: 12px 12px -52px 0; border: 0; border-radius: 50%; background: rgba(18,10,4,.75); color: var(--cream); font-size: 26px; line-height: 1; cursor: pointer; }
+.activity-dialog__close:hover, .activity-dialog__close:focus-visible { background: var(--gold); color: var(--bg); outline: none; }
+.activity-dialog__image { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.activity-dialog__body { padding: 28px; display: flex; flex-direction: column; gap: 12px; }
+.activity-dialog__title { font-family: var(--serif); font-size: clamp(1.4rem, 3vw, 1.9rem); line-height: 1.25; padding-right: 48px; }
+.activity-dialog__text { color: var(--sand); line-height: 1.8; }
+body:has(.activity-dialog[open]) { overflow: hidden; }
+.activities__note { margin-top: 32px; text-align: center; font-size: 14px; font-style: italic; color: var(--sand); }
+
 .journey { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .journey > div { display: flex; }
 .journey__step { position: relative; width: 100%; padding: 24px 20px; display: flex; flex-direction: column; gap: 12px; text-align: left; font: inherit; color: inherit; border: 0; border-top: 3px solid transparent; cursor: pointer; scroll-margin-top: 96px; transition: background-color .25s, border-color .25s, transform .25s; }
@@ -262,6 +289,10 @@ button.btn--outline { border: 1.5px solid rgba(200,134,10,.7); background: trans
     .desktop-only { display: none !important; }
     .mobile-only { display: flex; }
     .section { padding: 4rem 1.25rem; }
+    .activities-page { padding-top: 7rem; }
+    .activities { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; margin: 0 -1.25rem; padding: 6px 1.25rem 4px; scroll-padding: 0 1.25rem; scrollbar-width: none; }
+    .activities::-webkit-scrollbar { display: none; }
+    .activity-card { flex: 0 0 82%; height: auto; scroll-snap-align: start; }
     .quiz-result--video { grid-template-columns: minmax(0, 1fr) 120px; column-gap: 16px; }
     .quiz-result__actions .btn { flex: 1 1 100%; text-align: center; }
     .stats__grid { grid-template-columns: repeat(2, 1fr); }

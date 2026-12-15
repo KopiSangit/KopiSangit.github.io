@@ -8,8 +8,10 @@ urlpatterns = [
     path("", site_views.home, name="home"),
     path("dashboard/", include("dashboard.urls")),
     path("products/", site_views.products, name="products"),
+    path("activities/", site_views.activities, name="activities"),
     path("<str:lang>/", site_views.home, name="home_lang"),
     path("<str:lang>/products/", site_views.products, name="products_lang"),
+    path("<str:lang>/activities/", site_views.activities, name="activities_lang"),
 ]
 
 if settings.DEBUG:

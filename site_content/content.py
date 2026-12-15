@@ -7,6 +7,7 @@ from django.conf import settings
 from .models import (
     About,
     AboutFeature,
+    Activity,
     ContactDetails,
     Hero,
     JourneyCard,
@@ -21,6 +22,7 @@ from .models import (
 
 
 PRODUCTS_PAGE = "products/"
+ACTIVITIES_PAGE = "activities/"
 
 
 def page_path(code):
@@ -56,6 +58,24 @@ def quiz_results(language, location):
         message = location.quiz_whatsapp_message.replace("{coffee}", fallback.coffee)
         result.whatsapp_link = f"https://wa.me/{number}" + (f"?text={quote(message)}" if message else "")
     return results
+
+
+EXCERPT_WORDS = 20
+EXCERPT_CHARS = 40
+
+
+def excerpt(text, language):
+    if language == "zh":
+        return text[:EXCERPT_CHARS].rstrip() + "…" if len(text) > EXCERPT_CHARS else ""
+    words = text.split()
+    return " ".join(words[:EXCERPT_WORDS]) + "…" if len(words) > EXCERPT_WORDS else ""
+
+
+def activity_cards(language):
+    cards = list(Activity.objects.filter(language=language, is_active=True))
+    for card in cards:
+        card.excerpt = excerpt(card.description, language)
+    return cards
 
 
 def map_embed_url(location, language):
@@ -108,6 +128,8 @@ def build_context(language, root="", page=""):
         "page": page,
         "home_href": home or "#",
         "products_href": root + page_path(language) + PRODUCTS_PAGE,
+        "activities_href": root + page_path(language) + ACTIVITIES_PAGE,
+        "activities": activity_cards(language) if page == ACTIVITIES_PAGE else [],
         "goatcounter": settings.GOATCOUNTER_CODE,
         "text": text,
         "copyright": (text.copyright.replace("{year}", str(date.today().year)) if text else ""),
