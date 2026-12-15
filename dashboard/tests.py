@@ -389,7 +389,9 @@ class PublicSiteTests(TestCase):
             self.assertTrue((tmp / "dist" / "activities" / "index.html").exists())
             self.assertTrue((tmp / "dist" / "ko" / "activities" / "index.html").exists())
             self.assertFalse((tmp / "dist" / "quiz").exists())
-            self.assertTrue((tmp / "dist" / ".nojekyll").exists())
+            self.assertTrue((tmp / "dist" / "404.html").exists())
+            self.assertIn("X-Content-Type-Options", (tmp / "dist" / "_headers").read_text())
+            self.assertFalse((tmp / "dist" / ".nojekyll").exists())
             self.assertTrue((tmp / "content" / "content.json").exists())
             self.assertEqual(PublishLog.objects.filter(ok=True).count(), 1)
         finally:

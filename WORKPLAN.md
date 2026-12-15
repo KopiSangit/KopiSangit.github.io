@@ -84,10 +84,9 @@ Three of us, eleven features (F1–F11, all in scope), one Django codebase. This
 - **WhatsApp button:** a round floating WhatsApp button in the bottom-right corner on every page (HTML in `home.html`, CSS in `site.css`), using the same `{{ whatsapp_link }}` the other buttons use.
 
 ### Deployment (Jason)
-- Done: the repo is public under the KopiSangit organization and Pages builds with GitHub Actions. Live at https://kopisangit.github.io.
-- Settings > Secrets and variables > Actions > **Variables**: `SITE_URL`, and `CUSTOM_DOMAIN` once the domain moves.
-- First deploy: Actions tab > "Build and deploy site" > Run workflow. Check the `*.github.io` link it prints.
-- Custom domain: the owner (or whoever holds the registrar login) points `www.kopisangitbintan.com` to GitHub Pages. Do this last, after she has seen the new site.
+- Done: GitHub Actions builds the site and deploys it to Cloudflare Pages. Live at https://kopisangit.pages.dev. GitHub Pages is off.
+- Settings > Secrets and variables > Actions > **Variables**: `SITE_URL`.
+- Custom domain: add `www.kopisangitbintan.com` in Cloudflare → Workers & Pages → `kopisangit` → Custom domains, then update `SITE_URL`. Do this last, after the owner has seen the new site.
 - Details: `DEPLOYMENT.md`.
 
 ### Throughout
@@ -183,7 +182,6 @@ Pick these up if there's time, or hand them to the owner as notes. **Bold = wort
 - **A product without a photo shows a broken image:** `templates/site/partials/products.html` has no fallback image (journey steps do).
 - **No size limit on uploads:** a 10 MB phone photo goes straight onto the site. Validate or resize on upload (pairs with F8).
 - Replaced photos are never deleted: the old file stays in `media/`, gets copied into every build and stays in git history. Clean `media/` up before hand-over.
-- `build_static` makes no `sitemap.xml`, `robots.txt` or `404.html` (the old site had the first two). Small add-on to F10.
 - Visitors aren't sent to their own language automatically: a Chinese or Korean tourist lands on English. A small "中文?" hint based on the browser language could fit into F1.
 - `seed_content.py` goes out of date once content is edited; `content/content.json` is the real source. Don't run `seed_content --reset` on a database with real edits.
 - If the dashboard is ever hosted: there's no login rate-limiting, and `DJANGO_DEBUG` must be set to `false` there.

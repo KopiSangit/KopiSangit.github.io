@@ -30,7 +30,7 @@ One commit = one logical change, and a migration file goes in the same commit as
 - **Public page:** one page per language: `/` (en), `/id/`, and later `/zh/`, `/ko/`. Languages come from `SITE_LANGUAGES` in `kopisangit/settings.py`.
 - **Data model:** every content model has a `language` field. "Single" sections (Hero, About, SiteText, JourneyQuote) have one row per language; "list" sections (products, journey steps, …) are ordered rows per language. Contact details (WhatsApp, email, Instagram, location) are one shared `ContactDetails` row (no `language`), edited in Dashboard > Contact details.
 - **Dashboard:** forms are generated from `dashboard/sections.py` (`SINGLE`, `LIST`, `NAV`). Add fields there to make them editable.
-- **Hosting:** GitHub Pages serves a static build (https://kopisangit.github.io). The owner's dashboard runs on Render; photos and a Litestream backup of the database live in S3. `.github/workflows/deploy.yml` builds and deploys on every push to `main` and every Publish. See `DEPLOYMENT.md`.
+- **Hosting:** Cloudflare Pages serves a static build (https://kopisangit.pages.dev). GitHub Pages is off. The owner's dashboard runs on Render; photos and a Litestream backup of the database live in S3. `.github/workflows/deploy.yml` builds and deploys on every push to `main` and every Publish. See `DEPLOYMENT.md`.
 - **The robot commits to `main`:** after each Publish it saves `content/content.json` and new photos. Always `git pull` before starting work.
 
 ## Rules for code changes

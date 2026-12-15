@@ -4,7 +4,7 @@ The Kopi Sangit Bawah Langit website rebuilt in Django:
 
 - **Customer side:** one page per language (English at `/`, then `/id/`, `/zh/` and `/ko/`). It has the same sections and look as kopisangitbintan.com: hero, about, tagline, products, farm-to-cup journey, stats, buying and export information, and contact.
 - **Admin side:** a multi-page dashboard at `/dashboard/`, laid out like the Laravel admin. It has an overview, hero, about, about features, products, journey steps, journey quote, statistics, contact details, publish and account pages.
-- **Hosting:** the customer page is built into plain HTML/CSS/JS for **GitHub Pages**. The Publish button and pushes to `main` trigger a GitHub Actions workflow that rebuilds and deploys it. See `DEPLOYMENT.md`.
+- **Hosting:** the customer page is built into plain HTML/CSS/JS for **Cloudflare Pages** (https://kopisangit.pages.dev). The Publish button and pushes to `main` trigger a GitHub Actions workflow that rebuilds and deploys it. See `DEPLOYMENT.md`.
 
 Stack: HTML, CSS and JavaScript (no framework or build step) plus Python/Django.
 
@@ -44,7 +44,7 @@ python manage.py runserver
 | `static/css`, `static/js` | inline styles / scripts | Front-end files |
 | `media/` | `storage/app/public` | Images (logo, photos, contact icons) |
 | `site_content/management/commands/` | `database/seeders` + `artisan` commands | `seed_content`, `export_content`, `build_static` |
-| `.github/workflows/deploy.yml` | (none: the Laravel site was uploaded to cPanel by hand) | CI/CD to GitHub Pages |
+| `.github/workflows/deploy.yml` | (none: the Laravel site was uploaded to cPanel by hand) | CI/CD to Cloudflare Pages |
 
 ### Changes compared to the Laravel site
 - The headings that were hard-coded in `HomeController` (e.g. "Our Products") are now editable under **Page text**.
