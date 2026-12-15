@@ -22,19 +22,21 @@
 
         {% for s in stages %}
         <div class="stage-panel" id="stage-{{ s.n }}" role="region" aria-labelledby="stage-{{ s.n }}-title" tabindex="-1">
-            <div class="stage-panel__head">
-                <div>
-                    <div class="eyebrow">{{ text.journey_stage }} {{ s.n }} / {{ stages|length }}</div>
-                    <h3 class="stage-panel__title" id="stage-{{ s.n }}-title">{{ s.step.title }}</h3>
-                </div>
-                <button type="button" class="stage-panel__close" data-close hidden>{{ text.journey_close }} <span aria-hidden="true">&times;</span></button>
-            </div>
-
             <div class="stage-panel__cards">
-                <article class="stage-card stage-card--lead">
-                    {% if s.step.image %}<img class="stage-card__image" src="{% media s.step.image %}" alt="{{ s.step.title }}" loading="lazy" decoding="async">{% endif %}
-                    <div class="stage-card__label">{{ text.journey_label_about }}</div>
-                    <p class="stage-card__text">{{ s.step.description|linebreaksbr }}</p>
+                {# Lead card: photo on the left (60%), heading and text on the right (40%); stacked on mobile. #}
+                <article class="stage-card stage-card--lead{% if s.step.image %} stage-card--feature{% endif %}">
+                    {% if s.step.image %}<div class="stage-card__media"><img class="stage-card__image" src="{% media s.step.image %}" alt="{{ s.step.title }}" loading="lazy" decoding="async"></div>{% endif %}
+                    <div class="stage-card__body">
+                        <div class="stage-panel__head">
+                            <div>
+                                <div class="eyebrow">{{ text.journey_stage }} {{ s.n }} / {{ stages|length }}</div>
+                                <h3 class="stage-panel__title" id="stage-{{ s.n }}-title">{{ s.step.title }}</h3>
+                            </div>
+                            <button type="button" class="stage-panel__close" data-close hidden>{{ text.journey_close }} <span aria-hidden="true">&times;</span></button>
+                        </div>
+                        <div class="stage-card__label">{{ text.journey_label_about }}</div>
+                        <p class="stage-card__text">{{ s.step.description|linebreaksbr }}</p>
+                    </div>
                 </article>
                 {% for c in s.cards %}
                 <article class="stage-card stage-card--{{ c.card_type }}">

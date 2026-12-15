@@ -165,7 +165,14 @@ a { color: inherit; }
 .stage-card__image { width: 100%; height: 160px; object-fit: cover; margin-bottom: 16px; border-radius: 2px; }
 .stage-card__label { font-size: 12px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
 .stage-card__title { font-family: var(--serif); font-size: 18px; line-height: 1.3; margin-bottom: 8px; }
-.stage-card__text { font-size: 15px; color: var(--sand); line-height: 1.7; }
+.stage-card__text { font-size: 15px; color: var(--sand); line-height: 1.7; overflow-wrap: break-word; }
+/* Lead card: full width, photo 60% | heading + text 40% (magazine style). Extra stage cards stay in the grid below. */
+.stage-card--lead { grid-column: 1 / -1; }
+.stage-card--lead .stage-panel__head { margin-bottom: 20px; }
+.stage-card--feature { display: grid; grid-template-columns: 3fr 2fr; padding: 0; }
+.stage-card__media { position: relative; min-height: clamp(300px, 34vw, 480px); overflow: hidden; }
+.stage-card--feature .stage-card__image { position: absolute; inset: 0; height: 100%; margin: 0; object-fit: cover; object-position: center; border-radius: 0; }
+.stage-card--feature .stage-card__body { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: clamp(24px, 3vw, 40px); }
 .stage-panel__nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
 .stage-panel__button { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 18px; border: 1px solid rgba(200,134,10,.5); color: var(--gold); text-decoration: none; font-size: 14px; font-weight: 600; transition: background .2s, color .2s; }
 .stage-panel__button:hover, .stage-panel__button--solid { background: var(--gold); color: var(--bg); }
@@ -231,6 +238,7 @@ a { color: inherit; }
 /* ---------------------------------------------------------------- responsive */
 @media (max-width: 1024px) {
     .journey { grid-template-columns: repeat(2, 1fr); }
+    .stage-card--lead .stage-panel__head { flex-wrap: wrap; }
 }
 @media (max-width: 768px) {
     .desktop-only { display: none !important; }
@@ -242,6 +250,10 @@ a { color: inherit; }
     .contact-info { grid-template-columns: 1fr; }
     .contact-section__bottom { flex-direction: column; text-align: center; }
     .contact-section__links { justify-content: center; }
+    /* journey lead card: photo on top, text underneath */
+    .stage-card--feature { grid-template-columns: 1fr; }
+    .stage-card__media { min-height: 0; aspect-ratio: 16 / 10; }
+    .stage-card--feature .stage-card__body { padding: 20px; }
 }
 @media (max-width: 640px) {
     /* two stages per row keeps the opened cards close to the tapped stage (F7 makes this a swipe row) */
