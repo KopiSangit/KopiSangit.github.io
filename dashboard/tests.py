@@ -770,6 +770,22 @@ class SearchAndSharingTests(TestCase):
         self.assertIn('property="og:locale" content="id_ID"', page)
         self.assertIn('name="google-site-verification" content="abc123"', page)
         self.assertTrue((out / "media" / "share.jpg").exists())
+        self.assertIn('property="og:image:width" content="1200"', page)
+        self.assertIn('<link rel="icon" href="../../favicon.ico" sizes="48x48">', page)
+        self.assertIn('<link rel="apple-touch-icon" href="../../apple-touch-icon.png">', page)
+
+    def test_share_card_and_site_icons(self):
+        from PIL import Image
+        out = self.build(SITE_URL="https://kopisangit.pages.dev/")
+        with Image.open(out / "media" / "share.jpg") as card:
+            self.assertEqual((card.format, card.size), ("JPEG", (1200, 630)))
+            centre = card.convert("RGB").crop((410, 125, 790, 505))
+            self.assertGreater(len(set(centre.getdata())), 50)
+        with Image.open(out / "favicon.ico") as icon:
+            self.assertEqual(icon.format, "ICO")
+            self.assertIn((48, 48), icon.info["sizes"])
+        with Image.open(out / "apple-touch-icon.png") as touch:
+            self.assertEqual(touch.size, (180, 180))
 
     def test_no_site_url_means_robots_only(self):
         out = self.build(SITE_URL="")
