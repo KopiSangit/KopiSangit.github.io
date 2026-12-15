@@ -2,10 +2,11 @@ from pathlib import PurePosixPath
 
 from django.conf import settings
 from django.core.files.base import ContentFile
+from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
 
-from .images import to_webp, webp_name
+from .images import MAX_UPLOAD_MB, to_webp, webp_name
 
 LANGUAGE_CHOICES = [(code, label) for code, label in settings.SITE_LANGUAGES]
 
@@ -16,6 +17,21 @@ class OptimizedImagesModel(models.Model):
 
     class Meta:
         abstract = True
+
+    def clean_fields(self, exclude=None):
+        too_big = {}
+        for field in self._meta.fields:
+            if isinstance(field, models.FileField) and field.name not in (exclude or ()):
+                file = getattr(self, field.name)
+                if file and not file._committed and file.size > MAX_UPLOAD_MB * 1024 * 1024:
+                    size = file.size / (1024 * 1024)
+                    too_big[field.name] = [f"This file is {size:.0f} MB. Please upload a file under {MAX_UPLOAD_MB} MB."]
+        try:
+            super().clean_fields(exclude)
+        except ValidationError as e:
+            too_big = e.update_error_dict(too_big)
+        if too_big:
+            raise ValidationError(too_big)
 
     def save(self, *args, **kwargs):
         for field in self._meta.fields:

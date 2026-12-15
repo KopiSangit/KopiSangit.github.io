@@ -508,6 +508,44 @@ class ImageOptimisationTests(TestCase):
             tag = page[page.rindex("<img", 0, page.index(marker)):]
             self.assertIn('loading="lazy"', tag[:tag.index(">")], marker)
 
+    def test_tall_photo_height_is_capped(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        step = JourneyStep.objects.get(language="en", order=1)
+        step.image = SimpleUploadedFile("tall.jpg", self.jpeg(1000, 4000))
+        step.save()
+        with Image.open(self.media / step.image.name) as im:
+            self.assertEqual(im.size, (300, 1200))
+
+    def test_large_phone_photo_keeps_full_target_size(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        hero = Hero.objects.get(language="en")
+        hero.image = SimpleUploadedFile("big.jpg", self.jpeg(6000, 4000))
+        hero.save()
+        with Image.open(self.media / hero.image.name) as im:
+            self.assertEqual(im.size, (1920, 1280))
+
+    def test_upload_over_limit_is_refused(self):
+        from unittest import mock
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.client.force_login(self.admin)
+        product = Product.objects.get(language="en", name="Kopi Sangit Dark")
+        old = product.image.name
+        patcher = mock.patch("site_content.models.MAX_UPLOAD_MB", 0)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        resp = self.client.post(f"/dashboard/list/products/{product.pk}/", {
+            "name": product.name, "badge": product.badge, "roast_level": product.roast_level,
+            "description": product.description, "notes": product.notes, "is_active": "on",
+            "image": SimpleUploadedFile("huge.jpg", self.jpeg(400, 300), content_type="image/jpeg"),
+        })
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Please upload a file under 0 MB.")
+        product.refresh_from_db()
+        self.assertEqual(product.image.name, old)
+
 
 class ContactSectionTests(TestCase):
 
@@ -738,3 +776,68 @@ class SearchAndSharingTests(TestCase):
         self.assertTrue((out / "robots.txt").exists())
         self.assertFalse((out / "sitemap.xml").exists())
         self.assertNotIn("og:image", (out / "index.html").read_text(encoding="utf-8"))
+
+
+class LoginLockoutTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.admin = User.objects.create_superuser("jason", password="pw-123456!")
+        cls.editor = User.objects.create_user("Owner", password="right-pass-1!", is_staff=True)
+
+    def login(self, username, password):
+        return self.client.post("/dashboard/login/", {"username": username, "password": password})
+
+    def fail(self, times, username="Owner"):
+        for _ in range(times):
+            self.assertEqual(self.login(username, "wrong").status_code, 200)
+
+    def test_wrong_password_message(self):
+        self.assertContains(self.login("Owner", "wrong"), "Wrong username or password.")
+
+    def test_locks_after_five_wrong_passwords_even_with_the_right_one(self):
+        self.fail(5)
+        resp = self.login("Owner", "right-pass-1!")
+        self.assertContains(resp, "Too many wrong tries. This login is locked for 15 minutes.")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_four_wrong_then_right_logs_in_and_resets(self):
+        from .models import LoginFailure
+        self.fail(4)
+        self.assertEqual(self.login("Owner", "right-pass-1!").status_code, 302)
+        self.assertFalse(LoginFailure.objects.filter(username="owner").exists())
+
+    def test_username_case_does_not_bypass_the_lock(self):
+        self.fail(3, "owner")
+        self.fail(2, "OWNER")
+        self.assertContains(self.login("Owner", "right-pass-1!"), "locked")
+
+    def test_lock_expires(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from .models import LoginFailure
+        self.fail(5)
+        LoginFailure.objects.update(created=timezone.now() - timedelta(minutes=16))
+        self.assertEqual(self.login("Owner", "right-pass-1!").status_code, 302)
+
+    def test_other_logins_are_not_affected(self):
+        self.fail(5)
+        self.assertEqual(self.login("jason", "pw-123456!").status_code, 302)
+
+    def test_admin_sees_lock_and_can_unlock(self):
+        self.fail(5)
+        self.client.force_login(self.admin)
+        page = self.client.get("/dashboard/logins/")
+        self.assertContains(page, "Locked (too many wrong passwords)")
+        resp = self.client.post(f"/dashboard/logins/{self.editor.pk}/unlock/")
+        self.assertEqual(resp.status_code, 302)
+        self.client.logout()
+        self.assertEqual(self.login("Owner", "right-pass-1!").status_code, 302)
+
+    def test_editor_cannot_unlock(self):
+        self.client.force_login(self.editor)
+        resp = self.client.post(f"/dashboard/logins/{self.admin.pk}/unlock/")
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/dashboard/login/", resp["Location"])
