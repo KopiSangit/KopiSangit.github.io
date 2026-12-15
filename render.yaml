@@ -36,7 +36,7 @@ services:
       - key: DJANGO_SUPERUSER_EMAIL
         sync: false
       - key: GITHUB_REPO
-        value: whyisc0dingsohard/KopiSangit
+        value: KopiSangit/KopiSangit.github.io
       - key: GITHUB_DISPATCH_TOKEN
         sync: false
       - key: SITE_URL
