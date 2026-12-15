@@ -1,6 +1,7 @@
 from site_content.models import (
     About,
     AboutFeature,
+    Activity,
     Hero,
     JourneyCard,
     JourneyQuote,
@@ -61,6 +62,11 @@ LIST = {
                              "a tie goes to Regular, then Dark, then Excelsa.",
                      "fields": ["bean", "name", "coffee", "description", "video"],
                      "columns": ["name", "bean", "coffee"]},
+    "activities": {"model": Activity, "title": "Activities", "item": "activity",
+                   "help": "Cards on the Activities page, opened from the second button on the hero banner. "
+                           "Untick 'Show on site' to hide one without deleting it.",
+                   "fields": ["title", "price_per_minute", "description", "image", "is_active"],
+                   "columns": ["image", "title", "price_per_minute", "is_active"]},
 }
 
 NAV = [
@@ -75,6 +81,7 @@ NAV = [
     ("Statistics", "dashboard:list", {"section": "statistics"}),
     ("Quiz questions", "dashboard:list", {"section": "quiz-questions"}),
     ("Quiz results", "dashboard:list", {"section": "quiz-results"}),
+    ("Activities", "dashboard:list", {"section": "activities"}),
     ("Contact details", "dashboard:contact", {}),
     ("Publish", "dashboard:publish", {}),
     ("Logins", "dashboard:logins", {}),

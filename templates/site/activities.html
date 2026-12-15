@@ -1,0 +1,40 @@
+{% extends "site/base.html" %}
+{% load site_tags %}
+{% block title %}{{ text.activities_title }}{% endblock %}
+{% block content %}
+    <main class="section section--dark activities-page">
+        <div class="container">
+            <div class="section-head">
+                <h1 class="heading">{{ text.activities_title }}</h1>
+                {% if text.activities_intro %}<p class="section-head__text">{{ text.activities_intro }}</p>{% endif %}
+            </div>
+
+            <div class="activities" data-activities>
+                {% for a in activities %}
+                <article class="activity-card">
+                    <div class="activity-card__image">{% if a.image %}<img src="{% media a.image %}" alt="{{ a.title }}" loading="lazy" decoding="async">{% endif %}</div>
+                    <div class="activity-card__body">
+                        <h2 class="activity-card__title"><button type="button" class="activity-card__open" data-activity-open="activity-{{ a.pk }}" aria-haspopup="dialog">{{ a.title }}</button></h2>
+                        {% if a.price_per_minute %}{% with price=a.price_per_minute|rupiah:lang %}<p class="activity-card__price">{{ text.activities_price_label|with_price:price }}</p>{% endwith %}{% endif %}
+                        {% if a.excerpt %}<p class="activity-card__text">{{ a.excerpt }} <span class="activity-card__more">{{ text.activities_read_more }}</span></p>{% elif a.description %}<p class="activity-card__text">{{ a.description|linebreaksbr }}</p>{% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+
+            {% for a in activities %}
+            <dialog class="activity-dialog" id="activity-{{ a.pk }}" aria-labelledby="activity-{{ a.pk }}-title">
+                <button type="button" class="activity-dialog__close" data-activity-close aria-label="{{ text.activities_close }}">&times;</button>
+                {% if a.image %}<img class="activity-dialog__image" src="{% media a.image %}" alt="{{ a.title }}" loading="lazy" decoding="async">{% endif %}
+                <div class="activity-dialog__body">
+                    <h2 class="activity-dialog__title" id="activity-{{ a.pk }}-title">{{ a.title }}</h2>
+                    {% if a.price_per_minute %}{% with price=a.price_per_minute|rupiah:lang %}<p class="activity-card__price">{{ text.activities_price_label|with_price:price }}</p>{% endwith %}{% endif %}
+                    {% if a.description %}<p class="activity-dialog__text">{{ a.description|linebreaksbr }}</p>{% endif %}
+                </div>
+            </dialog>
+            {% endfor %}
+
+            <p class="activities__note">{{ text.activities_note }}</p>
+        </div>
+    </main>
+{% endblock %}

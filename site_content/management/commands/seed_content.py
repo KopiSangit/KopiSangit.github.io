@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from site_content.models import (
-    About, AboutFeature, ContactDetails, Hero, JourneyQuote, JourneyStep, Product, QuizQuestion, QuizResult,
+    About, AboutFeature, Activity, ContactDetails, Hero, JourneyQuote, JourneyStep, Product, QuizQuestion, QuizResult,
     SiteText, Statistic,
 )
 
@@ -32,7 +32,7 @@ CONTENT = {
         "hero": dict(
             badge="Local Coffee MSME · Own Plantation", title="Kopi Sangit", subtitle="Bawah Langit",
             description="From our own coffee plantation, processed with love, presented as pure coffee powder with rich flavors and authentic Indonesian aroma.",
-            cta_products="View Products", cta_whatsapp="WhatsApp Us", image="hero/hero.webp",
+            cta_products="View Products", cta_whatsapp="View Activities", image="hero/hero.webp",
         ),
         "about": dict(
             small_heading="For the World", title="From Our Own Land,",
@@ -98,7 +98,7 @@ CONTENT = {
         "hero": dict(
             badge="UMKM Kopi Lokal · Kebun Sendiri", title="Kopi Sangit", subtitle="Bawah Langit",
             description="Dari kebun kopi kami sendiri, diolah dengan penuh cinta, hadir sebagai kopi bubuk murni yang kaya rasa dan aroma sejati nusantara.",
-            cta_products="Lihat Produk", cta_whatsapp="WhatsApp Kami", image="hero/hero.webp",
+            cta_products="Lihat Produk", cta_whatsapp="Lihat Aktivitas", image="hero/hero.webp",
         ),
         "about": dict(
             small_heading="Bagi Dunia.", title="Dari Tanah Kita Sendiri,",
@@ -164,7 +164,7 @@ CONTENT = {
         "hero": dict(
             badge="本地咖啡小微企业 · 自有种植园", title="Kopi Sangit", subtitle="Bawah Langit",
             description="来自我们自己的咖啡种植园，用心加工，制成风味浓郁、带有地道印尼香气的纯咖啡粉。",
-            cta_products="查看产品", cta_whatsapp="WhatsApp 联系我们", image="hero/hero.webp",
+            cta_products="查看产品", cta_whatsapp="查看活动", image="hero/hero.webp",
         ),
         "about": dict(
             small_heading="走向世界", title="源自我们自己的土地，",
@@ -230,7 +230,7 @@ CONTENT = {
         "hero": dict(
             badge="로컬 커피 소상공인 · 자체 농장", title="Kopi Sangit", subtitle="Bawah Langit",
             description="우리 커피 농장에서 정성껏 가공하여, 풍부한 맛과 인도네시아 본연의 향을 담은 순수 커피 파우더로 선보입니다.",
-            cta_products="제품 보기", cta_whatsapp="WhatsApp 문의", image="hero/hero.webp",
+            cta_products="제품 보기", cta_whatsapp="체험 활동 보기", image="hero/hero.webp",
         ),
         "about": dict(
             small_heading="세계를 향해", title="우리 땅에서,",
@@ -443,8 +443,27 @@ QUIZ = {
     },
 }
 
+ACTIVITIES_TEXT = {
+    "en": dict(activities_title="Activities at the Farm",
+               activities_intro="Things you can do when you visit our plantation.",
+               activities_price_label="{price} / minute", activities_note="Inquiries can be made on site.",
+               activities_read_more="Read more…", activities_close="Close"),
+    "id": dict(activities_title="Aktivitas di Kebun",
+               activities_intro="Hal-hal yang bisa Anda lakukan saat berkunjung ke kebun kami.",
+               activities_price_label="{price} / menit", activities_note="Pertanyaan dapat diajukan langsung di lokasi.",
+               activities_read_more="Baca selengkapnya…", activities_close="Tutup"),
+    "zh": dict(activities_title="农场活动",
+               activities_intro="参观我们的种植园时可以体验的活动。",
+               activities_price_label="{price} / 分钟", activities_note="如有疑问，请在现场咨询。",
+               activities_read_more="阅读更多…", activities_close="关闭"),
+    "ko": dict(activities_title="농장 체험 활동",
+               activities_intro="농장을 방문하면 즐길 수 있는 활동입니다.",
+               activities_price_label="{price} / 분", activities_note="문의는 현장에서 하실 수 있습니다.",
+               activities_read_more="더 보기…", activities_close="닫기"),
+}
+
 MODELS = [SiteText, Hero, About, AboutFeature, Product, JourneyStep, JourneyQuote, Statistic, QuizQuestion,
-          QuizResult, ContactDetails]
+          QuizResult, Activity, ContactDetails]
 
 
 def seed_quiz(lang):
@@ -470,7 +489,7 @@ class Command(BaseCommand):
             if SiteText.objects.filter(language=lang).exists():
                 self.stdout.write(f"{lang}: already has content, skipped (use --reset to replace).")
                 continue
-            SiteText.objects.create(language=lang, **c["text"], **QUIZ[lang]["text"])
+            SiteText.objects.create(language=lang, **c["text"], **QUIZ[lang]["text"], **ACTIVITIES_TEXT[lang])
             Hero.objects.create(language=lang, **c["hero"])
             About.objects.create(language=lang, **c["about"])
             JourneyQuote.objects.create(language=lang, **c["quote"])

@@ -63,6 +63,16 @@ class SiteText(LanguageModel):
         "Quiz page: result heading", max_length=80, default="Your coffee personality is")
     quiz_order_button = models.CharField("Quiz page: WhatsApp button", max_length=60, default="Order on WhatsApp")
     quiz_retake = models.CharField("Quiz page: retake button", max_length=60, default="Retake the quiz")
+    activities_title = models.CharField("Activities page: title", max_length=120, default="Activities at the Farm")
+    activities_intro = models.TextField("Activities page: intro", blank=True,
+                                        default="Things you can do when you visit our plantation.")
+    activities_price_label = models.CharField(
+        "Activities page: cost wording", max_length=60, default="{price} / minute",
+        help_text="{price} becomes the cost per minute, e.g. Rp 5.000.")
+    activities_note = models.CharField("Activities page: caption under the cards", max_length=200,
+                                       default="Inquiries can be made on site.")
+    activities_read_more = models.CharField("Activities page: read more link", max_length=60, default="Read more…")
+    activities_close = models.CharField("Activities page: close button of the pop-up", max_length=40, default="Close")
     scroll_label = models.CharField("Scroll hint under the banner", max_length=30)
 
     tagline = models.CharField("Gold quote strip", max_length=255)
@@ -128,7 +138,7 @@ class Hero(LanguageModel):
     description = models.TextField()
     image = models.ImageField(upload_to="hero/", blank=True)
     cta_products = models.CharField("Button 1 (scroll to products)", max_length=60)
-    cta_whatsapp = models.CharField("Button 2 (WhatsApp)", max_length=60)
+    cta_whatsapp = models.CharField("Button 2 (activities page)", max_length=60)
 
     class Meta:
         verbose_name = "hero banner"
@@ -276,6 +286,23 @@ class QuizResult(OrderedLanguageModel):
 
     def __str__(self):
         return f"{self.name} ({self.get_bean_display()})"
+
+
+class Activity(OrderedLanguageModel):
+    image_max_width = 800
+    title = models.CharField(max_length=120)
+    price_per_minute = models.PositiveIntegerField("Cost per minute in Rupiah (numbers only)", null=True, blank=True,
+                                                   help_text="e.g. 5000. Leave empty to hide the cost.")
+    description = models.TextField(blank=True)
+    image = models.ImageField(upload_to="activities/", blank=True)
+    is_active = models.BooleanField("Show on site", default=True)
+
+    class Meta(OrderedLanguageModel.Meta):
+        verbose_name = "activity"
+        verbose_name_plural = "activities"
+
+    def __str__(self):
+        return self.title
 
 
 class Statistic(OrderedLanguageModel):

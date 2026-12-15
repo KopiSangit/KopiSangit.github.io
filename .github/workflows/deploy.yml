@@ -34,6 +34,9 @@ jobs:
       MEDIA_PUBLIC_DOMAIN: ${{ vars.MEDIA_PUBLIC_DOMAIN }}
       SITE_URL: ${{ vars.SITE_URL }}
       CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+      GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
+      GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+      HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     steps:
       - name: Check out the code
         env:
@@ -64,6 +67,15 @@ jobs:
         if: env.CONTENT_SOURCE == 's3' && github.ref_name == 'main'
         continue-on-error: true
         run: bash scripts/save-content.sh
+
+      - name: Deploy to Cloudflare Pages
+        if: env.HAS_CLOUDFLARE == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          preCommands: npx wrangler pages project create kopisangit --production-branch=main || true
+          command: pages deploy dist --project-name=kopisangit --branch=main
 
       - uses: actions/configure-pages@v5
 

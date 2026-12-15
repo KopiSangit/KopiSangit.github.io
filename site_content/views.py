@@ -2,7 +2,7 @@ from django.conf import settings
 from django.http import Http404
 from django.shortcuts import render
 
-from .content import PRODUCTS_PAGE, build_context
+from .content import ACTIVITIES_PAGE, PRODUCTS_PAGE, build_context
 
 
 def _language(lang):
@@ -23,3 +23,9 @@ def products(request, lang=None):
     language = _language(lang)
     root = "../" if lang is None else "../../"
     return render(request, "site/products.html", build_context(language, root, PRODUCTS_PAGE))
+
+
+def activities(request, lang=None):
+    language = _language(lang)
+    root = "../" if lang is None else "../../"
+    return render(request, "site/activities.html", build_context(language, root, ACTIVITIES_PAGE))

@@ -186,3 +186,18 @@
         }
     });
 })();
+
+(function () {
+    if (!document.querySelector('[data-activities]')) return;
+    document.addEventListener('click', function (event) {
+        var opener = event.target.closest('[data-activity-open]');
+        if (opener) {
+            var dialog = document.getElementById(opener.getAttribute('data-activity-open'));
+            if (dialog && dialog.showModal) dialog.showModal();
+        } else if (event.target.closest('[data-activity-close]')) {
+            event.target.closest('dialog').close();
+        } else if (event.target.matches('.activity-dialog[open]')) {
+            event.target.close();
+        }
+    });
+})();

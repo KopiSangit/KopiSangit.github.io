@@ -1,3 +1,4 @@
+import importlib
 import os
 import shutil
 import tempfile
@@ -5,6 +6,7 @@ from datetime import date
 from io import StringIO
 from pathlib import Path
 
+from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
@@ -12,7 +14,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 
 from site_content.models import (
-    AboutFeature, ContactDetails, Hero, JourneyCard, JourneyStep, Product, PublishLog, QuizQuestion, QuizResult,
+    AboutFeature, Activity, ContactDetails, Hero, JourneyCard, JourneyStep, Product, PublishLog, QuizQuestion, QuizResult,
     SiteText,
 )
 
@@ -79,6 +81,21 @@ class DashboardTests(TestCase):
         response = self.client.get("/dashboard/contact/")
         self.assertIn("quiz_whatsapp_message", response.context["form"].fields)
         self.assertEqual(QuizResult.objects.get(language="en", bean="dark").coffee, "Dark Coffee")
+
+    def test_activities_text_in_every_language(self):
+        response = self.client.get("/dashboard/edit/page-text/?lang=en")
+        for field in ("activities_title", "activities_intro", "activities_price_label", "activities_note",
+                      "activities_read_more", "activities_close"):
+            self.assertIn(field, response.context["form"].fields)
+            self.assertEqual(len(set(SiteText.objects.values_list(field, flat=True))), len(settings.SITE_LANGUAGES))
+
+    def test_owner_can_add_an_activity(self):
+        response = self.client.post("/dashboard/list/activities/new/?lang=id", {
+            "title": "Panen kopi", "price_per_minute": "5000", "description": "Petik kopi sendiri.",
+            "is_active": "on", "lang": "id"})
+        self.assertEqual(response.status_code, 302)
+        activity = Activity.objects.get(title="Panen kopi")
+        self.assertEqual((activity.language, activity.price_per_minute), ("id", 5000))
 
     def test_quiz_result_only_accepts_mp4(self):
         result = QuizResult.objects.get(language="en", bean="dark")
@@ -210,6 +227,82 @@ class PublicSiteTests(TestCase):
             positions = [html.index(f'id="{a[1:]}"') for a in anchors]
             self.assertEqual(positions, sorted(positions))
 
+    def test_activities_page_in_every_language(self):
+        for code, _ in settings.SITE_LANGUAGES:
+            prefix = "" if code == settings.SITE_LANGUAGES[0][0] else f"/{code}"
+            response = self.client.get(f"{prefix}/activities/")
+            text = SiteText.objects.get(language=code)
+            self.assertContains(response, f'<h1 class="heading">{text.activities_title}</h1>', html=True)
+            self.assertContains(response, text.activities_note)
+        self.assertEqual(self.client.get("/xx/activities/").status_code, 404)
+
+    def test_activities_page_shows_visible_cards_with_cost(self):
+        Activity.objects.create(language="id", order=1, title="Panen kopi", price_per_minute=5000)
+        Activity.objects.create(language="id", order=2, title="Tersembunyi", is_active=False)
+        response = self.client.get("/id/activities/")
+        self.assertContains(response, "Panen kopi")
+        self.assertContains(response, "Rp5.000 / menit")
+        self.assertNotContains(response, "Tersembunyi")
+        main = response.content.decode().split("<main", 1)[1].split("</main>", 1)[0]
+        self.assertNotIn("wa.me", main)
+
+    def test_hero_button_opens_activities_page(self):
+        for prefix, href, label in (("", "activities/", "View Activities"), ("/id", "../id/activities/", "Lihat Aktivitas")):
+            response = self.client.get(f"{prefix}/")
+            self.assertContains(response, f'<a href="{href}" class="btn btn--solid">{label}</a>', html=True)
+
+    def test_long_activity_description_is_cut_with_read_more(self):
+        long_text = " ".join(f"kata{i}" for i in range(1, 31))
+        Activity.objects.create(language="id", order=1, title="Panjang", description=long_text)
+        Activity.objects.create(language="id", order=2, title="Pendek", description="Cukup pendek.")
+        Activity.objects.create(language="zh", order=1, title="长", description="咖" * 60)
+        idn = self.client.get("/id/activities/")
+        self.assertContains(idn, "kata20…")
+        card_text = idn.content.decode().split('class="activity-card__text">', 1)[1].split("</p>", 1)[0]
+        self.assertNotIn("kata21", card_text)
+        self.assertContains(idn, "Baca selengkapnya…", count=1)
+        self.assertContains(idn, "Cukup pendek.")
+        zh = self.client.get("/zh/activities/")
+        self.assertContains(zh, "咖" * 40 + "…")
+        self.assertContains(zh, "阅读更多…")
+
+    def test_each_activity_opens_a_popup_with_the_full_text(self):
+        long_text = " ".join(f"kata{i}" for i in range(1, 31))
+        activity = Activity.objects.create(language="id", order=1, title="Panjang", description=long_text)
+        response = self.client.get("/id/activities/")
+        self.assertContains(response, f'data-activity-open="activity-{activity.pk}"')
+        self.assertContains(response, f'<dialog class="activity-dialog" id="activity-{activity.pk}"')
+        self.assertContains(response, long_text)
+        self.assertContains(response, 'aria-label="Tutup"')
+        self.assertNotContains(response, "<form")
+
+    def test_data_migration_fills_missing_quiz_and_translations_only(self):
+        fill = importlib.import_module("site_content.migrations.0013_fill_quiz_and_activities_text").fill_content
+        QuizQuestion.objects.all().delete()
+        QuizResult.objects.filter(language="id").delete()
+        SiteText.objects.update(quiz_retake="Retake the quiz", activities_close="Close")
+        SiteText.objects.filter(language="ko").update(activities_close="Owner's own text")
+        Hero.objects.filter(language="id").update(cta_whatsapp="WhatsApp Kami")
+        fill(apps, None)
+        fill(apps, None)
+        self.assertEqual(QuizQuestion.objects.count(), 28)
+        self.assertEqual(QuizResult.objects.count(), 12)
+        self.assertEqual(SiteText.objects.get(language="id").quiz_retake, "Ulangi kuis")
+        self.assertEqual(SiteText.objects.get(language="zh").activities_close, "关闭")
+        self.assertEqual(SiteText.objects.get(language="ko").activities_close, "Owner's own text")
+        self.assertEqual(Hero.objects.get(language="id").cta_whatsapp, "Lihat Aktivitas")
+
+    def test_activities_page_links_back_to_home(self):
+        en = self.client.get("/activities/")
+        self.assertContains(en, 'href="../#tentang"')
+        self.assertContains(en, 'href="../id/activities/"')
+        self.assertContains(en, 'href="../static/css/site.css?v=')
+        idn = self.client.get("/id/activities/")
+        self.assertContains(idn, 'href="../../id/#produk"')
+        self.assertContains(idn, 'href="../../activities/"')
+        home = self.client.get("/")
+        self.assertContains(home, 'href="#tentang"')
+
     def test_each_language_has_own_title_and_map_link(self):
         pages = {
             "/": ("Pure Coffee Powder from Our Own Farm", "Google Maps &rarr;"),
@@ -301,6 +394,8 @@ class PublicSiteTests(TestCase):
             self.assertTrue((tmp / "dist" / "id" / "index.html").exists())
             self.assertTrue((tmp / "dist" / "products" / "index.html").exists())
             self.assertTrue((tmp / "dist" / "id" / "products" / "index.html").exists())
+            self.assertTrue((tmp / "dist" / "activities" / "index.html").exists())
+            self.assertTrue((tmp / "dist" / "ko" / "activities" / "index.html").exists())
             self.assertFalse((tmp / "dist" / "quiz").exists())
             self.assertTrue((tmp / "dist" / ".nojekyll").exists())
             self.assertTrue((tmp / "content" / "content.json").exists())
@@ -611,3 +706,34 @@ class LoginsTests(TestCase):
         self.client.post(f"/dashboard/logins/{self.editor.pk}/remove/")
         self.assertFalse(get_user_model().objects.filter(username="owner").exists())
         self.assertEqual(self.client.post(f"/dashboard/logins/{self.admin.pk}/remove/").status_code, 404)
+
+
+class SearchAndSharingTests(TestCase):
+    def build(self, **settings_overrides):
+        out = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        with override_settings(**settings_overrides):
+            call_command("seed_content", stdout=StringIO())
+            call_command("build_static", out=str(out), stdout=StringIO())
+        return out
+
+    def test_sitemap_robots_and_preview_tags_with_site_url(self):
+        out = self.build(SITE_URL="https://kopisangit.pages.dev/", GOOGLE_SITE_VERIFICATION="abc123")
+        self.assertIn("Sitemap: https://kopisangit.pages.dev/sitemap.xml", (out / "robots.txt").read_text())
+        sitemap = (out / "sitemap.xml").read_text()
+        for url in ["https://kopisangit.pages.dev/", "https://kopisangit.pages.dev/id/",
+                    "https://kopisangit.pages.dev/products/", "https://kopisangit.pages.dev/ko/activities/"]:
+            self.assertIn(f"<loc>{url}</loc>", sitemap)
+        page = (out / "id" / "products" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<link rel="canonical" href="https://kopisangit.pages.dev/id/products/">', page)
+        self.assertIn('hreflang="zh" href="https://kopisangit.pages.dev/zh/products/"', page)
+        self.assertIn('property="og:image" content="https://kopisangit.pages.dev/media/share.jpg"', page)
+        self.assertIn('property="og:locale" content="id_ID"', page)
+        self.assertIn('name="google-site-verification" content="abc123"', page)
+        self.assertTrue((out / "media" / "share.jpg").exists())
+
+    def test_no_site_url_means_robots_only(self):
+        out = self.build(SITE_URL="")
+        self.assertTrue((out / "robots.txt").exists())
+        self.assertFalse((out / "sitemap.xml").exists())
+        self.assertNotIn("og:image", (out / "index.html").read_text(encoding="utf-8"))
