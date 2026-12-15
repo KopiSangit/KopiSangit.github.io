@@ -1716,7 +1716,7 @@
   "pk": 1,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-15T08:26:39.684Z",
+    "updated_at": "2026-12-15T08:29:42.025Z",
     "order": 1,
     "title": "Coffee Farm Educational Tour",
     "price": "IDR 85K per person",
@@ -1730,7 +1730,7 @@
   "pk": 2,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-15T08:26:39.689Z",
+    "updated_at": "2026-12-15T08:29:42.026Z",
     "order": 2,
     "title": "ATV Ride",
     "price": "IDR 500K",
@@ -1744,7 +1744,7 @@
   "pk": 3,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-15T08:26:39.690Z",
+    "updated_at": "2026-12-15T08:29:42.026Z",
     "order": 3,
     "title": "Archery",
     "price": "IDR 200K for 20 minutes",
@@ -1758,7 +1758,7 @@
   "pk": 4,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-15T08:26:39.690Z",
+    "updated_at": "2026-12-15T08:29:42.026Z",
     "order": 4,
     "title": "Air Softgun",
     "price": "IDR 300K for 15 bullets",
@@ -1772,7 +1772,7 @@
   "pk": 5,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-15T08:26:39.691Z",
+    "updated_at": "2026-12-15T08:29:42.026Z",
     "order": 5,
     "title": "Catapult Shoot",
     "price": "",
@@ -1786,7 +1786,7 @@
   "pk": 6,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-15T08:26:39.691Z",
+    "updated_at": "2026-12-15T08:29:42.026Z",
     "order": 6,
     "title": "Archery Tag",
     "price": "IDR 200K, or IDR 250K for the tactical game",
@@ -1800,7 +1800,7 @@
   "pk": 7,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-15T08:26:39.691Z",
+    "updated_at": "2026-12-15T08:29:42.026Z",
     "order": 7,
     "title": "Paintball",
     "price": "Target shooting IDR 300K (25 shots), or combat IDR 350K (40 bullets)",
@@ -1814,7 +1814,7 @@
   "pk": 8,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-15T08:26:39.692Z",
+    "updated_at": "2026-12-15T08:29:42.027Z",
     "order": 1,
     "title": "Tur Edukasi Kebun Kopi",
     "price": "IDR 85K per orang",
@@ -1828,7 +1828,7 @@
   "pk": 9,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-15T08:26:39.692Z",
+    "updated_at": "2026-12-15T08:29:42.027Z",
     "order": 2,
     "title": "Naik ATV",
     "price": "IDR 500K",
@@ -1842,7 +1842,7 @@
   "pk": 10,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-15T08:26:39.693Z",
+    "updated_at": "2026-12-15T08:29:42.027Z",
     "order": 3,
     "title": "Panahan",
     "price": "IDR 200K untuk 20 menit",
@@ -1856,7 +1856,7 @@
   "pk": 11,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-15T08:26:39.693Z",
+    "updated_at": "2026-12-15T08:29:42.027Z",
     "order": 4,
     "title": "Air Softgun",
     "price": "IDR 300K untuk 15 peluru",
@@ -1870,7 +1870,7 @@
   "pk": 12,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-15T08:26:39.693Z",
+    "updated_at": "2026-12-15T08:29:42.027Z",
     "order": 5,
     "title": "Tembak Ketapel",
     "price": "",
@@ -1884,7 +1884,7 @@
   "pk": 13,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-15T08:26:39.694Z",
+    "updated_at": "2026-12-15T08:29:42.027Z",
     "order": 6,
     "title": "Archery Tag",
     "price": "IDR 200K, atau IDR 250K untuk permainan taktis",
@@ -1898,7 +1898,7 @@
   "pk": 14,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-15T08:26:39.694Z",
+    "updated_at": "2026-12-15T08:29:42.027Z",
     "order": 7,
     "title": "Paintball",
     "price": "Tembak sasaran IDR 300K (25 tembakan), atau pertempuran IDR 350K (40 peluru)",
@@ -1912,7 +1912,7 @@
   "pk": 15,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-15T08:26:39.695Z",
+    "updated_at": "2026-12-15T08:29:42.028Z",
     "order": 1,
     "title": "咖啡农场教育之旅",
     "price": "每人 IDR 85K",
@@ -1926,7 +1926,7 @@
   "pk": 16,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-15T08:26:39.695Z",
+    "updated_at": "2026-12-15T08:29:42.028Z",
     "order": 2,
     "title": "全地形车骑行",
     "price": "IDR 500K",
@@ -1940,7 +1940,7 @@
   "pk": 17,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-15T08:26:39.695Z",
+    "updated_at": "2026-12-15T08:29:42.028Z",
     "order": 3,
     "title": "射箭",
     "price": "IDR 200K / 20 分钟",
@@ -1954,7 +1954,7 @@
   "pk": 18,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-15T08:26:39.695Z",
+    "updated_at": "2026-12-15T08:29:42.028Z",
     "order": 4,
     "title": "气枪射击",
     "price": "IDR 300K / 15 发子弹",
@@ -1968,7 +1968,7 @@
   "pk": 19,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-15T08:26:39.696Z",
+    "updated_at": "2026-12-15T08:29:42.028Z",
     "order": 5,
     "title": "弹弓射击",
     "price": "",
@@ -1982,7 +1982,7 @@
   "pk": 20,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-15T08:26:39.696Z",
+    "updated_at": "2026-12-15T08:29:42.028Z",
     "order": 6,
     "title": "弓箭对战",
     "price": "IDR 200K，战术模式 IDR 250K",
@@ -1996,7 +1996,7 @@
   "pk": 21,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-15T08:26:39.696Z",
+    "updated_at": "2026-12-15T08:29:42.028Z",
     "order": 7,
     "title": "彩弹射击",
     "price": "打靶 IDR 300K（25 发），对战 IDR 350K（40 发）",
@@ -2010,7 +2010,7 @@
   "pk": 22,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-15T08:26:39.697Z",
+    "updated_at": "2026-12-15T08:29:42.029Z",
     "order": 1,
     "title": "커피 농장 교육 투어",
     "price": "1인당 IDR 85K",
@@ -2024,7 +2024,7 @@
   "pk": 23,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-15T08:26:39.697Z",
+    "updated_at": "2026-12-15T08:29:42.029Z",
     "order": 2,
     "title": "ATV 라이딩",
     "price": "IDR 500K",
@@ -2038,7 +2038,7 @@
   "pk": 24,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-15T08:26:39.698Z",
+    "updated_at": "2026-12-15T08:29:42.029Z",
     "order": 3,
     "title": "양궁",
     "price": "20분 IDR 200K",
@@ -2052,7 +2052,7 @@
   "pk": 25,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-15T08:26:39.698Z",
+    "updated_at": "2026-12-15T08:29:42.029Z",
     "order": 4,
     "title": "에어소프트건",
     "price": "15발 IDR 300K",
@@ -2066,7 +2066,7 @@
   "pk": 26,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-15T08:26:39.698Z",
+    "updated_at": "2026-12-15T08:29:42.029Z",
     "order": 5,
     "title": "새총 쏘기",
     "price": "",
@@ -2080,7 +2080,7 @@
   "pk": 27,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-15T08:26:39.698Z",
+    "updated_at": "2026-12-15T08:29:42.029Z",
     "order": 6,
     "title": "아처리 태그",
     "price": "IDR 200K, 전술 게임은 IDR 250K",
@@ -2094,7 +2094,7 @@
   "pk": 28,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-15T08:26:39.699Z",
+    "updated_at": "2026-12-15T08:29:42.030Z",
     "order": 7,
     "title": "페인트볼",
     "price": "표적 사격 IDR 300K(25발), 전투 IDR 350K(40발)",
