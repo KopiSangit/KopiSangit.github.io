@@ -18,11 +18,6 @@ def rupiah(value, language="en"):
 
 
 @register.filter
-def with_price(wording, price):
-    return wording.replace("{price}", str(price))
-
-
-@register.filter
 def with_grams(wording, grams):
     return wording.replace("{grams}", str(grams))
 

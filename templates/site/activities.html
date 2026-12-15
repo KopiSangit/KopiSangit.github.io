@@ -15,7 +15,7 @@
                     <div class="activity-card__image">{% if a.image %}<img src="{% media a.image %}" alt="{{ a.title }}" loading="lazy" decoding="async">{% endif %}</div>
                     <div class="activity-card__body">
                         <h2 class="activity-card__title"><button type="button" class="activity-card__open" data-activity-open="activity-{{ a.pk }}" aria-haspopup="dialog">{{ a.title }}</button></h2>
-                        {% if a.price_per_minute %}{% with price=a.price_per_minute|rupiah:lang %}<p class="activity-card__price">{{ text.activities_price_label|with_price:price }}</p>{% endwith %}{% endif %}
+                        {% if a.price %}<p class="activity-card__price">{{ a.price }}</p>{% endif %}
                         {% if a.excerpt %}<p class="activity-card__text">{{ a.excerpt }} <span class="activity-card__more">{{ text.activities_read_more }}</span></p>{% elif a.description %}<p class="activity-card__text">{{ a.description|linebreaksbr }}</p>{% endif %}
                     </div>
                 </article>
@@ -28,7 +28,7 @@
                 {% if a.image %}<img class="activity-dialog__image" src="{% media a.image %}" alt="{{ a.title }}" loading="lazy" decoding="async">{% endif %}
                 <div class="activity-dialog__body">
                     <h2 class="activity-dialog__title" id="activity-{{ a.pk }}-title">{{ a.title }}</h2>
-                    {% if a.price_per_minute %}{% with price=a.price_per_minute|rupiah:lang %}<p class="activity-card__price">{{ text.activities_price_label|with_price:price }}</p>{% endwith %}{% endif %}
+                    {% if a.price %}<p class="activity-card__price">{{ a.price }}</p>{% endif %}
                     {% if a.description %}<p class="activity-dialog__text">{{ a.description|linebreaksbr }}</p>{% endif %}
                 </div>
             </dialog>

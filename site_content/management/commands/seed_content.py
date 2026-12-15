@@ -445,20 +445,16 @@ QUIZ = {
 
 ACTIVITIES_TEXT = {
     "en": dict(activities_title="Activities at the Farm",
-               activities_intro="Things you can do when you visit our plantation.",
-               activities_price_label="{price} / minute", activities_note="Inquiries can be made on site.",
+               activities_intro="Things you can do when you visit our plantation.", activities_note="Inquiries can be made on site.",
                activities_read_more="Read more…", activities_close="Close"),
     "id": dict(activities_title="Aktivitas di Kebun",
-               activities_intro="Hal-hal yang bisa Anda lakukan saat berkunjung ke kebun kami.",
-               activities_price_label="{price} / menit", activities_note="Pertanyaan dapat diajukan langsung di lokasi.",
+               activities_intro="Hal-hal yang bisa Anda lakukan saat berkunjung ke kebun kami.", activities_note="Pertanyaan dapat diajukan langsung di lokasi.",
                activities_read_more="Baca selengkapnya…", activities_close="Tutup"),
     "zh": dict(activities_title="农场活动",
-               activities_intro="参观我们的种植园时可以体验的活动。",
-               activities_price_label="{price} / 分钟", activities_note="如有疑问，请在现场咨询。",
+               activities_intro="参观我们的种植园时可以体验的活动。", activities_note="如有疑问，请在现场咨询。",
                activities_read_more="阅读更多…", activities_close="关闭"),
     "ko": dict(activities_title="농장 체험 활동",
-               activities_intro="농장을 방문하면 즐길 수 있는 활동입니다.",
-               activities_price_label="{price} / 분", activities_note="문의는 현장에서 하실 수 있습니다.",
+               activities_intro="농장을 방문하면 즐길 수 있는 활동입니다.", activities_note="문의는 현장에서 하실 수 있습니다.",
                activities_read_more="더 보기…", activities_close="닫기"),
 }
 

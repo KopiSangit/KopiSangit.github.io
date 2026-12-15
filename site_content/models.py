@@ -66,9 +66,6 @@ class SiteText(LanguageModel):
     activities_title = models.CharField("Activities page: title", max_length=120, default="Activities at the Farm")
     activities_intro = models.TextField("Activities page: intro", blank=True,
                                         default="Things you can do when you visit our plantation.")
-    activities_price_label = models.CharField(
-        "Activities page: cost wording", max_length=60, default="{price} / minute",
-        help_text="{price} becomes the cost per minute, e.g. Rp 5.000.")
     activities_note = models.CharField("Activities page: caption under the cards", max_length=200,
                                        default="Inquiries can be made on site.")
     activities_read_more = models.CharField("Activities page: read more link", max_length=60, default="Read more…")
@@ -291,8 +288,8 @@ class QuizResult(OrderedLanguageModel):
 class Activity(OrderedLanguageModel):
     image_max_width = 800
     title = models.CharField(max_length=120)
-    price_per_minute = models.PositiveIntegerField("Cost per minute in Rupiah (numbers only)", null=True, blank=True,
-                                                   help_text="e.g. 5000. Leave empty to hide the cost.")
+    price = models.CharField("Price", max_length=120, blank=True,
+                             help_text="Shown exactly as written, e.g. IDR 200K for 20 minutes. Leave empty to hide the price.")
     description = models.TextField(blank=True)
     image = models.ImageField(upload_to="activities/", blank=True)
     is_active = models.BooleanField("Show on site", default=True)
