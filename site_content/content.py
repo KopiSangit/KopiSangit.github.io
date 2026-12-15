@@ -85,6 +85,7 @@ def build_context(language, root=""):
     return {
         "lang": language,
         "root": root,
+        "goatcounter": settings.GOATCOUNTER_CODE,
         "text": text,
         "copyright": (text.copyright.replace("{year}", str(date.today().year)) if text else ""),
         "opening_hours": [line.strip() for line in text.opening_hours.splitlines() if line.strip()] if text else [],
