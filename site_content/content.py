@@ -130,7 +130,6 @@ def build_context(language, root="", page=""):
     if text:
         nav = [
             (text.nav_about, home + "#tentang"),
-            (text.nav_products, home + "#produk"),
             (text.nav_journey, home + "#kebun"),
             (text.nav_quiz, home + "#kuis"),
             (text.nav_contact, home + "#kontak"),

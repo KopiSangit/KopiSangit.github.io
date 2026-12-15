@@ -160,7 +160,8 @@ class PublicSiteTests(TestCase):
         self.assertNotContains(en, 'id="ekspor"')
         self.assertNotContains(en, "Bulk orders are available.")
         self.assertNotContains(en, "Premium coffee powder from our selected beans")
-        self.assertContains(en, "Sangit Coffee Powder")
+        self.assertNotContains(en, "Sangit Coffee Powder")
+        self.assertNotContains(en, 'id="produk"')
         shop = self.client.get("/products/")
         self.assertContains(shop, "Premium coffee powder from our selected beans")
         self.assertContains(shop, "Buy our coffee at the plantation or order online.")
@@ -223,7 +224,7 @@ class PublicSiteTests(TestCase):
             response = self.client.get(f"{prefix}/")
             html = response.content.decode()
             anchors = [href for _, href in response.context["nav"]]
-            self.assertEqual(anchors, ["#tentang", "#produk", "#kebun", "#kuis", "#kontak"])
+            self.assertEqual(anchors, ["#tentang", "#kebun", "#kuis", "#kontak"])
             positions = [html.index(f'id="{a[1:]}"') for a in anchors]
             self.assertEqual(positions, sorted(positions))
 
@@ -298,7 +299,7 @@ class PublicSiteTests(TestCase):
         self.assertContains(en, 'href="../id/activities/"')
         self.assertContains(en, 'href="../static/css/site.css?v=')
         idn = self.client.get("/id/activities/")
-        self.assertContains(idn, 'href="../../id/#produk"')
+        self.assertContains(idn, 'href="../../id/#kebun"')
         self.assertContains(idn, 'href="../../activities/"')
         home = self.client.get("/")
         self.assertContains(home, 'href="#tentang"')
@@ -346,18 +347,24 @@ class PublicSiteTests(TestCase):
         Product.objects.update(price=None)
         self.assertNotContains(self.client.get("/products/"), "product-card__prices")
 
-    def test_home_links_to_products_page(self):
+    def test_header_buttons_link_to_products_and_activities(self):
         pages = {
-            "/": ("products/", "View Products"),
-            "/id/": ("../id/products/", "Lihat Produk"),
-            "/zh/": ("../zh/products/", "查看产品"),
-            "/ko/": ("../ko/products/", "제품 보기"),
+            "/": ("products/", "View Products", "activities/", "View Activities"),
+            "/id/": ("../id/products/", "Lihat Produk", "../id/activities/", "Lihat Aktivitas"),
+            "/zh/": ("../zh/products/", "查看产品", "../zh/activities/", "查看活动"),
+            "/ko/": ("../ko/products/", "제품 보기", "../ko/activities/", "체험 활동 보기"),
+            "/products/": ("../products/", "View Products", "../activities/", "View Activities"),
+            "/id/activities/": ("../../id/products/", "Lihat Produk", "../../id/activities/", "Lihat Aktivitas"),
         }
-        for url, (href, label) in pages.items():
+        for url, (products, products_label, activities, activities_label) in pages.items():
             with self.subTest(url=url):
                 page = self.client.get(url)
-                self.assertContains(page, f'<a href="{href}" class="btn btn--solid">{label} &rarr;</a>')
-                self.assertNotContains(page, "product-card")
+                header = page.content.decode().split('<div class="navbar__links')[0]
+                self.assertInHTML(f'<a href="{products}" class="navbar__button{" is-active" if "products/" in url else ""}">{products_label}</a>', header)
+                self.assertInHTML(f'<a href="{activities}" class="navbar__button{" is-active" if "activities/" in url else ""}">{activities_label}</a>', header)
+                self.assertNotIn("#produk", page.content.decode())
+        for url in ("/", "/id/", "/zh/", "/ko/"):
+            self.assertNotContains(self.client.get(url), "product-card")
 
     def test_products_page_in_every_language(self):
         pages = {
@@ -526,7 +533,7 @@ class ContactSectionTests(TestCase):
         self.assertIn("Get in Touch", section)
         self.assertIn('media/journey/quote.webp', section)
         self.assertIn(f"© {date.today().year} Kopi Sangit", section)
-        self.assertIn('href="#produk"', section)
+        self.assertIn('href="#kebun"', section)
         self.assertIn("https://wa.me/", section)
 
     def test_four_cards_with_review_last(self):

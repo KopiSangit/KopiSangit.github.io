@@ -48,6 +48,9 @@ a { color: inherit; }
 .navbar.is-scrolled { background: rgba(18, 10, 4, .97); border-bottom-color: rgba(200, 134, 10, .25); }
 .navbar__inner { max-width: 1200px; margin: 0 auto; height: 72px; display: flex; align-items: center; justify-content: space-between; }
 .navbar__logo img { width: 50px; height: 50px; object-fit: contain; }
+.navbar__start { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.navbar__button { padding: 8px 16px; border: 1px solid rgba(200,134,10,.5); border-radius: 4px; color: var(--gold); font-size: 13px; font-weight: 600; letter-spacing: .05em; text-decoration: none; white-space: nowrap; transition: background-color .2s, color .2s; }
+.navbar__button:hover, .navbar__button.is-active { background: var(--gold); color: var(--bg); }
 .navbar__links { gap: 24px; align-items: center; }
 .navbar__links > a { color: var(--sand); text-decoration: none; font-size: 14px; letter-spacing: .05em; transition: color .2s; }
 .navbar__links > a:hover { color: var(--gold); }
@@ -131,7 +134,6 @@ a { color: inherit; }
 .product-card__cta:hover { background: var(--gold); color: var(--bg); }
 .products { --s: 1; --perch: calc(132px * var(--s)); margin-top: calc(-40px * var(--s)); }
 .products__item { position: relative; isolation: isolate; padding-top: var(--perch); }
-.products__more { display: flex; justify-content: center; margin-top: -24px; }
 .section.products-page { padding-top: calc(72px + clamp(2.5rem, 6vw, 5rem)); }
 .products__item .product-card { position: relative; z-index: 1; }
 .products__perch { position: absolute; top: var(--perch); left: 0; right: 0; height: 0; }
@@ -282,6 +284,8 @@ button.btn--outline { border: 1.5px solid rgba(200,134,10,.7); background: trans
 @media (max-width: 1024px) {
     .journey { grid-template-columns: repeat(2, 1fr); }
     .stage-card--lead .stage-panel__head { flex-wrap: wrap; }
+    .navbar .desktop-only { display: none !important; }
+    .navbar .mobile-only { display: flex; }
     .products { --s: .85; --bleed: 2rem; grid-auto-columns: min(46%, 340px); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--bleed); margin-inline: calc(-1 * var(--bleed)); padding: 0 var(--bleed) 16px; scrollbar-width: thin; scrollbar-color: rgba(200,134,10,.5) transparent; }
     .products__item { scroll-snap-align: start; }
 }
@@ -306,6 +310,9 @@ button.btn--outline { border: 1.5px solid rgba(200,134,10,.7); background: trans
     .stage-card__media { min-height: 0; aspect-ratio: 16 / 10; }
     .stage-card--feature .stage-card__body { padding: 20px; }
     .products { --s: .7; --bleed: 1.25rem; grid-auto-columns: min(82%, 320px); gap: 16px; }
+    .navbar__start { gap: 8px; }
+    .navbar__logo img { width: 40px; height: 40px; }
+    .navbar__button { padding: 6px 10px; font-size: 12px; letter-spacing: .02em; }
 }
 @media (max-width: 640px) {
 

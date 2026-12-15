@@ -1,15 +1,12 @@
-{% load site_tags %}<section id="produk" class="section section--dark{% if full %} products-page{% endif %}">
+{% load site_tags %}<section id="produk" class="section section--dark products-page">
     <div class="container">
         <div class="section-head reveal">
             <div class="eyebrow">{{ text.products_eyebrow }}</div>
-            {% if full %}<h1 class="heading">{{ text.products_title }}</h1>{% else %}<h2 class="heading">{{ text.products_title }}</h2>{% endif %}
-            {% if full %}
+            <h1 class="heading">{{ text.products_title }}</h1>
             <p class="section-head__text">{{ text.products_description }}</p>
             {% if text.export_description %}<p class="section-head__text">{{ text.export_description|linebreaksbr }}</p>{% endif %}
-            {% endif %}
         </div>
 
-        {% if full %}
         <div class="products">
             {% for p in products %}
             {% cycle 'beanie' 'noir' 'flora' as persona silent %}
@@ -41,8 +38,5 @@
             </div>
             {% endfor %}
         </div>
-        {% else %}
-        <div class="products__more reveal"><a href="{{ products_href }}" class="btn btn--solid">{{ hero.cta_products }} &rarr;</a></div>
-        {% endif %}
     </div>
 </section>
