@@ -30,7 +30,8 @@ One commit = one logical change, and a migration file goes in the same commit as
 - **Public page:** one page per language: `/` (en), `/id/`, and later `/zh/`, `/ko/`. Languages come from `SITE_LANGUAGES` in `kopisangit/settings.py`.
 - **Data model:** every content model has a `language` field. "Single" sections (Hero, About, SiteText, JourneyQuote) have one row per language; "list" sections (products, journey steps, …) are ordered rows per language. Contact details (WhatsApp, email, Instagram, location) are one shared `ContactDetails` row (no `language`), edited in Dashboard > Contact details.
 - **Dashboard:** forms are generated from `dashboard/sections.py` (`SINGLE`, `LIST`, `NAV`). Add fields there to make them editable.
-- **Hosting:** GitHub Pages serves a static build. `python manage.py build_static` renders `dist/`; `.github/workflows/deploy.yml` builds and deploys on every push to `main`.
+- **Hosting:** GitHub Pages serves a static build (https://kopisangit.github.io). The owner's dashboard runs on Render; photos and a Litestream backup of the database live in S3. `.github/workflows/deploy.yml` builds and deploys on every push to `main` and every Publish. See `DEPLOYMENT.md`.
+- **The robot commits to `main`:** after each Publish it saves `content/content.json` and new photos. Always `git pull` before starting work.
 
 ## Rules for code changes
 
@@ -38,9 +39,10 @@ One commit = one logical change, and a migration file goes in the same commit as
 - **Links must stay relative** because the static site may be served from a sub-folder: use `{% asset 'css/site.css' %}` and `{% media obj.image 'fallback.jpg' %}` from `site_content/templatetags/site_tags.py`, never `/static/…` or `/media/…` in public templates.
 - **The public page must work as static HTML**: no forms, no server calls, no `{% csrf_token %}`. Anything interactive is plain JavaScript in `static/js/site.js`.
 - **Migrations:** only change `site_content/models.py` in your own feature branch, pull `main` first, then `python manage.py makemigrations` and `migrate`. Never edit a migration that's already on `main`. If two migrations clash, tell me; don't delete files to fix it.
+- **No explanatory comments or docstrings.** The only comments allowed mark pending work (something to remove or fill in later).
 - **No new packages** without asking. If one is agreed, add it to `requirements.txt` with an exact version.
 - **Never commit `.env`**, `db.sqlite3` or `dist/` (they're git-ignored). `.env.example` holds example settings only.
-- Changed content through the dashboard? Run `python manage.py export_content` and include `content/content.json` in a `content(...)` commit.
+- Changed content through your local dashboard? Run `python manage.py export_content` and include `content/content.json` in a `content(...)` commit. (Content changed on the hosted dashboard is saved by the robot.)
 - Keep CSS in `static/css/site.css` using the existing variables (`--gold`, `--bg`, `--card`, …) and BEM-style class names (`.product-card__name`). Mobile rules go in the `@media (max-width: 768px)` block at the bottom.
 
 ## Commands (Windows PowerShell, inside the activated `.venv`)

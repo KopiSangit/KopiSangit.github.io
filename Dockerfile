@@ -1,12 +1,9 @@
-# The hosted dashboard (Render builds this; see render.yaml and DEPLOYMENT.md).
-# Your laptop doesn't need Docker: keep using `python manage.py runserver`.
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     SQLITE_PATH=/app/data/db.sqlite3
 
-# Litestream (backs the SQLite database up to S3)
 ARG LITESTREAM_VERSION=0.5.13
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \

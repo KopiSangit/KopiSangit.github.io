@@ -1,10 +1,3 @@
-"""
-URLs (the Django version of Laravel's routes/web.php).
-
-  /            public one-page site, default language (English)
-  /id/         same page in Indonesian
-  /dashboard/  the owner's content editor (login required)
-"""
 from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import include, path
@@ -21,3 +14,4 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+

@@ -4,6 +4,7 @@
             <div class="eyebrow">{{ text.products_eyebrow }}</div>
             {% if full %}<h1 class="heading">{{ text.products_title }}</h1>{% else %}<h2 class="heading">{{ text.products_title }}</h2>{% endif %}
             <p class="section-head__text">{{ text.products_description }}</p>
+            {% if text.export_description %}<p class="section-head__text">{{ text.export_description|linebreaksbr }}</p>{% endif %}
         </div>
 
         {% if full %}

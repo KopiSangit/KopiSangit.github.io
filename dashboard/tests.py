@@ -1,4 +1,3 @@
-"""Run with: python manage.py test"""
 import os
 import shutil
 import tempfile
@@ -13,7 +12,8 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 
 from site_content.models import (
-    AboutFeature, ContactDetails, Hero, JourneyCard, JourneyStep, Product, PublishLog, SiteText,
+    AboutFeature, ContactDetails, Hero, JourneyCard, JourneyStep, Product, PublishLog, QuizQuestion, QuizResult,
+    SiteText,
 )
 
 from site_content.templatetags.site_tags import rupiah
@@ -57,6 +57,36 @@ class DashboardTests(TestCase):
     def test_hero_buttons_are_not_owner_editable(self):
         response = self.client.get("/dashboard/edit/hero/?lang=en")
         self.assertNotIn("cta_products", response.context["form"].fields)
+
+    def test_quiz_text_is_editable_in_every_language(self):
+        response = self.client.get("/dashboard/edit/page-text/?lang=en")
+        self.assertIn("nav_quiz", response.context["form"].fields)
+        self.assertIn("quiz_title", response.context["form"].fields)
+        labels = set(SiteText.objects.values_list("nav_quiz", flat=True))
+        self.assertEqual(len(labels), len(settings.SITE_LANGUAGES))
+
+    def test_quiz_content_in_every_language(self):
+        for code, _ in settings.SITE_LANGUAGES:
+            questions = QuizQuestion.objects.filter(language=code)
+            self.assertEqual(questions.count(), 7, code)
+            for q in questions:
+                self.assertTrue(all(text for _, text in q.options()), q)
+            beans = list(QuizResult.objects.filter(language=code).values_list("bean", flat=True))
+            self.assertEqual(beans, ["regular", "dark", "excelsa"], code)
+
+    def test_quiz_whatsapp_message_is_one_english_text_in_contact_details(self):
+        self.assertNotIn("quiz_whatsapp_message", [f.name for f in SiteText._meta.fields])
+        response = self.client.get("/dashboard/contact/")
+        self.assertIn("quiz_whatsapp_message", response.context["form"].fields)
+        self.assertEqual(QuizResult.objects.get(language="en", bean="dark").coffee, "Dark Coffee")
+
+    def test_quiz_result_only_accepts_mp4(self):
+        result = QuizResult.objects.get(language="en", bean="dark")
+        data = {"bean": "dark", "name": "Noir", "coffee": "Dark Coffee", "description": "Bold.", "lang": "en"}
+        url = f"/dashboard/list/quiz-results/{result.pk}/"
+        gif = ContentFile(b"GIF89a", name="noir.gif")
+        response = self.client.post(url, {**data, "video": gif})
+        self.assertFormError(response.context["form"], "video", "File extension “gif” is not allowed. Allowed extensions are: mp4.")
         self.assertNotIn("cta_whatsapp", response.context["form"].fields)
 
     def test_owner_can_edit_contact_details(self):
@@ -109,13 +139,71 @@ class PublicSiteTests(TestCase):
     def test_pages(self):
         en = self.client.get("/")
         self.assertContains(en, "From Farm to Cup")
-        self.assertContains(en, "Visit us to buy in person, or contact us online.")
+        self.assertContains(en, "Buy our coffee at the plantation or order online.")
         self.assertNotContains(en, "export-card")
-        self.assertContains(en, 'href="static/css/site.css"')
+        self.assertNotContains(en, 'id="ekspor"')
+        self.assertContains(en, "Bulk orders are available.")
+        self.assertContains(en, 'href="static/css/site.css?v=')
         idn = self.client.get("/id/")
         self.assertContains(idn, "Dari Kebun ke Cangkir")
-        self.assertContains(idn, 'href="../static/css/site.css"')
+        self.assertContains(idn, 'href="../static/css/site.css?v=')
         self.assertEqual(self.client.get("/xx/").status_code, 404)
+
+    def test_quiz_title_in_every_language(self):
+        for code, _ in settings.SITE_LANGUAGES:
+            prefix = "" if code == settings.SITE_LANGUAGES[0][0] else f"/{code}"
+            response = self.client.get(f"{prefix}/")
+            text = SiteText.objects.get(language=code)
+            self.assertContains(response, f'<h2 class="heading">{text.quiz_title}</h2>', html=True)
+
+    def test_separate_quiz_page_is_gone(self):
+        self.assertEqual(self.client.get("/quiz/").status_code, 404)
+        self.assertEqual(self.client.get("/id/quiz/").status_code, 404)
+
+    def test_quiz_is_on_home_page_after_stats_in_every_language(self):
+        for prefix in ("", "/id", "/zh", "/ko"):
+            html = self.client.get(f"{prefix}/").content.decode()
+            self.assertIn('id="kuis"', html)
+            self.assertEqual(html.count("data-quiz-question"), 7)
+            self.assertLess(html.index('class="stats"'), html.index('id="kuis"'))
+            self.assertLess(html.index('id="kuis"'), html.index('id="kontak"'))
+
+    def test_quiz_lists_questions_and_results(self):
+        response = self.client.get("/")
+        html = response.content.decode()
+        self.assertEqual(html.count("data-quiz-question"), 7)
+        for bean in ("regular", "dark", "excelsa"):
+            self.assertEqual(html.count(f'data-bean="{bean}"'), 7)
+            self.assertIn(f'data-quiz-result="{bean}"', html)
+        self.assertContains(response, 'data-progress="Question {n} of {total}"')
+        self.assertContains(response, "Beanie")
+
+    def test_quiz_whatsapp_message_is_english_on_every_page(self):
+        message = "?text=Hi%21%20I%20took%20the%20coffee%20personality%20quiz%20and%20I%27d%20like%20to%20buy%20Dark%20Coffee%20beans."
+        for url in ("/", "/ko/"):
+            dark = next(r for r in self.client.get(url).context["quiz_results"] if r.bean == "dark")
+            self.assertEqual(dark.whatsapp_link, "https://wa.me/6287876843686" + message)
+        details = ContactDetails.objects.get(pk=1)
+        details.quiz_whatsapp_message = ""
+        details.save()
+        dark = next(r for r in self.client.get("/").context["quiz_results"] if r.bean == "dark")
+        self.assertEqual(dark.whatsapp_link, "https://wa.me/6287876843686")
+
+    def test_quiz_video_falls_back_to_english(self):
+        QuizResult.objects.filter(language="en", bean="excelsa").update(video="quiz/flora.mp4")
+        for url in ("/", "/zh/"):
+            self.assertContains(self.client.get(url), 'media/quiz/flora.mp4"')
+        QuizResult.objects.filter(language="zh", bean="excelsa").update(video="quiz/flora-zh.mp4")
+        self.assertContains(self.client.get("/zh/"), 'media/quiz/flora-zh.mp4"')
+
+    def test_menu_follows_the_page_scroll_order(self):
+        for prefix in ("", "/id", "/zh", "/ko"):
+            response = self.client.get(f"{prefix}/")
+            html = response.content.decode()
+            anchors = [href for _, href in response.context["nav"]]
+            self.assertEqual(anchors, ["#tentang", "#produk", "#kebun", "#kuis", "#kontak"])
+            positions = [html.index(f'id="{a[1:]}"') for a in anchors]
+            self.assertEqual(positions, sorted(positions))
 
     def test_each_language_has_own_title_and_map_link(self):
         pages = {
@@ -152,7 +240,7 @@ class PublicSiteTests(TestCase):
                 page = self.client.get(url)
                 self.assertContains(page, f"<dt>{beans}</dt>", count=3)
                 self.assertContains(page, f"<dt>{powder}</dt>", count=3)
-                self.assertContains(page, regular, count=4)  # Regular + Dark, beans + powder
+                self.assertContains(page, regular, count=4)
                 self.assertContains(page, excelsa, count=2)
                 self.assertNotContains(page, "kg")
 
@@ -187,7 +275,7 @@ class PublicSiteTests(TestCase):
                 self.assertContains(page, "products__persona--beanie")
                 self.assertContains(page, "products__persona--noir")
                 self.assertContains(page, "products__persona--flora")
-                self.assertContains(page, f'href="{css}"')
+                self.assertContains(page, f'href="{css}')
                 self.assertContains(page, f'href="{about}"')
                 self.assertContains(page, f'href="{other_lang}"')
         self.assertEqual(self.client.get("/xx/products/").status_code, 404)
@@ -208,6 +296,7 @@ class PublicSiteTests(TestCase):
             self.assertTrue((tmp / "dist" / "id" / "index.html").exists())
             self.assertTrue((tmp / "dist" / "products" / "index.html").exists())
             self.assertTrue((tmp / "dist" / "id" / "products" / "index.html").exists())
+            self.assertFalse((tmp / "dist" / "quiz").exists())
             self.assertTrue((tmp / "dist" / ".nojekyll").exists())
             self.assertTrue((tmp / "content" / "content.json").exists())
             self.assertEqual(PublishLog.objects.filter(ok=True).count(), 1)
@@ -247,7 +336,6 @@ class PublicSiteTests(TestCase):
 
 
 class ImageOptimisationTests(TestCase):
-    """F8: photos are stored as WebP, no wider than the model's image_max_width."""
 
     @classmethod
     def setUpTestData(cls):
@@ -300,13 +388,13 @@ class ImageOptimisationTests(TestCase):
         from PIL import Image
         (self.media / "hero").mkdir()
         (self.media / "hero" / "old.jpg").write_bytes(self.jpeg(2500, 1400))
-        Hero.objects.update(image="hero/old.jpg")  # both languages share one file
+        Hero.objects.update(image="hero/old.jpg")
         call_command("optimize_images", "--delete-originals", stdout=open(os.devnull, "w"))
         self.assertEqual(set(Hero.objects.values_list("image", flat=True)), {"hero/old.webp"})
         self.assertFalse((self.media / "hero" / "old.jpg").exists())
         with Image.open(self.media / "hero" / "old.webp") as im:
             self.assertEqual(im.size[0], 1920)
-        call_command("optimize_images", stdout=open(os.devnull, "w"))  # second run changes nothing
+        call_command("optimize_images", stdout=open(os.devnull, "w"))
         self.assertEqual(set(Hero.objects.values_list("image", flat=True)), {"hero/old.webp"})
 
     def test_public_page_lazy_loads_below_the_fold(self):
@@ -321,7 +409,6 @@ class ImageOptimisationTests(TestCase):
 
 
 class ContactSectionTests(TestCase):
-    """F6: contact, map, opening hours, review link and footer in one section over a photo."""
 
     @classmethod
     def setUpTestData(cls):
@@ -337,9 +424,9 @@ class ContactSectionTests(TestCase):
         self.assertNotIn('class="footer', html)
         section = self.contact_html()
         self.assertIn("Get in Touch", section)
-        self.assertIn('media/journey/quote.webp', section)  # default background
+        self.assertIn('media/journey/quote.webp', section)
         self.assertIn(f"© {date.today().year} Kopi Sangit", section)
-        self.assertIn('href="#produk"', section)  # menu links moved into the bottom line
+        self.assertIn('href="#produk"', section)
         self.assertIn("https://wa.me/", section)
 
     def test_four_cards_with_review_last(self):
@@ -348,14 +435,13 @@ class ContactSectionTests(TestCase):
         self.assertEqual(keys, ["whatsapp", "email", "instagram", "review"])
         order = [section.index(f"contact-card--{k}") for k in keys]
         self.assertEqual(order, sorted(order))
-        # by default the card opens Google's review form for the farm's listing
         self.assertIn("writereview?placeid=ChIJ0c8lXyx52TERapXhX5FwYcw", section)
 
     def test_map_pins_the_farm_in_the_page_language(self):
         en, idn = self.contact_html("/"), self.contact_html("/id/")
         self.assertIn('src="https://maps.google.com/maps?cid=14727176026159420778&amp;output=embed&amp;hl=en"', en)
         self.assertIn("cid=14727176026159420778&amp;output=embed&amp;hl=id", idn)
-        self.assertNotIn("map__address", en)  # the map replaces the written address
+        self.assertNotIn("map__address", en)
         self.assertIn('href="https://www.google.com/maps?cid=14727176026159420778"', en)
 
     def test_address_shown_when_no_map(self):
@@ -396,7 +482,6 @@ class ContactSectionTests(TestCase):
 
 
 class JourneyCardTests(TestCase):
-    """F3: tapping a stage opens its cards; the owner manages the cards per stage."""
 
     @classmethod
     def setUpTestData(cls):
@@ -422,7 +507,7 @@ class JourneyCardTests(TestCase):
                          [("Biji jantan", 1, "id"), ("Musim panen", 2, "id")])
         page = self.client.get(self.cards_url)
         self.assertContains(page, "Biji jantan")
-        self.assertContains(page, "Fun fact")  # type shown by its label, not 'fact'
+        self.assertContains(page, "Fun fact")
         self.assertContains(self.client.get("/dashboard/list/journey/?lang=id"), "Cards (2)")
 
     def test_order_is_per_stage(self):
@@ -448,19 +533,19 @@ class JourneyCardTests(TestCase):
         self.add_card("Biji jantan", text="Satu biji bulat.")
         html = self.client.get("/id/").content.decode()
         for n in range(1, 5):
-            self.assertIn(f'id="stage-{n}"', html)                         # QR address
-            self.assertIn(f'aria-controls="stage-{n}"', html)              # tile opens it
-        self.assertIn('id="step-02"', html)                                # old address still there
+            self.assertIn(f'id="stage-{n}"', html)
+            self.assertIn(f'aria-controls="stage-{n}"', html)
+        self.assertIn('id="step-02"', html)
         self.assertIn("1 kartu", html)
         self.assertIn("Tahap 2 / 4", html)
         panel = html[html.index('id="stage-2"'):html.index('id="stage-3"')]
-        self.assertIn("Tentang tahap ini", panel)                          # stage description comes first
-        self.assertIn("Fakta menarik", panel)                              # card type label in Indonesian
+        self.assertIn("Tentang tahap ini", panel)
+        self.assertIn("Fakta menarik", panel)
         self.assertIn("Satu biji bulat.", panel)
         self.assertIn('href="#stage-1"', panel)
         self.assertIn('href="#stage-3"', panel)
         en = self.client.get("/").content.decode()
-        self.assertNotIn("Biji jantan", en)                                # cards are per language
+        self.assertNotIn("Biji jantan", en)
         self.assertNotIn("cards &rsaquo;", en)
 
     def test_cards_are_exported_and_deleted_with_their_stage(self):
@@ -471,3 +556,53 @@ class JourneyCardTests(TestCase):
         self.assertIn("site_content.JourneyCard", MODELS)
         self.step.delete()
         self.assertFalse(JourneyCard.objects.exists())
+
+
+
+class LoginsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.admin = User.objects.create_superuser("jason", password="pw-123456!")
+        cls.editor = User.objects.create_user("owner", password="pw-123456!", is_staff=True)
+
+    def test_admin_sees_logins_page_and_menu_link(self):
+        self.client.force_login(self.admin)
+        response = self.client.get("/dashboard/logins/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'href="/dashboard/logins/"')
+
+    def test_editor_cannot_open_logins_or_see_the_link(self):
+        self.client.force_login(self.editor)
+        self.assertEqual(self.client.get("/dashboard/logins/").status_code, 302)
+        self.assertNotContains(self.client.get("/dashboard/"), 'href="/dashboard/logins/"')
+        self.assertEqual(self.client.post(f"/dashboard/logins/{self.admin.pk}/remove/").status_code, 302)
+        self.assertTrue(get_user_model().objects.filter(username="jason").exists())
+
+    def test_new_editor_sets_own_password_with_one_time_link(self):
+        self.client.force_login(self.admin)
+        response = self.client.post("/dashboard/logins/", {"username": "siti", "email": "siti@example.com"})
+        link = response.context["link"]
+        siti = get_user_model().objects.get(username="siti")
+        self.assertTrue(siti.is_staff)
+        self.assertFalse(siti.is_superuser)
+        self.assertFalse(siti.has_usable_password())
+        self.client.logout()
+        path = link.replace("http://testserver", "")
+        form_page = self.client.get(path, follow=True)
+        self.assertContains(form_page, "Choose your password")
+        self.client.post(form_page.redirect_chain[-1][0], {"new_password1": "Kopi-sangit-2027", "new_password2": "Kopi-sangit-2027"})
+        self.assertTrue(self.client.login(username="siti", password="Kopi-sangit-2027"))
+        self.client.logout()
+        self.assertContains(self.client.get(path, follow=True), "Link expired")
+
+    def test_editor_can_still_edit_content(self):
+        self.client.force_login(self.editor)
+        self.assertEqual(self.client.get("/dashboard/").status_code, 200)
+        self.assertEqual(self.client.get("/dashboard/publish/").status_code, 200)
+
+    def test_admin_can_remove_editor_but_not_admin(self):
+        self.client.force_login(self.admin)
+        self.client.post(f"/dashboard/logins/{self.editor.pk}/remove/")
+        self.assertFalse(get_user_model().objects.filter(username="owner").exists())
+        self.assertEqual(self.client.post(f"/dashboard/logins/{self.admin.pk}/remove/").status_code, 404)

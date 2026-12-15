@@ -1,0 +1,40 @@
+{% load site_tags %}{% if quiz_questions %}<section id="kuis" class="section section--dark quiz-section">
+    <div class="container container--narrow">
+        <div class="section-head reveal">
+            <h2 class="heading">{{ text.quiz_title }}</h2>
+            <p class="section-head__text">{{ text.quiz_intro }}</p>
+        </div>
+
+        <div class="quiz" data-quiz data-progress="{{ text.quiz_progress }}">
+            <div class="quiz__start" data-quiz-intro>
+                <button type="button" class="btn btn--solid" data-quiz-start>{{ text.quiz_start }}</button>
+            </div>
+
+            {% for q in quiz_questions %}
+            <div class="quiz__question" data-quiz-question hidden>
+                <p class="quiz__progress" data-quiz-progress></p>
+                <h3 class="quiz__text" tabindex="-1">{{ q.question }}</h3>
+                <div class="quiz__options" data-quiz-options>
+                    {% for bean, label in q.options %}<button type="button" class="quiz__option" data-bean="{{ bean }}">{{ label }}</button>{% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+
+            {% for r in quiz_results %}
+            <section class="quiz-result{% if r.video %} quiz-result--video{% endif %}" data-quiz-result="{{ r.bean }}" hidden>
+                <div class="quiz-result__head">
+                    <div class="eyebrow">{{ text.quiz_result_eyebrow }}</div>
+                    <h3 class="heading quiz-result__name" tabindex="-1">{{ r.name }}</h3>
+                    <p class="quiz-result__coffee">{{ r.coffee }}</p>
+                </div>
+                {% if r.video %}<video class="quiz-result__video" src="{% media r.video %}" muted loop playsinline preload="none"></video>{% endif %}
+                <p class="quiz-result__text">{{ r.description }}</p>
+                <div class="quiz-result__actions">
+                    <a href="{{ r.whatsapp_link }}" target="_blank" rel="noreferrer" class="btn btn--solid">{{ text.quiz_order_button }}</a>
+                    <button type="button" class="btn btn--outline" data-quiz-retake>{{ text.quiz_retake }}</button>
+                </div>
+            </section>
+            {% endfor %}
+        </div>
+    </div>
+</section>{% endif %}

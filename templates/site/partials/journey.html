@@ -5,7 +5,6 @@
             <h2 class="heading">{{ text.journey_title }}</h2>
         </div>
 
-        {# F3: tapping a stage opens its cards below the row. Without JavaScript every panel simply shows. #}
         <div class="journey">
             {% for s in stages %}
             <div class="reveal" style="transition-delay: {% widthratio forloop.counter0 1 15 %}0ms">
@@ -23,7 +22,6 @@
         {% for s in stages %}
         <div class="stage-panel" id="stage-{{ s.n }}" role="region" aria-labelledby="stage-{{ s.n }}-title" tabindex="-1">
             <div class="stage-panel__cards">
-                {# Lead card: photo on the left (60%), heading and text on the right (40%); stacked on mobile. #}
                 <article class="stage-card stage-card--lead{% if s.step.image %} stage-card--feature{% endif %}">
                     {% if s.step.image %}<div class="stage-card__media"><img class="stage-card__image" src="{% media s.step.image %}" alt="{{ s.step.title }}" loading="lazy" decoding="async"></div>{% endif %}
                     <div class="stage-card__body">

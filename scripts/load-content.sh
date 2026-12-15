@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Gets the site content into the database before the GitHub Actions build.
-#
-#   AWS mode   (MEDIA_S3_BUCKET set): restore the dashboard's database from S3.
-#              If the dashboard has never run, there's no backup yet, so it
-#              falls back to content/content.json.
-#   Local mode (nothing set):         load content/content.json from the repo.
-#   Postgres   (DATABASE_URL set):    the content is already in that database.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/litestream-env.sh
@@ -27,6 +20,9 @@ fi
 if [ -f "$SQLITE_PATH" ]; then
     echo "Building from the dashboard's database."
     python manage.py migrate --noinput
+    if [ -n "${GITHUB_ENV:-}" ]; then
+        echo "CONTENT_SOURCE=s3" >> "$GITHUB_ENV"
+    fi
 else
     echo "Building from content/content.json."
     python manage.py migrate --noinput

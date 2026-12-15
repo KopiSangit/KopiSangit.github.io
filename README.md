@@ -13,7 +13,7 @@ Stack: HTML, CSS and JavaScript (no framework or build step) plus Python/Django.
 Needs **Python 3.12 or newer** (Django 6).
 
 ```powershell
-cd "kopi sangit project"
+cd KopiSangit
 python -m venv .venv
 .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt

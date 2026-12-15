@@ -1,97 +1,81 @@
-# Hosting on GitHub Pages with automatic updates
+# Deployment status
 
-## Short answer
+Last checked: 15 Dec 2026. Hosted and maintained by Jason.
 
-**Yes, it works, with one catch.** GitHub Pages only serves static files (HTML, CSS, JS, images). It cannot run Python, so Django itself cannot live there. Two things follow from that:
+## What is live
 
-1. **The customer page goes on GitHub Pages.** Django renders the page into plain HTML (`python manage.py build_static`), and GitHub Actions builds and deploys it. That's already set up in `.github/workflows/deploy.yml`.
-2. **The admin dashboard has to run somewhere else.** It can run either on a laptop (free, simplest) or on a small hosted server (so the owner can edit from her phone). Pressing **Publish** in the dashboard starts the GitHub Actions rebuild, and the live page updates about 1–2 minutes later.
+| Part | Address | Runs on | Status |
+|---|---|---|---|
+| Public site | https://kopisangit.github.io | GitHub Pages | Live |
+| Dashboard (owner edits here) | https://kopisangit-dashboard.onrender.com/dashboard/ | Render, free web service, Singapore | Live |
+| Photos + database backup | `s3://kopisangit-site/` (`media/`, `db/`) | AWS S3, Singapore | Live |
+| Build and deploy robot | `.github/workflows/deploy.yml` | GitHub Actions | Passing |
+| Code | https://github.com/KopiSangit/KopiSangit.github.io | GitHub, KopiSangit organization | Public repo |
 
-```
-  Dashboard (Django)                  GitHub                         Visitors
- ┌────────────────────┐   Publish   ┌──────────────────────────┐   ┌──────────────┐
- │ edit text / photos │ ──────────▶ │ Actions: build_static     │ ─▶│ GitHub Pages │
- │ (laptop or hosted) │             │ → deploy to Pages         │   │ (static HTML)│
- └────────────────────┘             └──────────────────────────┘   └──────────────┘
-```
+## What is used, and why
 
-## Option A: "Laptop admin" (free, works today)
+| Service | Job | Why this one | Cost |
+|---|---|---|---|
+| GitHub Pages | Serves the built HTML, CSS, JS and photos | Free, global CDN, no server to look after | Free |
+| GitHub Actions | Tests, builds and deploys on every push and every Publish | Built into GitHub, free for public repos | Free |
+| Render | Runs the Django dashboard (Docker, gunicorn) | Free plan, deploys straight from GitHub | Free (sleeps after 15 min idle) |
+| AWS S3 | Photos and the live database backup | Never pauses, costs cents for this size | Cents a month, US$1 budget alert set |
+| Litestream | Copies the SQLite database to S3 within a second of each save, restores it on start | Keeps SQLite (no paid database server) | Free |
+| Django + SQLite | The dashboard and the page templates | The team knows Django | Free |
 
-The dashboard runs on a teammate's laptop. The content travels to GitHub inside the repo.
+Not used: Supabase (pauses quiet projects), AWS RDS (bills every hour, even when idle), cPanel (manual uploads).
 
-1. Edit in `/dashboard/`, then press **Publish**. This writes `content/content.json` and builds `dist/` locally so you can check it.
-2. Commit and push (`git add . && git commit -m "content" && git push`, or use GitHub Desktop).
-3. The push starts the workflow, which loads `content/content.json`, builds the site and deploys it.
+## How it flows
 
-Good for: the Bintan programme, a student team, handing over a finished site.
-Limit: the owner can't edit it herself unless Django runs on her machine. This is the same limit the cPanel site had in practice.
+**Owner edits and presses Publish**
+1. The dashboard saves to SQLite on Render. Litestream copies the change to `s3://kopisangit-site/db/`.
+2. Publish sends a `repository_dispatch` to GitHub with `GITHUB_DISPATCH_TOKEN`.
+3. GitHub Actions: run the tests → restore the database from S3 → build the static site (photos copied from S3) → back up the content to `content/content.json` and `media/` on `main` → deploy to Pages.
+4. The live site updates in about 1–2 minutes.
 
-## Option B: "Hosted admin" (owner edits from anywhere, still $0 on free tiers)
+**A developer pushes to `main`**
+- GitHub Actions runs the same steps as above.
+- Render rebuilds the Docker image and restarts the dashboard. Commits that only change `content/` or `media/` are skipped (`buildFilter` in `render.yaml`).
 
-| Piece | Free choice | Why |
+**Render restarts (deploy, crash, wake from sleep)**
+- `scripts/start-dashboard.sh`: restore the database from S3 → migrate → create the admin login if it's missing → upload missing photos → start gunicorn under Litestream.
+
+## Logins
+
+| Role | Who | Can |
 |---|---|---|
-| Dashboard (Django) | **Render** free web service | Deploys straight from GitHub; runs `gunicorn kopisangit.wsgi` |
-| Database | **Supabase** Postgres (`DATABASE_URL`) | Render's disk is wiped on every restart, so SQLite can't be used there |
-| Photos | **Supabase Storage** via its S3 API (`MEDIA_S3_*`) | Same reason; the built page links to the photos there |
-| Public site | **GitHub Pages** | Unchanged |
-| Publish → rebuild | GitHub `repository_dispatch` (`GITHUB_REPO` + `GITHUB_DISPATCH_TOKEN`) | Already in `dashboard/publish.py` |
+| Admin | Jason (`admin`) | Everything, plus the Logins page |
+| Editor | The owner | Edit content and Publish |
 
-Free-tier trade-offs:
-- **Render free** puts the dashboard to sleep after 15 minutes without visits, and the next visit takes about a minute to wake it. That's fine for an admin page, but tell the owner to expect it. Render's Starter plan (about US$7/month) removes the sleep.
-- **Supabase free** pauses the project after a week with too little activity. The workflow's weekly scheduled run reads the database, which should keep it active. That isn't guaranteed, and a paused project can be resumed from the Supabase dashboard.
-- Supabase free also caps the database at 500 MB and file storage at 1 GB, which is far more than this site needs.
+Admins add editors on the Logins page. The editor gets a one-time link (valid 7 days) to choose their own password. `DJANGO_SUPERUSER_*` in Render only creates the admin login if it's missing.
 
-Setup outline:
-1. Supabase: create a project, copy the Postgres connection string (Session pooler) and create a **public** storage bucket, e.g. `media`. Under Storage > S3, create access keys.
-2. Render: New > Web Service > this repo.
-   - Build command: `pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate`
-   - Start command: `gunicorn kopisangit.wsgi`
-   - Environment: the `.env` values plus `DJANGO_DEBUG=false`, `DJANGO_ALLOWED_HOSTS=<app>.onrender.com`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://<app>.onrender.com`, `DATABASE_URL`, `MEDIA_S3_*` and `MEDIA_PUBLIC_DOMAIN`.
-3. Run `python manage.py seed_content` and `createsuperuser` once (Render shell), then edit the contact details in the dashboard and upload the photos from `media/` again so they land in the storage bucket.
-4. GitHub: create a fine-grained token limited to this repo with **Contents: Read and write**, and put it in Render as `GITHUB_DISPATCH_TOKEN` along with `GITHUB_REPO=owner/repo`. In the repo's Actions **Secrets**, add `DATABASE_URL` and the `MEDIA_S3_*` keys so the build can read the content.
+## Secrets (never in code)
 
-Note: the hosted mode (Postgres + S3 storage + dispatch) has only been tested here in pieces: settings load, and the dispatch call matches GitHub's API. Do a full test run on Render/Supabase before handing it to the owner.
-
-## Option C: "AWS mode" (what we use; nothing pauses, costs cents)
-
-Supabase's free tier pauses a project after a quiet week, and the owner edits rarely, so the photos and the database both live in **one private S3 bucket** instead:
-
-| Piece | Where | Notes |
+| Where | Secret | IAM user / scope |
 |---|---|---|
-| Photos | `s3://kopisangit-site/media/` | django-storages (`MEDIA_S3_*`) |
-| Database | `s3://kopisangit-site/db/` | Litestream copies the SQLite file there within a second of every save |
-| Dashboard | Render free web service (Docker, Singapore) | `Dockerfile` + `render.yaml` |
-| Public site | GitHub Pages | The build restores the database and copies the photos into `dist/` |
+| GitHub → Settings → Secrets → Actions | `MEDIA_S3_BUCKET`, `MEDIA_S3_REGION`, `MEDIA_S3_ACCESS_KEY`, `MEDIA_S3_SECRET_KEY` | `kopisangit-build`: read only |
+| Render → Environment | `MEDIA_S3_*`, `DJANGO_SECRET_KEY`, `GITHUB_DISPATCH_TOKEN`, `DJANGO_SUPERUSER_*` | `kopisangit-dashboard`: read, write, delete |
+| GitHub token | Fine-grained, KopiSangit org, Contents read/write | Expires Dec 2027 |
 
-How it fits together:
-- **Render start** (`scripts/start-dashboard.sh`): restore the database from S3 → migrate → on the very first start, load `content/content.json` and create the admin login from `DJANGO_SUPERUSER_*` → upload any photo from `media/` that's missing in S3 → start gunicorn under `litestream replicate`.
-- **GitHub Actions** (`scripts/load-content.sh`): restore the same database from S3 (read-only keys), build, deploy. If the dashboard has never run, it falls back to `content/content.json`.
-- **The bucket stays private.** Visitors never load anything from S3: the build copies the photos into the site. The dashboard shows them with short-lived signed links.
+## S3 bucket settings
 
-IAM users (each limited to this bucket):
-- `kopisangit-dashboard` (Render): `ListBucket`, `GetBucketLocation`, `GetObject`, `PutObject`, `DeleteObject`
-- `kopisangit-build` (GitHub Actions): `ListBucket`, `GetBucketLocation`, `GetObject`
+Private (Block all public access on), versioning on, SSE-S3 encryption, lifecycle rule `expire-old-versions`: old versions deleted after 30 days, unfinished uploads after 7 days.
 
-Setup:
-1. AWS: create an access key for each IAM user (use case "Application running outside AWS").
-2. Render: New > Blueprint > this repo. It reads `render.yaml`. Fill in the `sync: false` values: the dashboard user's keys, `DJANGO_ALLOWED_HOSTS=<app>.onrender.com`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://<app>.onrender.com`, the owner's login, `GITHUB_DISPATCH_TOKEN`, `SITE_URL`.
-3. GitHub: Settings > Secrets and variables > Actions > Secrets: `MEDIA_S3_BUCKET=kopisangit-site`, `MEDIA_S3_REGION=ap-southeast-1`, and the **build** user's keys as `MEDIA_S3_ACCESS_KEY` / `MEDIA_S3_SECRET_KEY`.
-4. Open the dashboard, change something, press Publish, and watch the Actions run.
+## Traffic tracking (ready, off)
 
-Known limits:
-- **One writer at a time.** Litestream assumes one server writes the database. During a Render deploy the old and new copies overlap for a moment, so don't edit while a deploy is running.
-- **Render free sleeps** after 15 minutes idle. Waking takes about a minute, plus a few seconds to restore the database.
-- **Bucket versioning is on**, so Litestream's old backup pieces stay as old versions. Add a lifecycle rule ("Expire noncurrent versions after 30 days") to keep the bill at cents.
-- AWS credits for this account expired on 4 Dec 2026, so usage is billed. A US$1 budget alert is set up.
+The public pages load GoatCounter when `GOATCOUNTER_CODE` is set in `kopisangit/settings.py` (or the build environment). QR codes carry `?ref=qr-…` so QR visits show separately from normal visits:
 
-## GitHub Pages setup (both options)
+| QR | Link |
+|---|---|
+| Tables | `https://kopisangit.github.io/?ref=qr-table` |
+| Stage 1–4 signs | `https://kopisangit.github.io/?ref=qr-stage-1#stage-1` … `?ref=qr-stage-4#stage-4` |
 
-1. Create the repo and push this project.
-2. Go to Settings > Pages > Source and choose **GitHub Actions**.
-3. Under Settings > Secrets and variables > Actions > **Variables**, add `SITE_URL` and, for a custom domain, `CUSTOM_DOMAIN=www.kopisangitbintan.com`. Contact details come from `content/content.json` in local mode or the dashboard database in hosted mode.
-4. For a custom domain, point the domain's DNS at GitHub Pages: a CNAME for `www` to `<user>.github.io`. It's currently pointed at the cPanel host, so this is the owner's or domain holder's call.
+## Known limits
 
-Things to know about GitHub Pages:
-- **Private repos:** Pages is free for public repos. Private repos need GitHub Pro, which students get free through the GitHub Student Developer Pack, or Team.
-- **Terms:** GitHub says Pages must not be used as free hosting for an online business or a site mainly for commercial transactions. A brochure page whose orders happen on WhatsApp is a grey area. If the owner wants it to be clearly allowed, the same `dist/` folder can be deployed to another static host instead (e.g. Cloudflare Pages or Netlify; check their current terms).
-- **Limits:** 1 GB per published site and a soft 100 GB/month of bandwidth, which is plenty here.
+- One writer at a time: don't edit in the dashboard while Render is deploying.
+- Render free sleeps after 15 minutes. The first visit afterwards takes about a minute.
+- If the bucket is ever lost, the fallback is `content/content.json` + `media/` from the last Publish.
+
+## Local development
+
+See `README.md`. Leave `MEDIA_S3_*` empty in `.env`: the laptop uses `db.sqlite3` and the `media/` folder.

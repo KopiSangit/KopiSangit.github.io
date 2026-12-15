@@ -30,7 +30,7 @@ Three of us, eleven features (F1–F11, all in scope), one Django codebase. This
 
 1. Everyone clones the repo and runs it locally:
    ```powershell
-   git clone https://github.com/whyisc0dingsohard/KopiSangit.git
+   git clone https://github.com/KopiSangit/KopiSangit.github.io.git
    cd KopiSangit
    python -m venv .venv
    .venv\Scripts\activate
@@ -84,7 +84,7 @@ Three of us, eleven features (F1–F11, all in scope), one Django codebase. This
 - **WhatsApp button:** a round floating WhatsApp button in the bottom-right corner on every page (HTML in `home.html`, CSS in `site.css`), using the same `{{ whatsapp_link }}` the other buttons use.
 
 ### Deployment (Jason)
-- Repo Settings > Pages > Source: **GitHub Actions**. **The repo is private**, so Pages needs GitHub Pro (free with the Student Developer Pack) on the owner account `whyisc0dingsohard`, or the repo must be made public.
+- Done: the repo is public under the KopiSangit organization and Pages builds with GitHub Actions. Live at https://kopisangit.github.io.
 - Settings > Secrets and variables > Actions > **Variables**: `SITE_URL`, and `CUSTOM_DOMAIN` once the domain moves.
 - First deploy: Actions tab > "Build and deploy site" > Run workflow. Check the `*.github.io` link it prints.
 - Custom domain: the owner (or whoever holds the registrar login) points `www.kopisangitbintan.com` to GitHub Pages. Do this last, after she has seen the new site.
@@ -175,8 +175,7 @@ Pick these up if there's time, or hand them to the owner as notes. **Bold = wort
 - Check the claims: "5 Ha+", "7+ years", "24/7 WhatsApp service", "3 variants".
 
 **Hosting and hand-over**
-- **The repo is private:** GitHub Pages needs GitHub Pro on `whyisc0dingsohard`, or a public repo (see Deployment).
-- **She can't publish on her own yet:** in "laptop mode", publishing means running Django plus a git push. Either one of us publishes for her, or set up the hosted dashboard (Option B in `DEPLOYMENT.md`, which has only been tested in parts).
+- Done: the hosted dashboard runs on Render (AWS mode in `DEPLOYMENT.md`), so she can edit and publish on her own.
 - **The old site stays live until the domain moves:** the old Laravel site still has the seeded admin password `admin123`, an open `/api/translate` endpoint, and its database password written in the old repo's deploy notes. Change the old admin password now and retire the cPanel site after the switch.
 - Visitor statistics are gone: the old dashboard counted visits, and a static site can't. Adding a free analytics script (e.g. GoatCounter or Cloudflare Web Analytics) is one line in `home.html`.
 

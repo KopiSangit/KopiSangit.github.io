@@ -1,15 +1,3 @@
-"""
-Publishing = turning the database content into the static site on GitHub Pages.
-
-Two ways, picked automatically:
-
-1. GitHub mode (GITHUB_REPO + GITHUB_DISPATCH_TOKEN set in .env): sends a
-   `repository_dispatch` event to GitHub. The workflow in
-   .github/workflows/deploy.yml then rebuilds the static site and deploys it.
-2. Local mode (nothing set): writes content/content.json (the database as a
-   fixture) and builds the site into dist/. Commit and push the changes; the
-   push itself starts the same workflow.
-"""
 import json
 import urllib.error
 import urllib.request
@@ -73,3 +61,4 @@ def publish(user=""):
     ok, message = dispatch_to_github() if github_configured() else publish_locally()
     PublishLog.objects.create(user=str(user), ok=ok, message=message)
     return ok, message
+

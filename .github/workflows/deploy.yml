@@ -1,15 +1,3 @@
-# Builds the Django site into static HTML and deploys it to GitHub Pages.
-#
-# Runs when:
-#   - code or content is pushed to main          (local mode: content/content.json)
-#   - the dashboard's Publish button is pressed   (repository_dispatch "content-updated")
-#   - you click "Run workflow" in the Actions tab (workflow_dispatch)
-#   - every Monday (a harmless rebuild; in hosted mode it also keeps a free database from pausing)
-#
-# One-time setup: repo Settings > Pages > Source = "GitHub Actions".
-# Site URL and custom domain: Settings > Secrets and variables > Actions > Variables
-# Hosted mode only, as Secrets: DATABASE_URL (+ MEDIA_S3_* if images are in cloud storage).
-
 name: Build and deploy site
 
 on:
@@ -22,7 +10,7 @@ on:
     - cron: "17 2 * * 1"
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -61,7 +49,6 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run tests
-        # Tests always use a throwaway local database and the media/ folder.
         env:
           DATABASE_URL: ""
           MEDIA_S3_BUCKET: ""
@@ -72,6 +59,11 @@ jobs:
 
       - name: Build static site
         run: python manage.py build_static --out dist
+
+      - name: Save the dashboard content to the repo
+        if: env.CONTENT_SOURCE == 's3' && github.ref_name == 'main'
+        continue-on-error: true
+        run: bash scripts/save-content.sh
 
       - uses: actions/configure-pages@v5
 
