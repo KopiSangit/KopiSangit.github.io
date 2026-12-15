@@ -163,6 +163,19 @@ class PublicSiteTests(TestCase):
         self.assertNotIn("bucket.example.com", html)
         self.assertEqual((out / "media" / "products" / "cloud.webp").read_bytes(), b"webp-bytes")
 
+    def test_upload_media_copies_missing_photos_to_cloud_once(self):
+        cloud = {**settings.STORAGES, "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"}}
+        with override_settings(STORAGES=cloud):
+            from django.core.files.storage import default_storage
+            out = StringIO()
+            call_command("upload_media", stdout=out)
+            self.assertTrue(default_storage.exists("logo.png"))
+            self.assertTrue(default_storage.exists("products/regular.webp"))
+            self.assertIn("0 already in storage", out.getvalue())
+            again = StringIO()
+            call_command("upload_media", stdout=again)
+            self.assertIn("0 uploaded", again.getvalue())
+
 
 class ImageOptimisationTests(TestCase):
     """F8: photos are stored as WebP, no wider than the model's image_max_width."""

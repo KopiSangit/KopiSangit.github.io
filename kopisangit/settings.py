@@ -69,13 +69,21 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "kopisangit.wsgi.application"
 
-# SQLite by default. Set DATABASE_URL (e.g. a Supabase / Postgres URL) to use a hosted database.
+# SQLite by default (the db.sqlite3 file). SQLITE_PATH moves the file, e.g. on the hosted
+# dashboard, where Litestream backs it up to S3 (see litestream.yml and DEPLOYMENT.md).
+# Set DATABASE_URL (a Postgres URL) to use a hosted database server instead.
+SQLITE_PATH = Path(env("SQLITE_PATH", str(BASE_DIR / "db.sqlite3")))
 DATABASES = {
     "default": dj_database_url.parse(
-        env("DATABASE_URL", f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
+        env("DATABASE_URL", f"sqlite:///{SQLITE_PATH}"),
         conn_max_age=600,
     )
 }
+if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
+    # WAL mode is what Litestream needs; busy_timeout lets two requests wait for each other.
+    DATABASES["default"].setdefault("OPTIONS", {})["init_command"] = (
+        "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000;"
+    )
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -113,7 +121,9 @@ if env("MEDIA_S3_BUCKET"):
             "access_key": env("MEDIA_S3_ACCESS_KEY"),
             "secret_key": env("MEDIA_S3_SECRET_KEY"),
             "custom_domain": env("MEDIA_PUBLIC_DOMAIN") or None,  # public URL host + path, no https://
-            "querystring_auth": False,
+            "location": env("MEDIA_S3_LOCATION", "media"),
+            "querystring_auth": not env("MEDIA_PUBLIC_DOMAIN"),
+            "signature_version": "s3v4",
             "file_overwrite": False,
         },
     }

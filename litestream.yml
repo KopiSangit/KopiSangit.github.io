@@ -1,0 +1,23 @@
+# Litestream: keeps a live backup of the SQLite database in S3.
+#
+# Used only on the hosted dashboard (scripts/start-dashboard.sh) and by the
+# GitHub Actions build (scripts/load-content.sh). Your laptop doesn't need it.
+#
+# The ${...} values are filled in from environment variables by
+# scripts/litestream-env.sh, which reuses the MEDIA_S3_* settings, so the
+# photos and the database share one bucket:
+#   s3://<bucket>/media/...   photos (django-storages)
+#   s3://<bucket>/db/...      database backup (Litestream)
+dbs:
+  - path: ${SQLITE_PATH}
+    replica:
+      type: s3
+      bucket: ${LITESTREAM_BUCKET}
+      path: ${LITESTREAM_PATH}
+      region: ${LITESTREAM_REGION}
+      # Only for S3-compatible services other than AWS (left empty for AWS).
+      endpoint: ${LITESTREAM_ENDPOINT}
+      force-path-style: ${LITESTREAM_FORCE_PATH_STYLE}
+      # Copy every change within a second, so pressing Publish right after
+      # saving builds the site from the latest content.
+      sync-interval: 1s
