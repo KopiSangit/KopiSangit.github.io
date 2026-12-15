@@ -1,4 +1,3 @@
-"""Run with: python manage.py test"""
 import os
 import shutil
 import tempfile
@@ -241,7 +240,7 @@ class PublicSiteTests(TestCase):
                 page = self.client.get(url)
                 self.assertContains(page, f"<dt>{beans}</dt>", count=3)
                 self.assertContains(page, f"<dt>{powder}</dt>", count=3)
-                self.assertContains(page, regular, count=4)  # Regular + Dark, beans + powder
+                self.assertContains(page, regular, count=4)
                 self.assertContains(page, excelsa, count=2)
                 self.assertNotContains(page, "kg")
 
@@ -303,7 +302,6 @@ class PublicSiteTests(TestCase):
 
 
 class ImageOptimisationTests(TestCase):
-    """F8: photos are stored as WebP, no wider than the model's image_max_width."""
 
     @classmethod
     def setUpTestData(cls):
@@ -356,13 +354,13 @@ class ImageOptimisationTests(TestCase):
         from PIL import Image
         (self.media / "hero").mkdir()
         (self.media / "hero" / "old.jpg").write_bytes(self.jpeg(2500, 1400))
-        Hero.objects.update(image="hero/old.jpg")  # both languages share one file
+        Hero.objects.update(image="hero/old.jpg")
         call_command("optimize_images", "--delete-originals", stdout=open(os.devnull, "w"))
         self.assertEqual(set(Hero.objects.values_list("image", flat=True)), {"hero/old.webp"})
         self.assertFalse((self.media / "hero" / "old.jpg").exists())
         with Image.open(self.media / "hero" / "old.webp") as im:
             self.assertEqual(im.size[0], 1920)
-        call_command("optimize_images", stdout=open(os.devnull, "w"))  # second run changes nothing
+        call_command("optimize_images", stdout=open(os.devnull, "w"))
         self.assertEqual(set(Hero.objects.values_list("image", flat=True)), {"hero/old.webp"})
 
     def test_public_page_lazy_loads_below_the_fold(self):
@@ -376,7 +374,6 @@ class ImageOptimisationTests(TestCase):
 
 
 class ContactSectionTests(TestCase):
-    """F6: contact, map, opening hours, review link and footer in one section over a photo."""
 
     @classmethod
     def setUpTestData(cls):
@@ -392,9 +389,9 @@ class ContactSectionTests(TestCase):
         self.assertNotIn('class="footer', html)
         section = self.contact_html()
         self.assertIn("Get in Touch", section)
-        self.assertIn('media/journey/quote.webp', section)  # default background
+        self.assertIn('media/journey/quote.webp', section)
         self.assertIn(f"© {date.today().year} Kopi Sangit", section)
-        self.assertIn('href="#produk"', section)  # menu links moved into the bottom line
+        self.assertIn('href="#produk"', section)
         self.assertIn("https://wa.me/", section)
 
     def test_four_cards_with_review_last(self):
@@ -403,14 +400,13 @@ class ContactSectionTests(TestCase):
         self.assertEqual(keys, ["whatsapp", "email", "instagram", "review"])
         order = [section.index(f"contact-card--{k}") for k in keys]
         self.assertEqual(order, sorted(order))
-        # by default the card opens Google's review form for the farm's listing
         self.assertIn("writereview?placeid=ChIJ0c8lXyx52TERapXhX5FwYcw", section)
 
     def test_map_pins_the_farm_in_the_page_language(self):
         en, idn = self.contact_html("/"), self.contact_html("/id/")
         self.assertIn('src="https://maps.google.com/maps?cid=14727176026159420778&amp;output=embed&amp;hl=en"', en)
         self.assertIn("cid=14727176026159420778&amp;output=embed&amp;hl=id", idn)
-        self.assertNotIn("map__address", en)  # the map replaces the written address
+        self.assertNotIn("map__address", en)
         self.assertIn('href="https://www.google.com/maps?cid=14727176026159420778"', en)
 
     def test_address_shown_when_no_map(self):
@@ -451,7 +447,6 @@ class ContactSectionTests(TestCase):
 
 
 class JourneyCardTests(TestCase):
-    """F3: tapping a stage opens its cards; the owner manages the cards per stage."""
 
     @classmethod
     def setUpTestData(cls):
@@ -477,7 +472,7 @@ class JourneyCardTests(TestCase):
                          [("Biji jantan", 1, "id"), ("Musim panen", 2, "id")])
         page = self.client.get(self.cards_url)
         self.assertContains(page, "Biji jantan")
-        self.assertContains(page, "Fun fact")  # type shown by its label, not 'fact'
+        self.assertContains(page, "Fun fact")
         self.assertContains(self.client.get("/dashboard/list/journey/?lang=id"), "Cards (2)")
 
     def test_order_is_per_stage(self):
@@ -503,19 +498,19 @@ class JourneyCardTests(TestCase):
         self.add_card("Biji jantan", text="Satu biji bulat.")
         html = self.client.get("/id/").content.decode()
         for n in range(1, 5):
-            self.assertIn(f'id="stage-{n}"', html)                         # QR address
-            self.assertIn(f'aria-controls="stage-{n}"', html)              # tile opens it
-        self.assertIn('id="step-02"', html)                                # old address still there
+            self.assertIn(f'id="stage-{n}"', html)
+            self.assertIn(f'aria-controls="stage-{n}"', html)
+        self.assertIn('id="step-02"', html)
         self.assertIn("1 kartu", html)
         self.assertIn("Tahap 2 / 4", html)
         panel = html[html.index('id="stage-2"'):html.index('id="stage-3"')]
-        self.assertIn("Tentang tahap ini", panel)                          # stage description comes first
-        self.assertIn("Fakta menarik", panel)                              # card type label in Indonesian
+        self.assertIn("Tentang tahap ini", panel)
+        self.assertIn("Fakta menarik", panel)
         self.assertIn("Satu biji bulat.", panel)
         self.assertIn('href="#stage-1"', panel)
         self.assertIn('href="#stage-3"', panel)
         en = self.client.get("/").content.decode()
-        self.assertNotIn("Biji jantan", en)                                # cards are per language
+        self.assertNotIn("Biji jantan", en)
         self.assertNotIn("cards &rsaquo;", en)
 
     def test_cards_are_exported_and_deleted_with_their_stage(self):
@@ -526,3 +521,53 @@ class JourneyCardTests(TestCase):
         self.assertIn("site_content.JourneyCard", MODELS)
         self.step.delete()
         self.assertFalse(JourneyCard.objects.exists())
+
+
+
+class LoginsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.admin = User.objects.create_superuser("jason", password="pw-123456!")
+        cls.editor = User.objects.create_user("owner", password="pw-123456!", is_staff=True)
+
+    def test_admin_sees_logins_page_and_menu_link(self):
+        self.client.force_login(self.admin)
+        response = self.client.get("/dashboard/logins/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'href="/dashboard/logins/"')
+
+    def test_editor_cannot_open_logins_or_see_the_link(self):
+        self.client.force_login(self.editor)
+        self.assertEqual(self.client.get("/dashboard/logins/").status_code, 302)
+        self.assertNotContains(self.client.get("/dashboard/"), 'href="/dashboard/logins/"')
+        self.assertEqual(self.client.post(f"/dashboard/logins/{self.admin.pk}/remove/").status_code, 302)
+        self.assertTrue(get_user_model().objects.filter(username="jason").exists())
+
+    def test_new_editor_sets_own_password_with_one_time_link(self):
+        self.client.force_login(self.admin)
+        response = self.client.post("/dashboard/logins/", {"username": "siti", "email": "siti@example.com"})
+        link = response.context["link"]
+        siti = get_user_model().objects.get(username="siti")
+        self.assertTrue(siti.is_staff)
+        self.assertFalse(siti.is_superuser)
+        self.assertFalse(siti.has_usable_password())
+        self.client.logout()
+        path = link.replace("http://testserver", "")
+        form_page = self.client.get(path, follow=True)
+        self.assertContains(form_page, "Choose your password")
+        self.client.post(form_page.redirect_chain[-1][0], {"new_password1": "Kopi-sangit-2027", "new_password2": "Kopi-sangit-2027"})
+        self.assertTrue(self.client.login(username="siti", password="Kopi-sangit-2027"))
+        self.client.logout()
+        self.assertContains(self.client.get(path, follow=True), "Link expired")
+
+    def test_editor_can_still_edit_content(self):
+        self.client.force_login(self.editor)
+        self.assertEqual(self.client.get("/dashboard/").status_code, 200)
+        self.assertEqual(self.client.get("/dashboard/publish/").status_code, 200)
+
+    def test_admin_can_remove_editor_but_not_admin(self):
+        self.client.force_login(self.admin)
+        self.client.post(f"/dashboard/logins/{self.editor.pk}/remove/")
+        self.assertFalse(get_user_model().objects.filter(username="owner").exists())
+        self.assertEqual(self.client.post(f"/dashboard/logins/{self.admin.pk}/remove/").status_code, 404)

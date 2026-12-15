@@ -1,13 +1,3 @@
-"""
-Copy the photos in media/ into cloud storage (S3), skipping ones already there.
-
-    python manage.py upload_media
-
-The hosted dashboard runs this on every start (scripts/start-dashboard.sh), so
-the photos that ship with the repo are always in the bucket. Photos the owner
-uploads in the dashboard go straight to the bucket and aren't touched.
-Does nothing when photos are kept in the media/ folder (no MEDIA_S3_BUCKET).
-"""
 from pathlib import Path
 
 from django.conf import settings
@@ -39,3 +29,4 @@ class Command(BaseCommand):
             uploaded += 1
             self.stdout.write(f"  uploaded {name}")
         self.stdout.write(self.style.SUCCESS(f"Photos: {uploaded} uploaded, {skipped} already in storage."))
+

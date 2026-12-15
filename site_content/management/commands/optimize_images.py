@@ -1,17 +1,3 @@
-"""
-Convert photos stored before automatic WebP conversion existed (F8).
-
-    python manage.py optimize_images                    # convert, keep the old files
-    python manage.py optimize_images --delete-originals # also delete old files nothing uses
-
-For every record with a photo that is not WebP yet, it writes a shrunk .webp
-next to the original and points the record at it. Records in different
-languages that share one photo end up sharing the one .webp. Safe to run again:
-records that already point at a .webp are skipped.
-
-Afterwards run `python manage.py export_content` so content/content.json
-(what the GitHub build loads) uses the new file names.
-"""
 from django.apps import apps
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
@@ -54,7 +40,6 @@ class Command(BaseCommand):
                         new = storage.save(new, ContentFile(data))
                         self.stdout.write(f"  {old} ({storage.size(old) // 1024} KB) -> "
                                           f"{new} ({len(data) // 1024} KB)")
-                    # .update() so the timestamp and other fields stay as they are
                     model.objects.filter(pk=obj.pk).update(**{name: new})
                     replaced.add(old)
 
@@ -67,3 +52,4 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(
             f"Converted {len(replaced)} photo(s). Run `python manage.py export_content` to update content/content.json."))
+

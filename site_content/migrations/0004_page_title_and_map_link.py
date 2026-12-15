@@ -47,3 +47,4 @@ class Migration(migrations.Migration):
         ),
         migrations.RunPython(fill_text, migrations.RunPython.noop),
     ]
+

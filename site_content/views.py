@@ -14,7 +14,7 @@ def _language(lang):
 
 
 def home(request, lang=None):
-    """The one-page site. '/' is the default language, '/id/' etc. the others."""
     language = _language(lang)
     root = "" if lang is None else "../"
     return render(request, "site/home.html", build_context(language, root))
+

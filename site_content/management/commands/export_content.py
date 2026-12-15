@@ -1,12 +1,3 @@
-"""
-Save all site content to content/content.json (a Django fixture).
-
-The GitHub Actions build loads this file when it has no DATABASE_URL, so in
-"local mode" the content travels to GitHub with a normal commit + push:
-
-    python manage.py export_content
-    python manage.py loaddata content/content.json   # what the build does
-"""
 from io import StringIO
 from pathlib import Path
 
@@ -34,3 +25,4 @@ class Command(BaseCommand):
         call_command("dumpdata", *MODELS, indent=2, stdout=content, verbosity=0)
         path.write_text(content.getvalue(), encoding="utf-8")
         self.stdout.write(self.style.SUCCESS(f"Content saved to {path}"))
+

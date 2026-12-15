@@ -1,4 +1,3 @@
-// Kopi Sangit dashboard: mobile sidebar and delete confirmations.
 (function () {
     var toggle = document.getElementById('sidebar-toggle');
     var sidebar = document.getElementById('sidebar');

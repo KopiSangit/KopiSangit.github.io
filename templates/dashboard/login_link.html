@@ -1,0 +1,10 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Password link{% endblock %}
+{% block heading %}Password link for {{ person.username }}{% endblock %}
+{% block content %}
+<div class="card card--ok">
+    <p>Send this link to {{ person.username }}. It works once, for 7 days. They open it, choose their own password, then log in with the username <strong>{{ person.username }}</strong>.</p>
+    <div class="field"><input type="text" readonly value="{{ link }}" onclick="this.select()"></div>
+</div>
+<p><a href="{% url 'dashboard:logins' %}">&larr; Back to logins</a></p>
+{% endblock %}

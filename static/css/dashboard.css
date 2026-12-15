@@ -1,4 +1,3 @@
-/* Kopi Sangit admin dashboard */
 :root { --bg: #f6f1e8; --panel: #fff; --ink: #2b1a0e; --muted: #7b6a58; --gold: #C8860A; --dark: #1C0F07; --line: #e6dccb; --red: #b3261e; --green: #2e7d32; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; }

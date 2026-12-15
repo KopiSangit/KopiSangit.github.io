@@ -1,9 +1,3 @@
-"""
-Django settings for the Kopi Sangit site.
-
-Secrets and settings are read from the .env file in the project root
-(copy .env.example to .env). Nothing secret is written in this file.
-"""
 import os
 from pathlib import Path
 
@@ -15,7 +9,6 @@ load_dotenv(BASE_DIR / ".env")
 
 
 def env(name, default=""):
-    """Read a setting from the environment; an empty value counts as not set."""
     return os.environ.get(name) or default
 
 
@@ -69,9 +62,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "kopisangit.wsgi.application"
 
-# SQLite by default (the db.sqlite3 file). SQLITE_PATH moves the file, e.g. on the hosted
-# dashboard, where Litestream backs it up to S3 (see litestream.yml and DEPLOYMENT.md).
-# Set DATABASE_URL (a Postgres URL) to use a hosted database server instead.
 SQLITE_PATH = Path(env("SQLITE_PATH", str(BASE_DIR / "db.sqlite3")))
 DATABASES = {
     "default": dj_database_url.parse(
@@ -80,7 +70,6 @@ DATABASES = {
     )
 }
 if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
-    # WAL mode is what Litestream needs; busy_timeout lets two requests wait for each other.
     DATABASES["default"].setdefault("OPTIONS", {})["init_command"] = (
         "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000;"
     )
@@ -109,8 +98,6 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
 
-# Hosted mode: keep uploaded images in S3-compatible cloud storage (e.g. Supabase
-# Storage or AWS S3) instead of the media/ folder. Only used when MEDIA_S3_BUCKET is set.
 if env("MEDIA_S3_BUCKET"):
     STORAGES["default"] = {
         "BACKEND": "storages.backends.s3.S3Storage",
@@ -120,7 +107,7 @@ if env("MEDIA_S3_BUCKET"):
             "region_name": env("MEDIA_S3_REGION") or None,
             "access_key": env("MEDIA_S3_ACCESS_KEY"),
             "secret_key": env("MEDIA_S3_SECRET_KEY"),
-            "custom_domain": env("MEDIA_PUBLIC_DOMAIN") or None,  # public URL host + path, no https://
+            "custom_domain": env("MEDIA_PUBLIC_DOMAIN") or None,
             "location": env("MEDIA_S3_LOCATION", "media"),
             "querystring_auth": not env("MEDIA_PUBLIC_DOMAIN"),
             "signature_version": "s3v4",
@@ -138,20 +125,15 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "dashboard:login"
 LOGIN_REDIRECT_URL = "dashboard:home"
 LOGOUT_REDIRECT_URL = "dashboard:login"
+PASSWORD_RESET_TIMEOUT = 7 * 24 * 60 * 60
 
-# ---------------------------------------------------------------------------
-# Site languages: (code, label). The first one is the default page (index.html);
-# the others are built to <code>/index.html.
-# ---------------------------------------------------------------------------
 SITE_LANGUAGES = [("en", "EN"), ("id", "ID"), ("zh", "中文"), ("ko", "한국어")]
 
-# ---------------------------------------------------------------------------
-# Publishing: where the static build goes and how the admin "Publish" button
-# asks GitHub Actions to rebuild the live site.
-# ---------------------------------------------------------------------------
 STATIC_BUILD_DIR = BASE_DIR / env("STATIC_BUILD_DIR", "dist")
 SITE_URL = env("SITE_URL", "")
-GITHUB_REPO = env("GITHUB_REPO", "")  # e.g. "your-name/kopi-sangit-site"
+GITHUB_REPO = env("GITHUB_REPO", "")
 GITHUB_DISPATCH_TOKEN = env("GITHUB_DISPATCH_TOKEN", "")
 GITHUB_DISPATCH_EVENT = env("GITHUB_DISPATCH_EVENT", "content-updated")
 AUTO_PUBLISH = env_bool("AUTO_PUBLISH", False)
+GOATCOUNTER_CODE = env("GOATCOUNTER_CODE", "")
+

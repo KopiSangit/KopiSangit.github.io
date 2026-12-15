@@ -1,0 +1,33 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Logins{% endblock %}
+{% block heading %}Logins{% endblock %}
+{% block content %}
+<p class="help">Editors can change the site content and publish it. Only admins see this page. A new login gets a one-time link where its owner picks their own password.</p>
+<div class="card">
+    <table class="table">
+        <thead><tr><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th class="table__actions">Actions</th></tr></thead>
+        <tbody>
+        {% for person in users %}
+        <tr>
+            <td>{{ person.username }}</td>
+            <td>{{ person.email }}</td>
+            <td>{% if person.is_superuser %}Admin{% else %}Editor{% endif %}</td>
+            <td>{% if not person.has_usable_password %}Waiting for password{% elif person.last_login %}Last login {{ person.last_login|date:"j M Y" }}{% else %}Never logged in{% endif %}</td>
+            <td class="table__actions">
+                {% if not person.is_superuser %}
+                <form method="post" action="{% url 'dashboard:login_link' person.pk %}">{% csrf_token %}<button class="button button--small">New password link</button></form>
+                <form method="post" action="{% url 'dashboard:login_remove' person.pk %}" data-confirm="Remove the login {{ person.username }}?">{% csrf_token %}<button class="button button--small button--danger">Remove</button></form>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+<form method="post" class="card form">
+    <h2>Add an editor</h2>
+    {% csrf_token %}
+    {% include "dashboard/_form_fields.html" %}
+    <div class="form__actions"><button type="submit" class="button button--primary">Add login</button></div>
+</form>
+{% endblock %}

@@ -1,13 +1,3 @@
-"""
-Which content the dashboard can edit, in one place.
-
-SINGLE sections have exactly one record per language (edited on one form).
-LIST sections have many ordered records per language (list + add/edit/delete/reorder).
-A LIST section with a "parent" lists the records of one parent record instead
-(stage cards belong to one journey stage); the parent's section links to it via "child".
-To add a new editable section later (e.g. an FAQ), add a model in
-site_content/models.py, then add one entry here and one link in NAV.
-"""
 from site_content.models import (
     About,
     AboutFeature,
@@ -73,7 +63,6 @@ LIST = {
                      "columns": ["name", "bean", "coffee"]},
 }
 
-# Sidebar: (label, url name, kwargs)
 NAV = [
     ("Overview", "dashboard:home", {}),
     ("Page text", "dashboard:single", {"section": "page-text"}),
@@ -88,7 +77,9 @@ NAV = [
     ("Quiz results", "dashboard:list", {"section": "quiz-results"}),
     ("Contact details", "dashboard:contact", {}),
     ("Publish", "dashboard:publish", {}),
+    ("Logins", "dashboard:logins", {}),
     ("Account", "dashboard:password", {}),
 ]
 
 ALL_MODELS = [cfg["model"] for cfg in SINGLE.values()] + [cfg["model"] for cfg in LIST.values()]
+

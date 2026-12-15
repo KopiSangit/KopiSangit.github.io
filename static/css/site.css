@@ -1,4 +1,3 @@
-/* Kopi Sangit public site. Colours and type match the current Laravel site. */
 :root {
     --bg: #1C0F07;
     --bg-dark: #120A04;
@@ -38,7 +37,6 @@ a { color: inherit; }
 .section-head { text-align: center; margin-bottom: 64px; }
 .section-head__text { font-size: 16px; color: var(--muted); line-height: 1.8; max-width: 600px; margin: 16px auto 0; }
 
-/* scroll reveal (see site.js) */
 .reveal { opacity: 0; transform: translateY(32px); transition: opacity .8s ease, transform .8s ease; }
 .reveal.is-visible { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
@@ -46,7 +44,6 @@ a { color: inherit; }
 .desktop-only { display: flex; }
 .mobile-only { display: none; }
 
-/* ---------------------------------------------------------------- navbar */
 .navbar { position: fixed; inset: 0 0 auto 0; z-index: 100; padding: 0 clamp(1rem, 4vw, 2rem); transition: background-color .4s, border-color .4s; border-bottom: 1px solid transparent; }
 .navbar.is-scrolled { background: rgba(18, 10, 4, .97); border-bottom-color: rgba(200, 134, 10, .25); }
 .navbar__inner { max-width: 1200px; margin: 0 auto; height: 72px; display: flex; align-items: center; justify-content: space-between; }
@@ -70,7 +67,6 @@ a { color: inherit; }
 .mobile-menu__link { display: block; color: var(--sand); text-decoration: none; padding: 10px 0; font-size: 16px; border-bottom: 1px solid rgba(200, 134, 10, .1); }
 .mobile-menu__lang { margin-top: 16px; }
 
-/* ---------------------------------------------------------------- hero */
 .hero { position: relative; min-height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .hero__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hero__overlay { position: absolute; inset: 0; background: linear-gradient(160deg, rgba(18,10,4,.85) 0%, rgba(28,15,7,.70) 50%, rgba(139,58,15,.45) 100%); }
@@ -91,7 +87,6 @@ a { color: inherit; }
 .hero__scroll span { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
 .hero__scroll div { width: 1px; height: 40px; background: linear-gradient(to bottom, var(--gold), transparent); }
 
-/* ---------------------------------------------------------------- about */
 .about { overflow: hidden; }
 .about__circle { position: absolute; border-radius: 50%; border: 1px solid rgba(200,134,10,.08); pointer-events: none; }
 .about__circle--1 { top: -120px; right: -120px; width: 400px; height: 400px; }
@@ -110,13 +105,11 @@ a { color: inherit; }
 .about__feature-title { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
 .about__feature-text { font-size: 13px; color: var(--muted); line-height: 1.5; }
 
-/* ---------------------------------------------------------------- tagline */
 .tagline { background: var(--gold); padding: 3rem 2rem; text-align: center; overflow: hidden; }
 .tagline__inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 32px; justify-content: center; flex-wrap: wrap; }
 .tagline__line { width: 60px; height: 1px; background: rgba(28,15,7,.3); flex-shrink: 0; }
 .tagline p { font-family: var(--serif); font-style: italic; font-size: clamp(1.1rem, 3vw, 1.6rem); color: var(--bg); }
 
-/* ---------------------------------------------------------------- products */
 .products { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 24px; }
 .product-card { background: var(--card); overflow: hidden; transition: transform .3s; height: 100%; }
 .product-card:hover { transform: translateY(-4px); }
@@ -137,7 +130,6 @@ a { color: inherit; }
 .product-card__cta { display: inline-flex; padding: 10px 20px; border: 1px solid rgba(200,134,10,.5); color: var(--gold); text-decoration: none; font-size: 13px; font-weight: 600; letter-spacing: .05em; transition: all .2s; }
 .product-card__cta:hover { background: var(--gold); color: var(--bg); }
 
-/* ---------------------------------------------------------------- journey (F3: stages open their cards) */
 .journey { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .journey > div { display: flex; }
 .journey__step { position: relative; width: 100%; padding: 24px 20px; display: flex; flex-direction: column; gap: 12px; text-align: left; font: inherit; color: inherit; border: 0; border-top: 3px solid transparent; cursor: pointer; scroll-margin-top: 96px; transition: background-color .25s, border-color .25s, transform .25s; }
@@ -166,7 +158,7 @@ a { color: inherit; }
 .stage-card__label { font-size: 12px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
 .stage-card__title { font-family: var(--serif); font-size: 18px; line-height: 1.3; margin-bottom: 8px; }
 .stage-card__text { font-size: 15px; color: var(--sand); line-height: 1.7; overflow-wrap: break-word; }
-/* Lead card: full width, photo 60% | heading + text 40% (magazine style). Extra stage cards stay in the grid below. */
+
 .stage-card--lead { grid-column: 1 / -1; }
 .stage-card--lead .stage-panel__head { margin-bottom: 20px; }
 .stage-card--feature { display: grid; grid-template-columns: 3fr 2fr; padding: 0; }
@@ -185,13 +177,11 @@ a { color: inherit; }
 .quote__body { font-family: var(--serif); font-style: italic; font-size: clamp(1rem, 2.5vw, 1.8rem); line-height: 1.4; margin-bottom: 12px; }
 .quote__author { font-size: 12px; color: var(--gold); letter-spacing: .1em; }
 
-/* ---------------------------------------------------------------- stats */
 .stats { background: var(--card); padding: 4rem 2rem; border-block: 1px solid rgba(200,134,10,.15); }
 .stats__grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(var(--count, 4), 1fr); gap: 32px; text-align: center; }
 .stats__value { font-family: var(--serif); font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; color: var(--gold); line-height: 1; }
 .stats__label { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
 
-/* ---------------------------------------------------------------- contact (F6: contact, map, hours and footer over one photo) */
 .contact-section { position: relative; overflow: hidden; padding: clamp(4rem, 8vw, 7rem) 2rem 2rem; background: var(--bg-dark); }
 .contact-section__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(3px); transform: scale(1.04); }
 .contact-section__overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(18,10,4,.82) 0%, rgba(18,10,4,.9) 55%, rgba(18,10,4,.97) 100%); }
@@ -223,7 +213,6 @@ a { color: inherit; }
 .contact-section__links a { color: var(--muted); text-decoration: none; padding: 6px 0; }
 .contact-section__links a:hover { color: var(--gold); }
 
-/* ---------------------------------------------------------------- responsive */
 button.btn { border: 0; cursor: pointer; font-family: inherit; }
 button.btn--outline { border: 1.5px solid rgba(200,134,10,.7); background: transparent; }
 
@@ -261,13 +250,13 @@ button.btn--outline { border: 1.5px solid rgba(200,134,10,.7); background: trans
     .contact-info { grid-template-columns: 1fr; }
     .contact-section__bottom { flex-direction: column; text-align: center; }
     .contact-section__links { justify-content: center; }
-    /* journey lead card: photo on top, text underneath */
+
     .stage-card--feature { grid-template-columns: 1fr; }
     .stage-card__media { min-height: 0; aspect-ratio: 16 / 10; }
     .stage-card--feature .stage-card__body { padding: 20px; }
 }
 @media (max-width: 640px) {
-    /* two stages per row keeps the opened cards close to the tapped stage (F7 makes this a swipe row) */
+
     .journey { gap: 10px; }
     .journey__step { padding: 16px 14px; gap: 8px; }
     .journey__image { height: 96px; }
