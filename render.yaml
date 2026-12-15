@@ -1,6 +1,3 @@
-# Render "Blueprint" for the hosted dashboard. In Render: New > Blueprint > this repo.
-# Values marked `sync: false` are typed in by you in Render (they're secrets or
-# depend on your setup). See DEPLOYMENT.md, "AWS mode".
 services:
   - type: web
     name: kopisangit-dashboard
@@ -15,10 +12,9 @@ services:
       - key: DJANGO_DEBUG
         value: "false"
       - key: DJANGO_ALLOWED_HOSTS
-        sync: false          # e.g. kopisangit-dashboard.onrender.com
+        sync: false
       - key: DJANGO_CSRF_TRUSTED_ORIGINS
-        sync: false          # e.g. https://kopisangit-dashboard.onrender.com
-      # S3: photos in media/, database backup in db/ (same bucket)
+        sync: false
       - key: MEDIA_S3_BUCKET
         value: kopisangit-site
       - key: MEDIA_S3_REGION
@@ -26,17 +22,15 @@ services:
       - key: MEDIA_S3_LOCATION
         value: media
       - key: MEDIA_S3_ACCESS_KEY
-        sync: false          # access key of the IAM user kopisangit-dashboard
+        sync: false
       - key: MEDIA_S3_SECRET_KEY
         sync: false
-      # First start only: the owner's dashboard login
       - key: DJANGO_SUPERUSER_USERNAME
         sync: false
       - key: DJANGO_SUPERUSER_PASSWORD
         sync: false
       - key: DJANGO_SUPERUSER_EMAIL
         sync: false
-      # Publish button -> GitHub Actions rebuild
       - key: GITHUB_REPO
         value: whyisc0dingsohard/KopiSangit
       - key: GITHUB_DISPATCH_TOKEN

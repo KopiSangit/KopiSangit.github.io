@@ -1,9 +1,3 @@
-"""
-Builds everything the public page needs for one language.
-
-Used by the live view (views.home) and by the static build
-(`python manage.py build_static`), so both produce the same page.
-"""
 import re
 from datetime import date
 
@@ -24,14 +18,11 @@ from .models import (
 
 
 def page_path(code):
-    """Path of a language's page, relative to the site root ('' for the default language)."""
     default = settings.SITE_LANGUAGES[0][0]
     return "" if code == default else f"{code}/"
 
 
 def contact_methods(c, text=None):
-    """Contact cards, in the order shown: WhatsApp, Email, Instagram, Google review.
-    `c` is the ContactDetails row; the review card needs the page text (its heading is translated)."""
     whatsapp_number = re.sub(r"\D", "", c.whatsapp_number)
     instagram_handle = c.instagram_handle.lstrip("@")
     methods = [
@@ -49,7 +40,6 @@ def contact_methods(c, text=None):
 
 
 def map_embed_url(location, language):
-    """The Google Maps embed, with Google's own labels in the page's language."""
     url = location.maps_embed_url
     if not url or "hl=" in url or "/maps/embed?pb=" in url:
         return url
@@ -57,8 +47,6 @@ def map_embed_url(location, language):
 
 
 def journey_stages(language, text):
-    """F3: the journey stages with their cards, numbered 1..N. Stage n opens at
-    #stage-n (the address printed on the QR signs); the older #step-0n also works."""
     steps = list(JourneyStep.objects.filter(language=language).prefetch_related("cards"))
     labels = {key: getattr(text, f"journey_label_{key}") for key, _ in JourneyCard.TYPES} if text else {}
     stages = []
@@ -77,8 +65,6 @@ def journey_stages(language, text):
 
 
 def build_context(language, root=""):
-    """`root` is the relative path back to the site root ('' or '../'), so the
-    built pages also work from a sub-folder such as username.github.io/repo/."""
     text = SiteText.objects.filter(language=language).first()
     location = ContactDetails.objects.filter(pk=1).first() or ContactDetails()
     contacts = contact_methods(location, text)
@@ -117,3 +103,4 @@ def build_context(language, root=""):
         "map_embed_url": map_embed_url(location, language),
         "site_url": settings.SITE_URL.rstrip("/"),
     }
+

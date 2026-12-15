@@ -1,17 +1,3 @@
-"""
-Render the one-page site to plain HTML files for GitHub Pages.
-
-    python manage.py build_static            # -> dist/
-    python manage.py build_static --out docs
-
-Output:
-    dist/index.html          default language (English)
-    dist/id/index.html       Indonesian
-    dist/static/...          CSS + JS
-    dist/media/...           images (from media/ and, when set up, cloud storage)
-    dist/.nojekyll           tells GitHub Pages to serve the files as they are
-    dist/CNAME               only if CUSTOM_DOMAIN is set
-"""
 import os
 import shutil
 from pathlib import Path
@@ -74,3 +60,4 @@ class Command(BaseCommand):
         if domain:
             (out / "CNAME").write_text(domain + "\n", encoding="utf-8")
         self.stdout.write(self.style.SUCCESS(f"Static site built in {out}/"))
+

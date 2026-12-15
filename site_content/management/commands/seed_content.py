@@ -1,11 +1,3 @@
-"""
-Fill an empty database with the content currently on kopisangitbintan.com
-(English + Indonesian, copied on 14 Dec 2026). Images point to the files in media/.
-Stage cards (F3) are left empty: the owner writes those in the dashboard.
-
-    python manage.py seed_content           # only fills languages that are empty
-    python manage.py seed_content --reset   # wipe the content and start again
-"""
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -13,7 +5,6 @@ from site_content.models import (
     About, AboutFeature, ContactDetails, Hero, JourneyQuote, JourneyStep, Product, SiteText, Statistic,
 )
 
-# F2: price of one pack (Rupiah) and pack size (grams), by product position; the same in every language.
 PRICES = {1: (150000, 120), 2: (150000, 120), 3: (180000, 150)}
 
 CONTENT = {
@@ -279,7 +270,6 @@ CONTENT = {
     },
 }
 
-# The farm's own Google Maps listing (Place ID ChIJ0c8lXyx52TERapXhX5FwYcw).
 FARM_MAPS = {
     "maps_link": "https://www.google.com/maps?cid=14727176026159420778",
     "maps_embed": "https://maps.google.com/maps?cid=14727176026159420778&output=embed",
@@ -331,3 +321,4 @@ class Command(BaseCommand):
                 **FARM_MAPS,
             },
         )
+

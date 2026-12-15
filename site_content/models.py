@@ -1,10 +1,3 @@
-"""
-Content shown on the public one-page site.
-
-Like the Laravel version, every piece of text is stored once per language
-(`language` = "en" / "id"). Contact details (WhatsApp, email, Instagram,
-location) are shared across languages and stored in ContactDetails.
-"""
 from pathlib import PurePosixPath
 
 from django.conf import settings
@@ -17,9 +10,7 @@ LANGUAGE_CHOICES = [(code, label) for code, label in settings.SITE_LANGUAGES]
 
 
 class OptimizedImagesModel(models.Model):
-    """Shrinks new photo uploads to WebP when the record is saved (F8)."""
 
-    # Widest a photo of this model is ever shown (2x for sharp phone screens).
     image_max_width = 1600
 
     class Meta:
@@ -29,7 +20,7 @@ class OptimizedImagesModel(models.Model):
         for field in self._meta.fields:
             if isinstance(field, models.ImageField):
                 file = getattr(self, field.name)
-                if file and not file._committed:  # a new upload, not yet stored
+                if file and not file._committed:
                     data = to_webp(file, self.image_max_width)
                     file.save(webp_name(PurePosixPath(file.name).name), ContentFile(data), save=False)
         super().save(*args, **kwargs)
@@ -51,9 +42,7 @@ class OrderedLanguageModel(LanguageModel):
         ordering = ["language", "order", "id"]
 
 
-# --------------------------------------------------------------- one row per language
 class SiteText(LanguageModel):
-    """Headings and small texts around the page (the Laravel version hard-coded these)."""
 
     seo_title = models.CharField("Browser tab title", max_length=120, default="")
 
@@ -70,7 +59,6 @@ class SiteText(LanguageModel):
     products_title = models.CharField("Products: title", max_length=120)
     products_description = models.TextField("Products: intro")
     products_cta = models.CharField("Products: order button", max_length=60)
-    # F2: words around each product's prices
     products_beans_label = models.CharField("Products: 'Beans' label", max_length=40, blank=True, default="")
     products_powder_label = models.CharField("Products: 'Powder' label", max_length=40, blank=True, default="")
     products_pack_label = models.CharField("Products: pack size wording", max_length=60, blank=True, default="",
@@ -78,7 +66,6 @@ class SiteText(LanguageModel):
 
     journey_eyebrow = models.CharField("Journey: small heading", max_length=80)
     journey_title = models.CharField("Journey: title", max_length=120)
-    # F3: words around the stage cards
     journey_stage = models.CharField("Journey: the word 'Stage'", max_length=30, default="Stage")
     journey_card_one = models.CharField("Journey: '1 card' (use {n})", max_length=30, default="{n} card")
     journey_card_many = models.CharField("Journey: '3 cards' (use {n})", max_length=30, default="{n} cards")
@@ -114,7 +101,7 @@ class SiteText(LanguageModel):
         "Search description", help_text="Short description of the farm shown by Google under the page title.")
     copyright = models.CharField("Bottom line: copyright (use {year})", max_length=120)
 
-    image_max_width = 1920  # contact background, full screen width
+    image_max_width = 1920
 
     class Meta:
         verbose_name = "page text"
@@ -125,7 +112,7 @@ class SiteText(LanguageModel):
 
 
 class Hero(LanguageModel):
-    image_max_width = 1920  # full-screen banner
+    image_max_width = 1920
     badge = models.CharField(max_length=120)
     title = models.CharField(max_length=120)
     subtitle = models.CharField(max_length=120)
@@ -143,7 +130,7 @@ class Hero(LanguageModel):
 
 
 class About(LanguageModel):
-    image_max_width = 1200  # half of the 1200 px container
+    image_max_width = 1200
     small_heading = models.CharField("Small heading", max_length=80)
     title = models.CharField(max_length=160)
     description = models.TextField()
@@ -160,7 +147,7 @@ class About(LanguageModel):
 
 
 class JourneyQuote(LanguageModel):
-    image_max_width = 1600  # full container width
+    image_max_width = 1600
     quote = models.TextField()
     author = models.CharField(max_length=120)
     image = models.ImageField(upload_to="journey/", blank=True)
@@ -173,7 +160,6 @@ class JourneyQuote(LanguageModel):
         return f"Journey quote ({self.language})"
 
 
-# --------------------------------------------------------------- lists per language
 class AboutFeature(OrderedLanguageModel):
     icon = models.CharField("Icon (emoji)", max_length=8)
     title = models.CharField(max_length=80)
@@ -184,7 +170,7 @@ class AboutFeature(OrderedLanguageModel):
 
 
 class Product(OrderedLanguageModel):
-    image_max_width = 800  # product card
+    image_max_width = 800
     name = models.CharField(max_length=120)
     badge = models.CharField(max_length=40, blank=True)
     roast_level = models.CharField(max_length=60)
@@ -205,7 +191,7 @@ class Product(OrderedLanguageModel):
 
 
 class JourneyStep(OrderedLanguageModel):
-    image_max_width = 800  # stage photo
+    image_max_width = 800
     title = models.CharField(max_length=120)
     description = models.TextField()
     image = models.ImageField(upload_to="journey/", blank=True)
@@ -219,8 +205,6 @@ class JourneyStep(OrderedLanguageModel):
 
 
 class JourneyCard(OrderedLanguageModel):
-    """F3: an information card that opens when a visitor taps a journey stage
-    (or scans that stage's QR sign). Its language is always its stage's language."""
 
     TYPES = [
         ("about", "About this stage"),
@@ -236,7 +220,7 @@ class JourneyCard(OrderedLanguageModel):
     text = models.TextField()
     image = models.ImageField("Photo (optional)", upload_to="journey/cards/", blank=True)
 
-    image_max_width = 800  # card photo
+    image_max_width = 800
 
     class Meta:
         ordering = ["step", "order", "id"]
@@ -264,8 +248,6 @@ class ContactDetails(models.Model):
     instagram_handle = models.CharField("Instagram handle (without @)", max_length=80, blank=True)
     location_name = models.CharField("Location name", max_length=120, blank=True)
     location_address = models.CharField("Location address", max_length=255, blank=True)
-    # The farm's own Google Maps listing (Place ID ChIJ0c8lXyx52TERapXhX5FwYcw, CID 14727176026159420778).
-    # Empty = built from the location name and address above.
     maps_link = models.URLField(
         "Google Maps link", max_length=300, blank=True,
         help_text="Opens the map app. Empty = search for the name and address above.")
@@ -302,7 +284,6 @@ class ContactDetails(models.Model):
 
 
 class PublishLog(models.Model):
-    """One row each time someone presses Publish in the dashboard."""
 
     created_at = models.DateTimeField(auto_now_add=True)
     user = models.CharField(max_length=150, blank=True)
@@ -311,3 +292,4 @@ class PublishLog(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+

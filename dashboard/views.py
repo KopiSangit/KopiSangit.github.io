@@ -1,9 +1,3 @@
-"""
-Dashboard (the owner's content editor). Every page needs a logged-in staff user.
-
-Pages: overview, one form per SINGLE section, list + add/edit/delete/reorder
-per LIST section, contact details (one shared ContactDetails row), publish, account.
-"""
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
@@ -39,7 +33,6 @@ def _cfg(table, section):
 
 
 def _after_save(request):
-    """Shown after every change; publishes straight away when AUTO_PUBLISH is on."""
     if settings.AUTO_PUBLISH:
         ok, msg = publisher.publish(request.user)
         (messages.success if ok else messages.error)(request, msg)
@@ -54,7 +47,6 @@ def _renumber(model, scope):
 
 
 def _parent(cfg, request=None, obj=None):
-    """For a child section (stage cards): the parent record the list belongs to."""
     p = cfg.get("parent")
     if not p:
         return None
@@ -67,7 +59,6 @@ def _parent(cfg, request=None, obj=None):
 
 
 def _scope(cfg, lang, parent):
-    """Which records share one list (and one numbering)."""
     scope = {"language": lang}
     if parent is not None:
         scope[cfg["parent"]["field"]] = parent
@@ -80,11 +71,10 @@ def _list_url(section, lang, parent):
 
 
 def _cell(obj, name):
-    display = getattr(obj, f"get_{name}_display", None)  # choice fields show their label
+    display = getattr(obj, f"get_{name}_display", None)
     return display() if display else getattr(obj, name)
 
 
-# ------------------------------------------------------------------ overview
 @staff_member_required
 def home(request):
     counts = []
@@ -107,7 +97,6 @@ def home(request):
     })
 
 
-# ------------------------------------------------------------------ one record per language
 @staff_member_required
 def single(request, section):
     cfg = _cfg(SINGLE, section)
@@ -127,7 +116,6 @@ def single(request, section):
     })
 
 
-# ------------------------------------------------------------------ ordered lists per language
 @staff_member_required
 def list_view(request, section):
     cfg = _cfg(LIST, section)
@@ -206,11 +194,10 @@ def item_move(request, section, pk, direction):
         if other:
             model.objects.filter(pk=other.pk).update(order=obj.order)
             model.objects.filter(pk=obj.pk).update(order=target)
-            model.objects.filter(pk=obj.pk).first().save()  # bumps updated_at
+            model.objects.filter(pk=obj.pk).first().save()
     return redirect(_list_url(section, obj.language, parent))
 
 
-# ------------------------------------------------------------------ contact, publish
 @staff_member_required
 def contact(request):
     instance = ContactDetails.objects.filter(pk=1).first() or ContactDetails(pk=1)
@@ -242,3 +229,4 @@ def publish_page(request):
         "logs": PublishLog.objects.all()[:15],
         "auto": settings.AUTO_PUBLISH,
     })
+

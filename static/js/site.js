@@ -1,6 +1,5 @@
-// Kopi Sangit public site: scroll reveal, navbar background, mobile menu.
 (function () {
-    // Fade sections in as they scroll into view.
+
     var items = document.querySelectorAll('.reveal');
     if ('IntersectionObserver' in window) {
         var observer = new IntersectionObserver(function (entries) {
@@ -16,13 +15,11 @@
         items.forEach(function (el) { el.classList.add('is-visible'); });
     }
 
-    // Solid navbar once the page is scrolled.
     var navbar = document.getElementById('navbar');
     function onScroll() { navbar.classList.toggle('is-scrolled', window.scrollY > 60); }
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
-    // Mobile menu.
     var button = document.getElementById('hamburger');
     var menu = document.getElementById('mobile-menu');
     function setMenu(open) {
@@ -37,9 +34,6 @@
     });
 })();
 
-// F3: coffee journey. Tapping a stage opens its cards; #stage-2 (or the older
-// #step-02) in the address opens that stage straight away, which is what the
-// QR signs at each stage link to.
 (function () {
     var root = document.querySelector('[data-journey]');
     if (!root) return;

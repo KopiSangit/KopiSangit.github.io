@@ -24,3 +24,4 @@ urlpatterns = [
     path("list/<slug:section>/<int:pk>/delete/", views.item_delete, name="item_delete"),
     path("list/<slug:section>/<int:pk>/<str:direction>/", views.item_move, name="item_move"),
 ]
+
