@@ -273,7 +273,7 @@ button.btn--outline { border: 1.5px solid rgba(200,134,10,.7); background: trans
 .quiz-result { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "text" "actions"; gap: 24px; }
 .quiz-result--video { grid-template-columns: minmax(0, 1fr) 240px; grid-template-areas: "head video" "text text" "actions actions"; column-gap: 32px; }
 .quiz-result__head { grid-area: head; align-self: center; }
-.quiz-result__video { grid-area: video; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; background: var(--card-alt); }
+.quiz-result__video { grid-area: video; width: 100%; aspect-ratio: 1; object-fit: cover; background: transparent; mix-blend-mode: lighten; }
 .quiz-result__name { outline: none; }
 .quiz-result__coffee { color: var(--gold); font-weight: 600; margin-top: 6px; }
 .quiz-result__text { grid-area: text; color: var(--sand); line-height: 1.8; }
