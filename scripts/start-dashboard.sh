@@ -23,11 +23,13 @@ python manage.py migrate --noinput
 if [ "$first_run" = true ]; then
     echo "First run: loading content/content.json"
     python manage.py loaddata content/content.json
-    if [ -n "${DJANGO_SUPERUSER_USERNAME:-}" ] && [ -n "${DJANGO_SUPERUSER_PASSWORD:-}" ]; then
-        python manage.py createsuperuser --noinput --email "${DJANGO_SUPERUSER_EMAIL:-admin@example.com}" \
-            || echo "Admin user not created (it may already exist)."
+fi
+
+if [ -n "${DJANGO_SUPERUSER_USERNAME:-}" ] && [ -n "${DJANGO_SUPERUSER_PASSWORD:-}" ]; then
+    if python manage.py shell -c "from django.contrib.auth import get_user_model as m; import sys; sys.exit(0 if m().objects.filter(username='$DJANGO_SUPERUSER_USERNAME').exists() else 1)"; then
+        echo "Login $DJANGO_SUPERUSER_USERNAME already exists, left unchanged."
     else
-        echo "No DJANGO_SUPERUSER_USERNAME/PASSWORD set, so no admin login was created."
+        python manage.py createsuperuser --noinput --email "${DJANGO_SUPERUSER_EMAIL:-admin@example.com}"
     fi
 fi
 
