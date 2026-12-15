@@ -1,0 +1,4 @@
+# Shell scripts run on Linux (Render, GitHub Actions): always keep Unix line endings.
+*.sh text eol=lf
+Dockerfile text eol=lf
+litestream.yml text eol=lf

@@ -52,9 +52,37 @@ Setup outline:
 
 Note: the hosted mode (Postgres + S3 storage + dispatch) has only been tested here in pieces: settings load, and the dispatch call matches GitHub's API. Do a full test run on Render/Supabase before handing it to the owner.
 
-## AWS?
+## Option C: "AWS mode" (what we use; nothing pauses, costs cents)
 
-Equivalent pieces would be S3 + CloudFront for the static site, plus Lightsail or App Runner for the dashboard and RDS for the database. That works, but it's more setup and isn't free after the trial period. It only makes sense if your team already has AWS credits or wants the experience.
+Supabase's free tier pauses a project after a quiet week, and the owner edits rarely, so the photos and the database both live in **one private S3 bucket** instead:
+
+| Piece | Where | Notes |
+|---|---|---|
+| Photos | `s3://kopisangit-site/media/` | django-storages (`MEDIA_S3_*`) |
+| Database | `s3://kopisangit-site/db/` | Litestream copies the SQLite file there within a second of every save |
+| Dashboard | Render free web service (Docker, Singapore) | `Dockerfile` + `render.yaml` |
+| Public site | GitHub Pages | The build restores the database and copies the photos into `dist/` |
+
+How it fits together:
+- **Render start** (`scripts/start-dashboard.sh`): restore the database from S3 → migrate → on the very first start, load `content/content.json` and create the admin login from `DJANGO_SUPERUSER_*` → upload any photo from `media/` that's missing in S3 → start gunicorn under `litestream replicate`.
+- **GitHub Actions** (`scripts/load-content.sh`): restore the same database from S3 (read-only keys), build, deploy. If the dashboard has never run, it falls back to `content/content.json`.
+- **The bucket stays private.** Visitors never load anything from S3: the build copies the photos into the site. The dashboard shows them with short-lived signed links.
+
+IAM users (each limited to this bucket):
+- `kopisangit-dashboard` (Render): `ListBucket`, `GetBucketLocation`, `GetObject`, `PutObject`, `DeleteObject`
+- `kopisangit-build` (GitHub Actions): `ListBucket`, `GetBucketLocation`, `GetObject`
+
+Setup:
+1. AWS: create an access key for each IAM user (use case "Application running outside AWS").
+2. Render: New > Blueprint > this repo. It reads `render.yaml`. Fill in the `sync: false` values: the dashboard user's keys, `DJANGO_ALLOWED_HOSTS=<app>.onrender.com`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://<app>.onrender.com`, the owner's login, `GITHUB_DISPATCH_TOKEN`, `SITE_URL`.
+3. GitHub: Settings > Secrets and variables > Actions > Secrets: `MEDIA_S3_BUCKET=kopisangit-site`, `MEDIA_S3_REGION=ap-southeast-1`, and the **build** user's keys as `MEDIA_S3_ACCESS_KEY` / `MEDIA_S3_SECRET_KEY`.
+4. Open the dashboard, change something, press Publish, and watch the Actions run.
+
+Known limits:
+- **One writer at a time.** Litestream assumes one server writes the database. During a Render deploy the old and new copies overlap for a moment, so don't edit while a deploy is running.
+- **Render free sleeps** after 15 minutes idle. Waking takes about a minute, plus a few seconds to restore the database.
+- **Bucket versioning is on**, so Litestream's old backup pieces stay as old versions. Add a lifecycle rule ("Expire noncurrent versions after 30 days") to keep the bill at cents.
+- AWS credits for this account expired on 4 Dec 2026, so usage is billed. A US$1 budget alert is set up.
 
 ## GitHub Pages setup (both options)
 
