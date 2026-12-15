@@ -125,6 +125,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "dashboard:login"
 LOGIN_REDIRECT_URL = "dashboard:home"
 LOGOUT_REDIRECT_URL = "dashboard:login"
+PASSWORD_RESET_TIMEOUT = 7 * 24 * 60 * 60
 
 SITE_LANGUAGES = [("en", "EN"), ("id", "ID"), ("zh", "中文"), ("ko", "한국어")]
 

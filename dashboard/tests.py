@@ -432,3 +432,52 @@ class JourneyCardTests(TestCase):
         self.step.delete()
         self.assertFalse(JourneyCard.objects.exists())
 
+
+
+class LoginsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.admin = User.objects.create_superuser("jason", password="pw-123456!")
+        cls.editor = User.objects.create_user("owner", password="pw-123456!", is_staff=True)
+
+    def test_admin_sees_logins_page_and_menu_link(self):
+        self.client.force_login(self.admin)
+        response = self.client.get("/dashboard/logins/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'href="/dashboard/logins/"')
+
+    def test_editor_cannot_open_logins_or_see_the_link(self):
+        self.client.force_login(self.editor)
+        self.assertEqual(self.client.get("/dashboard/logins/").status_code, 302)
+        self.assertNotContains(self.client.get("/dashboard/"), 'href="/dashboard/logins/"')
+        self.assertEqual(self.client.post(f"/dashboard/logins/{self.admin.pk}/remove/").status_code, 302)
+        self.assertTrue(get_user_model().objects.filter(username="jason").exists())
+
+    def test_new_editor_sets_own_password_with_one_time_link(self):
+        self.client.force_login(self.admin)
+        response = self.client.post("/dashboard/logins/", {"username": "siti", "email": "siti@example.com"})
+        link = response.context["link"]
+        siti = get_user_model().objects.get(username="siti")
+        self.assertTrue(siti.is_staff)
+        self.assertFalse(siti.is_superuser)
+        self.assertFalse(siti.has_usable_password())
+        self.client.logout()
+        path = link.replace("http://testserver", "")
+        form_page = self.client.get(path, follow=True)
+        self.assertContains(form_page, "Choose your password")
+        self.client.post(form_page.redirect_chain[-1][0], {"new_password1": "Kopi-sangit-2027", "new_password2": "Kopi-sangit-2027"})
+        self.assertTrue(self.client.login(username="siti", password="Kopi-sangit-2027"))
+        self.client.logout()
+        self.assertContains(self.client.get(path, follow=True), "Link expired")
+
+    def test_editor_can_still_edit_content(self):
+        self.client.force_login(self.editor)
+        self.assertEqual(self.client.get("/dashboard/").status_code, 200)
+        self.assertEqual(self.client.get("/dashboard/publish/").status_code, 200)
+
+    def test_admin_can_remove_editor_but_not_admin(self):
+        self.client.force_login(self.admin)
+        self.client.post(f"/dashboard/logins/{self.editor.pk}/remove/")
+        self.assertFalse(get_user_model().objects.filter(username="owner").exists())
+        self.assertEqual(self.client.post(f"/dashboard/logins/{self.admin.pk}/remove/").status_code, 404)

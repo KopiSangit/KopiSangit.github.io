@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
-from . import views
+from . import logins, views
 
 app_name = "dashboard"
 
@@ -15,6 +15,14 @@ urlpatterns = [
         success_url=reverse_lazy("dashboard:password_done")), name="password"),
     path("account/done/", auth_views.PasswordChangeDoneView.as_view(
         template_name="dashboard/password_done.html"), name="password_done"),
+    path("logins/", logins.logins, name="logins"),
+    path("logins/<int:pk>/link/", logins.login_link, name="login_link"),
+    path("logins/<int:pk>/remove/", logins.login_remove, name="login_remove"),
+    path("set-password/<uidb64>/<token>/", auth_views.PasswordResetConfirmView.as_view(
+        template_name="dashboard/set_password.html",
+        success_url=reverse_lazy("dashboard:set_password_done")), name="set_password"),
+    path("set-password/done/", auth_views.PasswordResetCompleteView.as_view(
+        template_name="dashboard/set_password_done.html"), name="set_password_done"),
     path("contact/", views.contact, name="contact"),
     path("publish/", views.publish_page, name="publish"),
     path("edit/<slug:section>/", views.single, name="single"),

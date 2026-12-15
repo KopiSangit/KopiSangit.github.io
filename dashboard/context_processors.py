@@ -3,12 +3,16 @@ from django.urls import reverse
 
 from .sections import NAV
 
+ADMIN_ONLY = {"dashboard:logins"}
+
 
 def dashboard_nav(request):
     if not request.path.startswith("/dashboard/"):
         return {}
     items = []
     for label, name, kwargs in NAV:
+        if name in ADMIN_ONLY and not request.user.is_superuser:
+            continue
         url = reverse(name, kwargs=kwargs)
         active = request.path == url if name == "dashboard:home" else request.path.startswith(url)
         items.append({"label": label, "url": url, "active": active})

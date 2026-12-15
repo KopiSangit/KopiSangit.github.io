@@ -63,6 +63,7 @@ NAV = [
     ("Statistics", "dashboard:list", {"section": "statistics"}),
     ("Contact details", "dashboard:contact", {}),
     ("Publish", "dashboard:publish", {}),
+    ("Logins", "dashboard:logins", {}),
     ("Account", "dashboard:password", {}),
 ]
 
