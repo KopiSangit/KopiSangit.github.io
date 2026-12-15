@@ -18,6 +18,14 @@
                         <div class="product-card__roast">{{ p.roast_level }}</div>
                         <h3 class="product-card__name">{{ p.name }}</h3>
                         <p class="product-card__text">{{ p.description }}</p>
+                        {% if p.price %}
+                        <dl class="product-card__prices">
+                            <dt>{{ text.products_beans_label }}</dt>
+                            <dd><span class="product-card__price-value">{{ p.price|rupiah:p.language }}</span>{% if p.pack_grams %} {{ text.products_pack_label|with_grams:p.pack_grams }}{% endif %}</dd>
+                            <dt>{{ text.products_powder_label }}</dt>
+                            <dd><span class="product-card__price-value">{{ p.price|rupiah:p.language }}</span>{% if p.pack_grams %} {{ text.products_pack_label|with_grams:p.pack_grams }}{% endif %}</dd>
+                        </dl>
+                        {% endif %}
                         <div class="product-card__notes">
                             {% for note in p.note_list %}<span>{{ note }}</span>{% endfor %}
                         </div>

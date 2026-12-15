@@ -5,6 +5,23 @@ from django import template
 register = template.Library()
 
 
+@register.filter
+def rupiah(value, language="en"):
+    """{{ 150000|rupiah:"en" }} -> 'Rp150,000'; Indonesian uses dots: 'Rp150.000'."""
+    if value in (None, ""):
+        return ""
+    amount = f"{int(value):,}"
+    if language == "id":
+        amount = amount.replace(",", ".")
+    return f"Rp{amount}"
+
+
+@register.filter
+def with_grams(wording, grams):
+    """{{ "per {grams} g pack"|with_grams:120 }} -> 'per 120 g pack'."""
+    return wording.replace("{grams}", str(grams))
+
+
 @register.simple_tag(takes_context=True)
 def asset(context, path):
     """{% asset 'css/site.css' %} -> 'static/css/site.css' (or '../static/...')."""

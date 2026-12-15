@@ -70,6 +70,11 @@ class SiteText(LanguageModel):
     products_title = models.CharField("Products: title", max_length=120)
     products_description = models.TextField("Products: intro")
     products_cta = models.CharField("Products: order button", max_length=60)
+    # F2: words around each product's prices
+    products_beans_label = models.CharField("Products: 'Beans' label", max_length=40, blank=True, default="")
+    products_powder_label = models.CharField("Products: 'Powder' label", max_length=40, blank=True, default="")
+    products_pack_label = models.CharField("Products: pack size wording", max_length=60, blank=True, default="",
+                                           help_text="Shown after each price. {grams} becomes the pack size.")
 
     journey_eyebrow = models.CharField("Journey: small heading", max_length=80)
     journey_title = models.CharField("Journey: title", max_length=120)
@@ -185,6 +190,10 @@ class Product(OrderedLanguageModel):
     roast_level = models.CharField(max_length=60)
     description = models.TextField()
     notes = models.CharField("Tasting notes (comma separated)", max_length=255, blank=True)
+    price = models.PositiveIntegerField("Price in Rupiah (numbers only)", null=True, blank=True,
+                                        help_text="Price of one pack, e.g. 150000. Leave empty to hide the price.")
+    pack_grams = models.PositiveIntegerField("Pack size in grams", null=True, blank=True,
+                                             help_text="e.g. 120")
     image = models.ImageField(upload_to="products/", blank=True)
     is_active = models.BooleanField("Show on site", default=True)
 

@@ -14,6 +14,8 @@ from site_content.models import (
     AboutFeature, ContactDetails, Hero, JourneyCard, JourneyStep, Product, PublishLog, SiteText,
 )
 
+from site_content.templatetags.site_tags import rupiah
+
 from .sections import LIST, SINGLE
 
 
@@ -84,6 +86,14 @@ class DashboardTests(TestCase):
         self.client.post(f"/dashboard/list/journey/{first.pk}/delete/")
         self.assertEqual(list(JourneyStep.objects.filter(language="en").values_list("order", flat=True)), [1, 2, 3])
 
+    def test_edit_product_price(self):
+        product = Product.objects.get(language="en", order=1)
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "price", "pack_grams")}
+        data.update(price=150000, pack_grams=120, lang="en")
+        self.client.post(f"/dashboard/list/products/{product.pk}/", data)
+        product.refresh_from_db()
+        self.assertEqual((product.price, product.pack_grams), (150000, 120))
+
     def test_unknown_language_and_section(self):
         self.assertEqual(self.client.get("/dashboard/edit/hero/?lang=xx").status_code, 404)
         self.assertEqual(self.client.get("/dashboard/list/nope/").status_code, 404)
@@ -127,6 +137,31 @@ class PublicSiteTests(TestCase):
     def test_hidden_product(self):
         Product.objects.filter(name="Kopi Sangit Dark").update(is_active=False)
         self.assertNotContains(self.client.get("/"), "Kopi Sangit Dark")
+
+    def test_product_prices_show_in_every_language(self):
+        expected = {
+            "/": ("Beans", "Powder", "Rp150,000</span> per 120 g pack", "Rp180,000</span> per 150 g pack"),
+            "/id/": ("Biji", "Bubuk", "Rp150.000</span> per kemasan 120 g", "Rp180.000</span> per kemasan 150 g"),
+            "/zh/": ("咖啡豆", "咖啡粉", "Rp150,000</span> 每包 120 克", "Rp180,000</span> 每包 150 克"),
+            "/ko/": ("원두", "파우더", "Rp150,000</span> (120g 1팩 기준)", "Rp180,000</span> (150g 1팩 기준)"),
+        }
+        for url, (beans, powder, regular, excelsa) in expected.items():
+            with self.subTest(url=url):
+                page = self.client.get(url)
+                self.assertContains(page, f"<dt>{beans}</dt>", count=3)
+                self.assertContains(page, f"<dt>{powder}</dt>", count=3)
+                self.assertContains(page, regular, count=4)  # Regular + Dark, beans + powder
+                self.assertContains(page, excelsa, count=2)
+                self.assertNotContains(page, "kg")
+
+    def test_no_price_shows_nothing(self):
+        Product.objects.update(price=None)
+        self.assertNotContains(self.client.get("/"), "product-card__prices")
+
+    def test_rupiah_format(self):
+        self.assertEqual(rupiah(150000), "Rp150,000")
+        self.assertEqual(rupiah(1250000, "id"), "Rp1.250.000")
+        self.assertEqual(rupiah(None), "")
 
     def test_build_static_and_local_publish(self):
         tmp = Path(tempfile.mkdtemp())

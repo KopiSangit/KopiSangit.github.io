@@ -128,6 +128,10 @@ a { color: inherit; }
 .product-card__roast { font-size: 11px; color: var(--gold); letter-spacing: .2em; text-transform: uppercase; margin-bottom: 8px; }
 .product-card__name { font-family: var(--serif); font-size: 22px; margin-bottom: 12px; }
 .product-card__text { font-size: 14px; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
+.product-card__prices { font-size: 14px; line-height: 1.5; color: var(--muted); margin-bottom: 20px; }
+.product-card__prices dt { font-weight: 700; color: #F5E6C8; }
+.product-card__prices dd { margin: 0 0 8px; }
+.product-card__price-value { font-size: 18px; font-weight: 700; color: var(--gold); }
 .product-card__notes { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
 .product-card__notes span { border: 1px solid rgba(200,134,10,.4); color: var(--gold); font-size: 11px; padding: 4px 12px; letter-spacing: .05em; }
 .product-card__cta { display: inline-flex; padding: 10px 20px; border: 1px solid rgba(200,134,10,.5); color: var(--gold); text-decoration: none; font-size: 13px; font-weight: 600; letter-spacing: .05em; transition: all .2s; }
