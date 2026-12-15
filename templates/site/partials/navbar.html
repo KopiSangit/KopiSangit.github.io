@@ -1,6 +1,6 @@
 {% load site_tags %}<nav id="navbar" class="navbar">
     <div class="navbar__inner">
-        <a href="#" class="navbar__logo"><img src="{% media 'logo.png' %}" alt="Kopi Sangit" width="50" height="50"></a>
+        <a href="{{ home_href }}" class="navbar__logo"><img src="{% media 'logo.png' %}" alt="Kopi Sangit" width="50" height="50"></a>
 
         <div class="navbar__links desktop-only">
             {% for label, href in nav %}<a href="{{ href }}">{{ label }}</a>{% endfor %}

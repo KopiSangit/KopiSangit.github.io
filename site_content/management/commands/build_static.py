@@ -22,7 +22,7 @@ from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
 from django.test import RequestFactory
 
-from site_content.content import build_context, page_path
+from site_content.content import PRODUCTS_PAGE, build_context, page_path
 
 
 def storage_files(storage, path=""):
@@ -52,6 +52,15 @@ class Command(BaseCommand):
             context = build_context(code, root)
             context["static_build"] = True
             html = render_to_string("site/home.html", context, request=request)
+            target = out / sub / "index.html"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(html, encoding="utf-8")
+            self.stdout.write(f"  {target}")
+
+            sub = page_path(code) + PRODUCTS_PAGE
+            context = build_context(code, "../" * sub.count("/"), PRODUCTS_PAGE)
+            context["static_build"] = True
+            html = render_to_string("site/products.html", context, request=request)
             target = out / sub / "index.html"
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(html, encoding="utf-8")

@@ -1,14 +1,16 @@
-{% load site_tags %}<section id="produk" class="section section--dark">
+{% load site_tags %}<section id="produk" class="section section--dark{% if full %} products-page{% endif %}">
     <div class="container">
         <div class="section-head reveal">
             <div class="eyebrow">{{ text.products_eyebrow }}</div>
-            <h2 class="heading">{{ text.products_title }}</h2>
+            {% if full %}<h1 class="heading">{{ text.products_title }}</h1>{% else %}<h2 class="heading">{{ text.products_title }}</h2>{% endif %}
             <p class="section-head__text">{{ text.products_description }}</p>
         </div>
 
+        {% if full %}
         <div class="products">
             {% for p in products %}
-            <div class="reveal" style="transition-delay: {% widthratio forloop.counter0 1 15 %}0ms">
+            {% cycle 'beanie' 'noir' 'flora' as persona silent %}
+            <div class="reveal products__item" style="transition-delay: {% widthratio forloop.counter0 1 15 %}0ms">
                 <article class="product-card">
                     <div class="product-card__image">
                         <img src="{% media p.image %}" alt="{{ p.name }}" loading="lazy" decoding="async">
@@ -32,8 +34,12 @@
                         <a href="{{ whatsapp_link }}" target="_blank" rel="noreferrer" class="product-card__cta">{{ text.products_cta }} &rarr;</a>
                     </div>
                 </article>
+                {% if forloop.counter <= 3 %}<div class="products__perch"><img class="products__persona products__persona--{{ persona }}" src="{% asset 'img/personas/' %}{{ persona }}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"></div>{% endif %}
             </div>
             {% endfor %}
         </div>
+        {% else %}
+        <div class="products__more reveal"><a href="{{ products_href }}" class="btn btn--solid">{{ hero.cta_products }} &rarr;</a></div>
+        {% endif %}
     </div>
 </section>

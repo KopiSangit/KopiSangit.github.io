@@ -117,7 +117,7 @@ a { color: inherit; }
 .tagline p { font-family: var(--serif); font-style: italic; font-size: clamp(1.1rem, 3vw, 1.6rem); color: var(--bg); }
 
 /* ---------------------------------------------------------------- products */
-.products { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 24px; }
+.products { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; }
 .product-card { background: var(--card); overflow: hidden; transition: transform .3s; height: 100%; }
 .product-card:hover { transform: translateY(-4px); }
 .product-card__image { position: relative; overflow: hidden; }
@@ -136,6 +136,24 @@ a { color: inherit; }
 .product-card__notes span { border: 1px solid rgba(200,134,10,.4); color: var(--gold); font-size: 11px; padding: 4px 12px; letter-spacing: .05em; }
 .product-card__cta { display: inline-flex; padding: 10px 20px; border: 1px solid rgba(200,134,10,.5); color: var(--gold); text-decoration: none; font-size: 13px; font-weight: 600; letter-spacing: .05em; transition: all .2s; }
 .product-card__cta:hover { background: var(--gold); color: var(--bg); }
+.products { --s: 1; --perch: calc(132px * var(--s)); margin-top: calc(-40px * var(--s)); }
+.products__item { position: relative; isolation: isolate; padding-top: var(--perch); }
+.products__more { display: flex; justify-content: center; margin-top: -24px; }
+.section.products-page { padding-top: calc(72px + clamp(2.5rem, 6vw, 5rem)); }
+.products__item .product-card { position: relative; z-index: 1; }
+.products__perch { position: absolute; top: var(--perch); left: 0; right: 0; height: 0; }
+.products__persona { position: absolute; bottom: 0; height: auto; pointer-events: none; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); transition: bottom .3s; }
+.product-card:hover + .products__perch .products__persona { bottom: 4px; }
+.products__persona--beanie { right: 14px; width: calc(170px * var(--s)); z-index: 2; translate: 0 3%; transform-origin: 30% 100%; }
+.products__persona--noir { right: 22px; width: calc(160px * var(--s)); z-index: 0; translate: 0 14%; transform-origin: 50% 100%; }
+.products__persona--flora { right: 18px; width: calc(135px * var(--s)); z-index: 2; translate: 0 27%; transform-origin: 50% 70%; }
+.product-card:hover + .products__perch .products__persona--beanie { animation: persona-snooze 1.6s ease-in-out infinite; }
+.product-card:hover + .products__perch .products__persona--noir { animation: persona-flex .9s ease-in-out infinite; }
+.product-card:hover + .products__perch .products__persona--flora { animation: persona-swing 1.4s ease-in-out infinite; }
+@keyframes persona-snooze { 50% { transform: scale(1.03, .97); } }
+@keyframes persona-flex { 30% { transform: scale(1.08); } 60% { transform: scale(.98); } }
+@keyframes persona-swing { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .products__persona { animation: none !important; transition: none; } }
 
 /* ---------------------------------------------------------------- journey (F3: stages open their cards) */
 .journey { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
@@ -239,6 +257,8 @@ a { color: inherit; }
 @media (max-width: 1024px) {
     .journey { grid-template-columns: repeat(2, 1fr); }
     .stage-card--lead .stage-panel__head { flex-wrap: wrap; }
+    .products { --s: .85; --bleed: 2rem; grid-auto-columns: min(46%, 340px); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--bleed); margin-inline: calc(-1 * var(--bleed)); padding: 0 var(--bleed) 16px; scrollbar-width: thin; scrollbar-color: rgba(200,134,10,.5) transparent; }
+    .products__item { scroll-snap-align: start; }
 }
 @media (max-width: 768px) {
     .desktop-only { display: none !important; }
@@ -254,6 +274,7 @@ a { color: inherit; }
     .stage-card--feature { grid-template-columns: 1fr; }
     .stage-card__media { min-height: 0; aspect-ratio: 16 / 10; }
     .stage-card--feature .stage-card__body { padding: 20px; }
+    .products { --s: .7; --bleed: 1.25rem; grid-auto-columns: min(82%, 320px); gap: 16px; }
 }
 @media (max-width: 640px) {
     /* two stages per row keeps the opened cards close to the tapped stage (F7 makes this a swipe row) */

@@ -23,6 +23,9 @@ from .models import (
 )
 
 
+PRODUCTS_PAGE = "products/"
+
+
 def page_path(code):
     """Path of a language's page, relative to the site root ('' for the default language)."""
     default = settings.SITE_LANGUAGES[0][0]
@@ -76,29 +79,33 @@ def journey_stages(language, text):
     return stages
 
 
-def build_context(language, root=""):
+def build_context(language, root="", page=""):
     """`root` is the relative path back to the site root ('' or '../'), so the
     built pages also work from a sub-folder such as username.github.io/repo/."""
     text = SiteText.objects.filter(language=language).first()
     location = ContactDetails.objects.filter(pk=1).first() or ContactDetails()
     contacts = contact_methods(location, text)
     whatsapp = next((m["link"] for m in contacts if m["key"] == "whatsapp"), "#kontak")
+    home = root + page_path(language) if page else ""
     nav = []
     if text:
         nav = [
-            (text.nav_about, "#tentang"),
-            (text.nav_products, "#produk"),
-            (text.nav_journey, "#kebun"),
-            (text.nav_export, "#ekspor"),
-            (text.nav_contact, "#kontak"),
+            (text.nav_about, home + "#tentang"),
+            (text.nav_products, home + "#produk"),
+            (text.nav_journey, home + "#kebun"),
+            (text.nav_export, home + "#ekspor"),
+            (text.nav_contact, home + "#kontak"),
         ]
     languages = [
-        {"code": code, "label": label, "href": root + page_path(code), "active": code == language}
+        {"code": code, "label": label, "href": root + page_path(code) + page, "active": code == language}
         for code, label in settings.SITE_LANGUAGES
     ]
     return {
         "lang": language,
         "root": root,
+        "page": page,
+        "home_href": home or "#",
+        "products_href": root + page_path(language) + PRODUCTS_PAGE,
         "text": text,
         "copyright": (text.copyright.replace("{year}", str(date.today().year)) if text else ""),
         "opening_hours": [line.strip() for line in text.opening_hours.splitlines() if line.strip()] if text else [],

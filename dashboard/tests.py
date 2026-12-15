@@ -131,21 +131,21 @@ class PublicSiteTests(TestCase):
                 self.assertContains(page, map_link)
 
     def test_indonesian_page_has_no_english_product_text(self):
-        page = self.client.get("/id/")
+        page = self.client.get("/id/products/")
         for english in ("Medium Roast", "Dark Roast", "Dark Chocolate", "Smoky", "Fruity", "Wine-like", "Signature"):
             with self.subTest(english=english):
                 self.assertNotContains(page, english)
 
     def test_hidden_product(self):
         Product.objects.filter(name="Kopi Sangit Dark").update(is_active=False)
-        self.assertNotContains(self.client.get("/"), "Kopi Sangit Dark")
+        self.assertNotContains(self.client.get("/products/"), "Kopi Sangit Dark")
 
     def test_product_prices_show_in_every_language(self):
         expected = {
-            "/": ("Beans", "Powder", "Rp150,000</span> per 120 g pack", "Rp180,000</span> per 150 g pack"),
-            "/id/": ("Biji", "Bubuk", "Rp150.000</span> per kemasan 120 g", "Rp180.000</span> per kemasan 150 g"),
-            "/zh/": ("咖啡豆", "咖啡粉", "Rp150,000</span> 每包 120 克", "Rp180,000</span> 每包 150 克"),
-            "/ko/": ("원두", "파우더", "Rp150,000</span> (120g 1팩 기준)", "Rp180,000</span> (150g 1팩 기준)"),
+            "/products/": ("Beans", "Powder", "Rp150,000</span> per 120 g pack", "Rp180,000</span> per 150 g pack"),
+            "/id/products/": ("Biji", "Bubuk", "Rp150.000</span> per kemasan 120 g", "Rp180.000</span> per kemasan 150 g"),
+            "/zh/products/": ("咖啡豆", "咖啡粉", "Rp150,000</span> 每包 120 克", "Rp180,000</span> 每包 150 克"),
+            "/ko/products/": ("원두", "파우더", "Rp150,000</span> (120g 1팩 기준)", "Rp180,000</span> (150g 1팩 기준)"),
         }
         for url, (beans, powder, regular, excelsa) in expected.items():
             with self.subTest(url=url):
@@ -158,7 +158,39 @@ class PublicSiteTests(TestCase):
 
     def test_no_price_shows_nothing(self):
         Product.objects.update(price=None)
-        self.assertNotContains(self.client.get("/"), "product-card__prices")
+        self.assertNotContains(self.client.get("/products/"), "product-card__prices")
+
+    def test_home_links_to_products_page(self):
+        pages = {
+            "/": ("products/", "View Products"),
+            "/id/": ("../id/products/", "Lihat Produk"),
+            "/zh/": ("../zh/products/", "查看产品"),
+            "/ko/": ("../ko/products/", "제품 보기"),
+        }
+        for url, (href, label) in pages.items():
+            with self.subTest(url=url):
+                page = self.client.get(url)
+                self.assertContains(page, f'<a href="{href}" class="btn btn--solid">{label} &rarr;</a>')
+                self.assertNotContains(page, "product-card")
+
+    def test_products_page_in_every_language(self):
+        pages = {
+            "/products/": ("../static/css/site.css", "../#tentang", "../id/products/"),
+            "/id/products/": ("../../static/css/site.css", "../../id/#tentang", "../../zh/products/"),
+            "/zh/products/": ("../../static/css/site.css", "../../zh/#tentang", "../../products/"),
+            "/ko/products/": ("../../static/css/site.css", "../../ko/#tentang", "../../id/products/"),
+        }
+        for url, (css, about, other_lang) in pages.items():
+            with self.subTest(url=url):
+                page = self.client.get(url)
+                self.assertContains(page, 'class="product-card"', count=3)
+                self.assertContains(page, "products__persona--beanie")
+                self.assertContains(page, "products__persona--noir")
+                self.assertContains(page, "products__persona--flora")
+                self.assertContains(page, f'href="{css}"')
+                self.assertContains(page, f'href="{about}"')
+                self.assertContains(page, f'href="{other_lang}"')
+        self.assertEqual(self.client.get("/xx/products/").status_code, 404)
 
     def test_rupiah_format(self):
         self.assertEqual(rupiah(150000), "Rp150,000")
@@ -174,6 +206,8 @@ class PublicSiteTests(TestCase):
                 self.assertTrue(ok)
             self.assertTrue((tmp / "dist" / "index.html").exists())
             self.assertTrue((tmp / "dist" / "id" / "index.html").exists())
+            self.assertTrue((tmp / "dist" / "products" / "index.html").exists())
+            self.assertTrue((tmp / "dist" / "id" / "products" / "index.html").exists())
             self.assertTrue((tmp / "dist" / ".nojekyll").exists())
             self.assertTrue((tmp / "content" / "content.json").exists())
             self.assertEqual(PublishLog.objects.filter(ok=True).count(), 1)
@@ -193,8 +227,8 @@ class PublicSiteTests(TestCase):
             product = Product.objects.filter(language="en").order_by("order").first()
             Product.objects.filter(pk=product.pk).update(image="products/cloud.webp")
             call_command("build_static", out=str(out), stdout=StringIO())
-        html = (out / "index.html").read_text(encoding="utf-8")
-        self.assertIn('src="media/products/cloud.webp"', html)
+        html = (out / "products" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('src="../media/products/cloud.webp"', html)
         self.assertNotIn("bucket.example.com", html)
         self.assertEqual((out / "media" / "products" / "cloud.webp").read_bytes(), b"webp-bytes")
 
@@ -280,8 +314,9 @@ class ImageOptimisationTests(TestCase):
         self.assertIn('fetchpriority="high"', html)
         self.assertIn('hero/hero.webp', html)
         self.assertNotIn('.jpg"', html)
-        for marker in ('class="contact-card__icon"', 'class="contact-section__bg"', 'alt="Kopi Sangit Dark"'):
-            tag = html[html.rindex("<img", 0, html.index(marker)):]
+        products = self.client.get("/products/").content.decode()
+        for page, marker in ((html, 'class="contact-card__icon"'), (html, 'class="contact-section__bg"'), (products, 'alt="Kopi Sangit Dark"')):
+            tag = page[page.rindex("<img", 0, page.index(marker)):]
             self.assertIn('loading="lazy"', tag[:tag.index(">")], marker)
 
 
