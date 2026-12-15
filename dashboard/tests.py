@@ -140,7 +140,7 @@ class PublicSiteTests(TestCase):
     def test_pages(self):
         en = self.client.get("/")
         self.assertContains(en, "From Farm to Cup")
-        self.assertContains(en, "Visit us to buy in person, or contact us online.")
+        self.assertContains(en, "Buy our coffee at the plantation or order online.")
         self.assertNotContains(en, "export-card")
         self.assertNotContains(en, 'id="ekspor"')
         self.assertContains(en, "Bulk orders are available.")

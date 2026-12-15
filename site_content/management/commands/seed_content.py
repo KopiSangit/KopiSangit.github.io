@@ -21,7 +21,7 @@ CONTENT = {
     "en": {
         "text": dict(
             nav_about="About Us", nav_products="Products", nav_journey="Our Plantation",
-            nav_export="Buying & Export", nav_contact="Contact", nav_quiz="Personality Quiz", quiz_title="Find Your Coffee Personality",
+            nav_contact="Contact", nav_quiz="Personality Quiz", quiz_title="Find Your Coffee Personality",
             scroll_label="Scroll",
             tagline="Kopi Sangit Bawah Langit — where every sip tells a journey from earth to sky.",
             products_eyebrow="Our Products", products_title="Sangit Coffee Powder",
@@ -29,8 +29,7 @@ CONTENT = {
             products_cta="Order via WhatsApp",
             products_beans_label='Beans', products_powder_label='Powder', products_pack_label='per {grams} g pack',
             journey_eyebrow="Our Coffee Journey", journey_title="From Farm to Cup",
-            export_eyebrow="Buying & Export", export_title="Buy On-site or Online",
-            export_description="Visit us to buy in person, or contact us online. Export orders are welcome.\nBulk orders are available. Please contact us via WhatsApp for details.",
+            export_description="Buy our coffee at the plantation or order online. Export orders are welcome.\nBulk orders are available. Please contact us via WhatsApp for details.",
             contact_eyebrow="Contact", contact_title="Get in Touch",
             contact_description="We are ready to answer your questions about our products, prices, and partnership opportunities.",
             map_title="Our Location", map_link_label="Google Maps",
@@ -84,7 +83,7 @@ CONTENT = {
     "id": {
         "text": dict(
             nav_about="Tentang Kami", nav_products="Produk", nav_journey="Kebun Kami",
-            nav_export="Pembelian & Ekspor", nav_contact="Kontak", nav_quiz="Kuis Kepribadian", quiz_title="Temukan Kepribadian Kopimu",
+            nav_contact="Kontak", nav_quiz="Kuis Kepribadian", quiz_title="Temukan Kepribadian Kopimu",
             scroll_label="Gulir",
             tagline="Kopi Sangit Bawah Langit — di mana setiap tegukan menceritakan perjalanan dari bumi ke langit.",
             products_eyebrow="Produk Kami", products_title="Bubuk Kopi Sangit",
@@ -96,8 +95,7 @@ CONTENT = {
             journey_close="Tutup", journey_prev="Tahap sebelumnya", journey_next="Tahap berikutnya",
             journey_label_about="Tentang tahap ini", journey_label_how="Cara ditanam",
             journey_label_fact="Fakta menarik", journey_label_try="Coba di sini", journey_label_other="Info lainnya",
-            export_eyebrow="Pembelian & Ekspor", export_title="Beli di Lokasi atau Online",
-            export_description="Kunjungi kami untuk membeli langsung atau hubungi kami untuk pemesanan online. Pesanan ekspor juga tersedia.\nTersedia pembelian dalam jumlah besar. Silakan hubungi kami melalui WhatsApp untuk informasi lebih lanjut.",
+            export_description="Beli kopi langsung di kebun atau pesan secara online. Kami juga menerima pesanan ekspor.\nTersedia pembelian dalam jumlah besar. Silakan hubungi kami melalui WhatsApp untuk informasi lebih lanjut.",
             contact_eyebrow="Kontak", contact_title="Hubungi Kami",
             contact_description="Kami siap menjawab pertanyaan Anda tentang produk, harga, dan peluang kemitraan kami.",
             map_title="Lokasi Kami", map_link_label="Buka di Google Maps",
@@ -151,7 +149,7 @@ CONTENT = {
     "zh": {
         "text": dict(
             nav_about="关于我们", nav_products="产品", nav_journey="我们的种植园",
-            nav_export="购买与出口", nav_contact="联系我们", nav_quiz="性格测验", quiz_title="发现你的咖啡性格",
+            nav_contact="联系我们", nav_quiz="性格测验", quiz_title="发现你的咖啡性格",
             scroll_label="向下滚动",
             tagline="Kopi Sangit Bawah Langit —— 每一口咖啡，都讲述着从大地到天空的旅程。",
             products_eyebrow="我们的产品", products_title="Sangit 咖啡粉",
@@ -163,7 +161,6 @@ CONTENT = {
             journey_close="关闭", journey_prev="上一阶段", journey_next="下一阶段",
             journey_label_about="关于这个阶段", journey_label_how="种植方式",
             journey_label_fact="趣味知识", journey_label_try="现场体验", journey_label_other="其他信息",
-            export_eyebrow="购买与出口", export_title="现场购买或在线订购",
             export_description="可在种植园直接购买，也可在线订购。欢迎出口订单。\n我们提供批量采购服务，详情请通过 WhatsApp 联系我们。",
             contact_eyebrow="联系方式", contact_title="与我们联系",
             contact_description="我们随时解答您关于产品、价格和合作机会的问题。",
@@ -218,7 +215,7 @@ CONTENT = {
     "ko": {
         "text": dict(
             nav_about="회사 소개", nav_products="제품", nav_journey="우리 농장",
-            nav_export="구매 및 수출", nav_contact="연락처", nav_quiz="성격 테스트", quiz_title="나의 커피 성격 찾기",
+            nav_contact="연락처", nav_quiz="성격 테스트", quiz_title="나의 커피 성격 찾기",
             scroll_label="스크롤",
             tagline="Kopi Sangit Bawah Langit — 한 모금마다 땅에서 하늘까지의 여정을 이야기합니다.",
             products_eyebrow="우리 제품", products_title="Sangit 커피 파우더",
@@ -230,7 +227,6 @@ CONTENT = {
             journey_close="닫기", journey_prev="이전 단계", journey_next="다음 단계",
             journey_label_about="이 단계에 대해", journey_label_how="재배 방법",
             journey_label_fact="재미있는 사실", journey_label_try="여기서 체험하기", journey_label_other="알아두면 좋은 점",
-            export_eyebrow="구매 및 수출", export_title="현장 구매 또는 온라인 주문",
             export_description="농장에서 직접 구매하거나 온라인으로 주문하세요. 수출 주문도 환영합니다.\n대량 구매도 가능합니다. 자세한 내용은 WhatsApp으로 문의해 주세요.",
             contact_eyebrow="연락처", contact_title="문의하기",
             contact_description="제품, 가격, 파트너십 기회에 관한 궁금한 점에 언제든지 답해 드립니다.",

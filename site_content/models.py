@@ -61,7 +61,6 @@ class SiteText(LanguageModel):
     nav_about = models.CharField("Menu: about", max_length=60)
     nav_products = models.CharField("Menu: products", max_length=60)
     nav_journey = models.CharField("Menu: plantation / journey", max_length=60)
-    nav_export = models.CharField("Menu: export", max_length=60)
     nav_contact = models.CharField("Menu: contact", max_length=60)
     nav_quiz = models.CharField("Menu: personality quiz", max_length=60, default="Personality Quiz")
     quiz_title = models.CharField("Quiz page: title", max_length=120, default="Find Your Coffee Personality")
@@ -82,6 +81,7 @@ class SiteText(LanguageModel):
     products_eyebrow = models.CharField("Products: small heading", max_length=80)
     products_title = models.CharField("Products: title", max_length=120)
     products_description = models.TextField("Products: intro")
+    export_description = models.TextField("Products: buying info", blank=True, default="")
     products_cta = models.CharField("Products: order button", max_length=60)
     # F2: words around each product's prices
     products_beans_label = models.CharField("Products: 'Beans' label", max_length=40, blank=True, default="")
@@ -103,10 +103,6 @@ class SiteText(LanguageModel):
     journey_label_fact = models.CharField("Card label: fun fact", max_length=40, default="Fun fact")
     journey_label_try = models.CharField("Card label: try it here", max_length=40, default="Try it here")
     journey_label_other = models.CharField("Card label: other", max_length=40, default="Good to know")
-
-    export_eyebrow = models.CharField("Export: small heading", max_length=80)
-    export_title = models.CharField("Export: title", max_length=120)
-    export_description = models.TextField("Export: intro")
 
     contact_eyebrow = models.CharField("Contact: small heading", max_length=80)
     contact_title = models.CharField("Contact: title", max_length=120)
