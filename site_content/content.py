@@ -44,7 +44,7 @@ def contact_methods(c, text=None):
     ]
     if text and c.google_review_url:
         methods.append({"key": "review", "title": text.review_title, "detail": text.review_cta,
-                        "link": c.google_review_url, "icon": ""})
+                        "link": c.google_review_url, "icon": "contact/google.png"})
     return [m for m in methods if m["detail"].strip("@")]
 
 
