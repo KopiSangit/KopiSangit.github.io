@@ -249,7 +249,17 @@ class PublicSiteTests(TestCase):
             response = self.client.get(f"{prefix}/")
             self.assertContains(response, f'<a href="{href}" class="btn btn--solid">{label}</a>', html=True)
 
+    def test_farm_activities_in_every_language(self):
+        for prefix in ("", "/id", "/zh", "/ko"):
+            html = self.client.get(f"{prefix}/activities/").content.decode()
+            self.assertEqual(html.count('class="activity-card"'), 7)
+            self.assertEqual(html.count('class="activity-card__price"'), 12)
+        en = self.client.get("/activities/")
+        self.assertContains(en, "Coffee Farm Educational Tour")
+        self.assertContains(en, "IDR 300K for 15 bullets")
+
     def test_long_activity_description_is_cut_with_read_more(self):
+        Activity.objects.all().delete()
         long_text = " ".join(f"kata{i}" for i in range(1, 31))
         Activity.objects.create(language="id", order=1, title="Panjang", description=long_text)
         Activity.objects.create(language="id", order=2, title="Pendek", description="Cukup pendek.")
