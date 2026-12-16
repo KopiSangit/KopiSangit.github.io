@@ -556,14 +556,14 @@
   "pk": 1,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-16T02:50:43.150Z",
+    "updated_at": "2026-12-16T15:54:17.149Z",
     "order": 1,
     "name": "Kopi Sangit Regular",
     "badge": "Best Seller",
-    "roast_level": "Dark Roast",
-    "description": "Perfect for satisfying daily brewing.",
+    "roast_level": "Medium Roast",
+    "description": "Balanced flavor profile between mild acidity and full body. Perfect for satisfying daily brewing.",
     "notes": "Chocolate, Caramel, Slightly Sweet",
-    "price": 200000,
+    "price": 150000,
     "pack_grams": 120,
     "image": "products/regular.webp",
     "is_active": true
