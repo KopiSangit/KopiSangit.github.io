@@ -10,6 +10,7 @@ from django.forms import modelform_factory
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 
 from site_content import views as site_views
@@ -19,7 +20,7 @@ from site_content.models import LINK_NAME_WARNING, ContactDetails, PublishLog
 from . import publish as publisher
 from .fields import RupiahField, show_rupiah
 from .preview import can_use_dashboard
-from .sections import LIST, SINGLE
+from .sections import LIST, PARTS, SINGLE
 
 LANGS = settings.SITE_LANGUAGES
 
@@ -39,14 +40,18 @@ def _cfg(table, section):
     return table[section]
 
 
+def _set_accept(form, field):
+    for validator in form._meta.model._meta.get_field(field.name).validators:
+        if isinstance(validator, FileExtensionValidator):
+            field.field.widget.attrs.setdefault("accept", ",".join(f".{ext}" for ext in validator.allowed_extensions))
+
+
 def _groups(form):
     groups = {"Details": [], "Photo and video": [], "Visibility": []}
     for field in form:
         widget = field.field.widget
         if isinstance(widget, forms.FileInput):
-            for validator in form._meta.model._meta.get_field(field.name).validators:
-                if isinstance(validator, FileExtensionValidator):
-                    widget.attrs.setdefault("accept", ",".join(f".{ext}" for ext in validator.allowed_extensions))
+            _set_accept(form, field)
             groups["Photo and video"].append(field)
         elif isinstance(widget, forms.CheckboxInput):
             groups["Visibility"].append(field)
@@ -55,9 +60,14 @@ def _groups(form):
     return [(title, fields) for title, fields in groups.items() if fields]
 
 
+def _auto_publish(request):
+    return publisher.publish(request.user) if settings.AUTO_PUBLISH else None
+
+
 def _after_save(request):
-    if settings.AUTO_PUBLISH:
-        ok, msg = publisher.publish(request.user)
+    published = _auto_publish(request)
+    if published:
+        ok, msg = published
         (messages.success if ok else messages.error)(request, msg)
     else:
         messages.info(request, "Saved. Press Publish when you are ready to update the live site.")
@@ -103,6 +113,74 @@ def _add_warnings(form, cfg):
         if name in form.fields:
             form.fields[name].warning = text
     return form
+
+
+def _single_form(cfg, lang, data=None, files=None):
+    model = cfg["model"]
+    instance = model.objects.filter(language=lang).first() or model(language=lang)
+    return _form_class(model, cfg)(data, files, instance=instance)
+
+
+def _save_single(form, lang):
+    obj = form.save(commit=False)
+    obj.language = lang
+    obj.save()
+    return obj
+
+
+def _item_form(cfg, obj, parent, lang, data=None, files=None):
+    instance = obj
+    if obj is None:
+        model = cfg["model"]
+        scope = _scope(cfg, lang, parent)
+        instance = model(**scope)
+        instance.order = (model.objects.filter(**scope).aggregate(m=Max("order"))["m"] or 0) + 1
+    return _add_warnings(_form_class(cfg["model"], cfg)(data, files, instance=instance), cfg)
+
+
+def _link_change_warning(cfg, old_link, item):
+    if old_link and stage_link(item) != old_link:
+        return f"You changed the link name. {LINK_NAME_WARNING} New link: {stage_link(item)}"
+    return ""
+
+
+def _delete_item(cfg, obj):
+    lang, parent = obj.language, _parent(cfg, obj=obj)
+    with transaction.atomic():
+        obj.delete()
+        _renumber(cfg["model"], _scope(cfg, lang, parent))
+
+
+def _move_item(cfg, obj, direction):
+    model = cfg["model"]
+    scope = _scope(cfg, obj.language, _parent(cfg, obj=obj))
+    with transaction.atomic():
+        _renumber(model, scope)
+        obj.refresh_from_db()
+        target = obj.order - 1 if direction == "up" else obj.order + 1
+        other = model.objects.filter(order=target, **scope).first()
+        if other:
+            model.objects.filter(pk=other.pk).update(order=obj.order)
+            model.objects.filter(pk=obj.pk).update(order=target)
+            model.objects.filter(pk=obj.pk).first().save()
+
+
+CONTACT_FIELDS = [
+    "whatsapp_number", "whatsapp_display", "email", "instagram_handle",
+    "location_name", "location_address", "maps_link", "maps_embed", "google_review_url",
+    "quiz_whatsapp_message",
+]
+
+
+def _contact_form(data=None):
+    instance = ContactDetails.objects.filter(pk=1).first() or ContactDetails(pk=1)
+    return modelform_factory(ContactDetails, fields=CONTACT_FIELDS)(data, instance=instance)
+
+
+def _save_contact(form):
+    details = form.save(commit=False)
+    details.pk = 1
+    details.save()
 
 
 def _link_name_mismatches(model, lang):
@@ -151,14 +229,10 @@ def home(request):
 def single(request, section):
     cfg = _cfg(SINGLE, section)
     lang = _lang(request)
-    model = cfg["model"]
-    instance = model.objects.filter(language=lang).first() or model(language=lang)
-    Form = _form_class(model, cfg)
-    form = Form(request.POST or None, request.FILES or None, instance=instance)
+    form = _single_form(cfg, lang, request.POST or None, request.FILES or None)
+    instance = form.instance
     if request.method == "POST" and form.is_valid():
-        obj = form.save(commit=False)
-        obj.language = lang
-        obj.save()
+        _save_single(form, lang)
         _after_save(request)
         return redirect(f"{reverse('dashboard:single', args=[section])}?lang={lang}")
     return render(request, "dashboard/single.html", {
@@ -200,18 +274,14 @@ def item_edit(request, section, pk=None):
     obj = get_object_or_404(model, pk=pk) if pk else None
     parent = _parent(cfg, obj=obj) if obj else _parent(cfg, request)
     lang = obj.language if obj else (parent.language if parent is not None else _lang(request))
-    instance = obj
-    if obj is None:
-        scope = _scope(cfg, lang, parent)
-        instance = model(**scope)
-        instance.order = (model.objects.filter(**scope).aggregate(m=Max("order"))["m"] or 0) + 1
     old_link = stage_link(obj) if obj and cfg.get("links") else ""
-    form = _add_warnings(_form_class(model, cfg)(request.POST or None, request.FILES or None, instance=instance), cfg)
+    form = _item_form(cfg, obj, parent, lang, request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
         item = form.save()
         _after_save(request)
-        if old_link and stage_link(item) != old_link:
-            messages.warning(request, f"You changed the link name. {LINK_NAME_WARNING} New link: {stage_link(item)}")
+        warning = _link_change_warning(cfg, old_link, item)
+        if warning:
+            messages.warning(request, warning)
         return redirect(_list_url(section, lang, parent))
     return render(request, "dashboard/item_form.html", {
         "cfg": cfg, "section": section, "form": form, "lang": lang, "obj": obj,
@@ -225,9 +295,7 @@ def item_delete(request, section, pk):
     cfg = _cfg(LIST, section)
     obj = get_object_or_404(cfg["model"], pk=pk)
     lang, parent = obj.language, _parent(cfg, obj=obj)
-    with transaction.atomic():
-        obj.delete()
-        _renumber(cfg["model"], _scope(cfg, lang, parent))
+    _delete_item(cfg, obj)
     messages.success(request, f"Deleted the {cfg['item']}.")
     _after_save(request)
     return redirect(_list_url(section, lang, parent))
@@ -237,36 +305,16 @@ def item_delete(request, section, pk):
 @require_POST
 def item_move(request, section, pk, direction):
     cfg = _cfg(LIST, section)
-    model = cfg["model"]
-    obj = get_object_or_404(model, pk=pk)
-    parent = _parent(cfg, obj=obj)
-    scope = _scope(cfg, obj.language, parent)
-    with transaction.atomic():
-        _renumber(model, scope)
-        obj.refresh_from_db()
-        target = obj.order - 1 if direction == "up" else obj.order + 1
-        other = model.objects.filter(order=target, **scope).first()
-        if other:
-            model.objects.filter(pk=other.pk).update(order=obj.order)
-            model.objects.filter(pk=obj.pk).update(order=target)
-            model.objects.filter(pk=obj.pk).first().save()
-    return redirect(_list_url(section, obj.language, parent))
+    obj = get_object_or_404(cfg["model"], pk=pk)
+    _move_item(cfg, obj, direction)
+    return redirect(_list_url(section, obj.language, _parent(cfg, obj=obj)))
 
 
 @staff_member_required
 def contact(request):
-    instance = ContactDetails.objects.filter(pk=1).first() or ContactDetails(pk=1)
-    fields = [
-        "whatsapp_number", "whatsapp_display", "email", "instagram_handle",
-        "location_name", "location_address", "maps_link", "maps_embed", "google_review_url",
-        "quiz_whatsapp_message",
-    ]
-    Form = modelform_factory(ContactDetails, fields=fields)
-    form = Form(request.POST or None, instance=instance)
+    form = _contact_form(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        details = form.save(commit=False)
-        details.pk = 1
-        details.save()
+        _save_contact(form)
         _after_save(request)
         return redirect("dashboard:contact")
     return render(request, "dashboard/contact.html", {"form": form, "groups": _groups(form)})
@@ -289,9 +337,13 @@ def publish_page(request):
 PREVIEW_PAGES = {"": site_views.home, "products": site_views.products, "activities": site_views.activities}
 
 
+@xframe_options_sameorigin
 @staff_member_required
 def preview(request, lang=None, page=""):
     request.preview = True
+    if request.GET.get("edit") == "1":
+        request.preview_edit = [{"part": key, "title": cfg["title"], "selector": cfg["selector"]}
+                                for key, cfg in PARTS.items()]
     return PREVIEW_PAGES[page](request, lang)
 
 

@@ -21,4 +21,4 @@ def dashboard_nav(request):
 
 
 def preview(request):
-    return {"preview": getattr(request, "preview", False)}
+    return {"preview": getattr(request, "preview", False), "preview_edit": getattr(request, "preview_edit", None)}

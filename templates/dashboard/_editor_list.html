@@ -1,0 +1,12 @@
+<section class="ed-block{% if node.parent %} ed-block--nested{% endif %}" data-block="{{ node.key }}">
+    <div class="ed-block__head">
+        <h3 class="ed-block__title">{{ node.title }} <span class="ed-count">{{ node.items|length }}</span></h3>
+        {% if node.note %}<span class="ed-note" role="status">&#10003; {{ node.note }}</span>{% endif %}
+    </div>
+    {% if node.help %}<p class="ed-help">{{ node.help }}</p>{% endif %}
+    {% for note in node.notes %}<div class="message message--warning">{{ note }}</div>{% endfor %}
+    <div class="ed-list">
+        {% for item in node.items %}{% include "dashboard/_editor_node.html" with node=item %}{% empty %}<p class="ed-empty">{% if node.parent %}No cards yet. Visitors who tap this stage see only its photo and description.{% else %}Nothing here yet in this language.{% endif %}</p>{% endfor %}
+        {% include "dashboard/_editor_node.html" with node=node.new %}
+    </div>
+</section>
