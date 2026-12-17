@@ -1,15 +1,16 @@
+import json
 import os
 import shutil
 import tempfile
 from datetime import date
-from io import StringIO
+from io import BytesIO, StringIO
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 
 from site_content.models import (
     AboutFeature, Activity, ContactDetails, Hero, JourneyCard, JourneyStep, Product, PublishLog, QuizQuestion, QuizResult,
@@ -894,3 +895,85 @@ class LoginLockoutTests(TestCase):
         resp = self.client.post(f"/dashboard/logins/{self.admin.pk}/unlock/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/dashboard/login/", resp["Location"])
+
+
+class FakeDeepL:
+    def __init__(self, reply=None, error=None):
+        self.reply, self.error, self.requests = reply, error, []
+
+    def __call__(self, req, timeout=None):
+        from unittest import mock
+        self.requests.append(req)
+        if self.error:
+            raise self.error
+        body = json.loads(req.data)
+        texts = self.reply(body["text"]) if self.reply else [f"[{body['target_lang']}] {t}" for t in body["text"]]
+        resp = mock.MagicMock()
+        resp.__enter__.return_value = BytesIO(json.dumps({"translations": [{"text": t} for t in texts]}).encode())
+        return resp
+
+
+@override_settings(DEEPL_API_KEY="test-key:fx")
+class DeepLTests(SimpleTestCase):
+
+    def run_with(self, fake, texts, language):
+        from unittest import mock
+
+        from .translate import translate
+        with mock.patch("dashboard.translate.urllib.request.urlopen", fake):
+            return translate(texts, language)
+
+    def test_translates_into_the_target_language(self):
+        fake = FakeDeepL()
+        self.assertEqual(self.run_with(fake, ["Coffee bushes"], "id"), ["[ID] Coffee bushes"])
+        req = fake.requests[0]
+        self.assertEqual(req.full_url, "https://api-free.deepl.com/v2/translate")
+        self.assertEqual(req.get_header("Authorization"), "DeepL-Auth-Key test-key:fx")
+        self.assertEqual(json.loads(req.data)["source_lang"], "EN")
+
+    def test_chinese_is_simplified(self):
+        fake = FakeDeepL()
+        self.run_with(fake, ["Hello"], "zh")
+        self.assertEqual(json.loads(fake.requests[0].data)["target_lang"], "ZH-HANS")
+
+    @override_settings(DEEPL_API_KEY="paid-key")
+    def test_paid_key_uses_the_paid_address(self):
+        fake = FakeDeepL()
+        self.run_with(fake, ["Hello"], "ko")
+        self.assertEqual(fake.requests[0].full_url, "https://api.deepl.com/v2/translate")
+
+    def test_placeholders_and_symbols_survive(self):
+        fake = FakeDeepL(reply=lambda texts: texts)
+        result = self.run_with(fake, ["© {year} Kopi Sangit & Co <3", "Question {n} of {total}"], "id")
+        self.assertEqual(result, ["© {year} Kopi Sangit & Co <3", "Question {n} of {total}"])
+        sent = json.loads(fake.requests[0].data)["text"]
+        self.assertIn("<keep>{year}</keep>", sent[0])
+        self.assertIn("&amp; Co &lt;3", sent[0])
+
+    def test_empty_text_is_not_sent(self):
+        fake = FakeDeepL()
+        self.assertEqual(self.run_with(fake, ["", "  "], "id"), ["", "  "])
+        self.assertEqual(fake.requests, [])
+        self.assertEqual(self.run_with(fake, ["", "Hi"], "id"), ["", "[ID] Hi"])
+        self.assertEqual(json.loads(fake.requests[0].data)["text"], ["Hi"])
+
+    @override_settings(DEEPL_API_KEY="")
+    def test_missing_key_is_explained(self):
+        from .translate import TranslationError
+        with self.assertRaisesMessage(TranslationError, "DEEPL_API_KEY is missing"):
+            self.run_with(FakeDeepL(), ["Hello"], "id")
+
+    def test_used_up_allowance_is_explained(self):
+        import urllib.error
+
+        from .translate import TranslationError
+        error = urllib.error.HTTPError("https://api-free.deepl.com", 456, "Quota", {}, None)
+        with self.assertRaisesMessage(TranslationError, "free DeepL allowance is used up"):
+            self.run_with(FakeDeepL(error=error), ["Hello"], "id")
+
+    def test_offline_is_explained(self):
+        import urllib.error
+
+        from .translate import TranslationError
+        with self.assertRaisesMessage(TranslationError, "Could not reach DeepL"):
+            self.run_with(FakeDeepL(error=urllib.error.URLError("offline")), ["Hello"], "id")
