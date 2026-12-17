@@ -9,7 +9,7 @@
             {% for s in stages %}
             <div class="reveal" style="transition-delay: {% widthratio forloop.counter0 1 15 %}0ms">
                 <button type="button" class="journey__step {% cycle 'journey__step--a' 'journey__step--b' %}{% if forloop.first %} journey__step--first{% endif %}"
-                        id="step-{{ s.step.step_number }}" data-stage="{{ s.n }}" aria-expanded="false" aria-controls="stage-{{ s.n }}">
+                        data-stage="{{ s.name }}" aria-expanded="false" aria-controls="{{ s.name }}">
                     <span class="journey__number">{{ s.step.step_number }}</span>
                     {% if s.step.image %}<img class="journey__image" src="{% media s.step.image %}" alt="" loading="lazy" decoding="async">{% endif %}
                     <span class="journey__title">{{ s.step.title }}</span>
@@ -20,7 +20,7 @@
         </div>
 
         {% for s in stages %}
-        <div class="stage-panel" id="stage-{{ s.n }}" role="region" aria-labelledby="stage-{{ s.n }}-title" tabindex="-1">
+        <div class="stage-panel" id="{{ s.name }}"{% if s.step.legacy_number %} data-legacy="{{ s.step.legacy_number }}"{% endif %} role="region" aria-labelledby="stage-title-{{ s.name }}" tabindex="-1">
             <div class="stage-panel__cards">
                 <article class="stage-card stage-card--lead{% if s.step.image %} stage-card--feature{% endif %}">
                     {% if s.step.image %}<div class="stage-card__media"><img class="stage-card__image" src="{% media s.step.image %}" alt="{{ s.step.title }}" loading="lazy" decoding="async"></div>{% endif %}
@@ -28,7 +28,7 @@
                         <div class="stage-panel__head">
                             <div>
                                 <div class="eyebrow">{{ text.journey_stage }} {{ s.n }} / {{ stages|length }}</div>
-                                <h3 class="stage-panel__title" id="stage-{{ s.n }}-title">{{ s.step.title }}</h3>
+                                <h3 class="stage-panel__title" id="stage-title-{{ s.name }}">{{ s.step.title }}</h3>
                             </div>
                             <button type="button" class="stage-panel__close" data-close hidden>{{ text.journey_close }} <span aria-hidden="true">&times;</span></button>
                         </div>
@@ -47,8 +47,8 @@
             </div>
 
             <div class="stage-panel__nav">
-                {% if s.prev %}<a class="stage-panel__button" href="#stage-{{ s.prev }}" data-goto="{{ s.prev }}">&lsaquo; {{ text.journey_prev }}</a>{% else %}<span></span>{% endif %}
-                {% if s.next %}<a class="stage-panel__button stage-panel__button--solid" href="#stage-{{ s.next }}" data-goto="{{ s.next }}">{{ text.journey_next }} &rsaquo;</a>{% endif %}
+                {% if s.prev %}<a class="stage-panel__button" href="#{{ s.prev }}" data-goto="{{ s.prev }}">&lsaquo; {{ text.journey_prev }}</a>{% else %}<span></span>{% endif %}
+                {% if s.next %}<a class="stage-panel__button stage-panel__button--solid" href="#{{ s.next }}" data-goto="{{ s.next }}">{{ text.journey_next }} &rsaquo;</a>{% endif %}
             </div>
         </div>
         {% endfor %}

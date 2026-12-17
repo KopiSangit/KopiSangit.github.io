@@ -11,10 +11,12 @@ from django.utils import timezone
 from django.utils.text import capfirst
 from django.views.decorators.http import require_POST
 
-from site_content.models import ContactDetails, PublishLog
+from site_content.content import stage_link
+from site_content.models import LINK_NAME_WARNING, ContactDetails, PublishLog
 
 from . import publish as publisher
 from . import translate as translation
+from .fields import RupiahField, show_rupiah
 from .sections import LIST, SINGLE
 
 LANGS = settings.SITE_LANGUAGES
@@ -178,7 +180,35 @@ def _list_url(section, lang, parent):
     return f"{url}&parent={parent.pk}" if parent is not None else url
 
 
-def _cell(obj, name):
+def _form_class(model, cfg):
+    prices = {name: RupiahField for name in cfg.get("prices", ())}
+    return modelform_factory(model, fields=cfg["fields"], field_classes=prices)
+
+
+def _add_warnings(form, cfg):
+    for name, text in cfg.get("warnings", {}).items():
+        if name in form.fields:
+            form.fields[name].warning = text
+    return form
+
+
+def _link_name_mismatches(model, lang):
+    names = {}
+    for order, code, slug in model.objects.values_list("order", "language", "slug"):
+        names.setdefault(order, {})[code] = slug
+    notes = []
+    for order, by_lang in sorted(names.items()):
+        if lang in by_lang and len(set(by_lang.values())) > 1:
+            others = ", ".join(f"{code.upper()}: {slug}" for code, slug in sorted(by_lang.items()) if code != lang)
+            notes.append(f"Step {order:02d} has a different link name in other languages ({others}). "
+                         f"Its QR codes will differ per language; give it the same link name in every "
+                         f"language if you want one QR code for all.")
+    return notes
+
+
+def _cell(obj, name, cfg):
+    if name in cfg.get("prices", ()):
+        return show_rupiah(getattr(obj, name))
     display = getattr(obj, f"get_{name}_display", None)
     return display() if display else getattr(obj, name)
 
@@ -200,7 +230,6 @@ def home(request):
         "missing": missing,
         "unpublished": publisher.has_unpublished_changes(),
         "last_publish": publisher.last_publish(),
-        "github_mode": publisher.github_configured(),
         "site_url": settings.SITE_URL,
     })
 
@@ -211,7 +240,7 @@ def single(request, section):
     lang = _lang(request)
     model = cfg["model"]
     instance = model.objects.filter(language=lang).first() or model(language=lang)
-    Form = modelform_factory(model, fields=cfg["fields"])
+    Form = _form_class(model, cfg)
     form = Form(request.POST or None, request.FILES or None, instance=instance)
     if request.method == "POST" and form.is_valid():
         obj = form.save(commit=False)
@@ -248,15 +277,18 @@ def list_view(request, section):
     lang = parent.language if parent is not None else _lang(request)
     items = cfg["model"].objects.filter(**_scope(cfg, lang, parent)).order_by("order", "id")
     child = cfg.get("child")
+    names = {f.name: str(f.verbose_name) for f in cfg["model"]._meta.fields}
+    columns = [names.get(c, c.replace("_", " ")) for c in cfg["columns"]]
     rows = [{
         "obj": obj,
-        "cells": [_cell(obj, c) for c in cfg["columns"]],
+        "cells": [(_cell(obj, c, cfg), label) for c, label in zip(cfg["columns"], columns)],
         "child_count": getattr(obj, child["related"]).count() if child else None,
+        "link": stage_link(obj) if cfg.get("links") else "",
     } for obj in items]
-    columns = [c.replace("_", " ") for c in cfg["columns"]]
     return render(request, "dashboard/list.html", {
         "cfg": cfg, "section": section, "lang": lang, "rows": rows, "columns": columns,
         "image_cols": [i for i, c in enumerate(cfg["columns"]) if c == "image"],
+        "link_notes": _link_name_mismatches(cfg["model"], lang) if cfg.get("links") else [],
         "parent": parent,
         "parent_url": _list_url(cfg["parent"]["section"], lang, None) if parent is not None else "",
     })
@@ -269,21 +301,22 @@ def item_edit(request, section, pk=None):
     obj = get_object_or_404(model, pk=pk) if pk else None
     parent = _parent(cfg, obj=obj) if obj else _parent(cfg, request)
     lang = obj.language if obj else (parent.language if parent is not None else _lang(request))
-    Form = modelform_factory(model, fields=cfg["fields"])
-    form = Form(request.POST or None, request.FILES or None, instance=obj)
+    instance = obj
+    if obj is None:
+        scope = _scope(cfg, lang, parent)
+        instance = model(**scope)
+        instance.order = (model.objects.filter(**scope).aggregate(m=Max("order"))["m"] or 0) + 1
+    old_link = stage_link(obj) if obj and cfg.get("links") else ""
+    form = _add_warnings(_form_class(model, cfg)(request.POST or None, request.FILES or None, instance=instance), cfg)
     if request.method == "POST" and form.is_valid():
-        item = form.save(commit=False)
-        if not obj:
-            scope = _scope(cfg, lang, parent)
-            for field, value in scope.items():
-                setattr(item, field, value)
-            item.order = (model.objects.filter(**scope).aggregate(m=Max("order"))["m"] or 0) + 1
         with transaction.atomic():
-            item.save()
+            item = form.save()
             _sync_shared(cfg, item)
             _record_hand_edits(cfg, form, item)
         _translate_changes(request, cfg, form, item)
         _after_save(request)
+        if old_link and stage_link(item) != old_link:
+            messages.warning(request, f"You changed the link name. {LINK_NAME_WARNING} New link: {stage_link(item)}")
         return redirect(_list_url(section, lang, parent))
     return render(request, "dashboard/item_form.html", {
         "cfg": cfg, "section": section, "form": form, "lang": lang, "obj": obj,
@@ -362,8 +395,6 @@ def publish_page(request):
         (messages.success if ok else messages.error)(request, msg)
         return redirect("dashboard:publish")
     return render(request, "dashboard/publish.html", {
-        "github_mode": publisher.github_configured(),
-        "repo": settings.GITHUB_REPO,
         "unpublished": publisher.has_unpublished_changes(),
         "logs": PublishLog.objects.all()[:15],
         "auto": settings.AUTO_PUBLISH,

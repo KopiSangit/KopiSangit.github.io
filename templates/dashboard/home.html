@@ -12,7 +12,6 @@
         <p>The live site is up to date.</p>
         {% endif %}
         <small>Last published: {% if last_publish %}{{ last_publish.created_at|date:"j M Y, H:i" }} by {{ last_publish.user }}{% else %}never{% endif %}</small>
-        <small>Mode: {% if github_mode %}GitHub (automatic rebuild){% else %}local build (commit and push){% endif %}</small>
     </div>
 
     <div class="card">

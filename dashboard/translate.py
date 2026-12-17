@@ -27,7 +27,7 @@ def text_fields(cfg):
     fields = []
     for name in cfg["fields"]:
         field = cfg["model"]._meta.get_field(name)
-        if name in cfg.get("shared", ()) or field.choices:
+        if name in cfg.get("shared", ()) or name in cfg.get("untranslated", ()) or field.choices:
             continue
         if type(field) in (models.CharField, models.TextField):
             fields.append(name)

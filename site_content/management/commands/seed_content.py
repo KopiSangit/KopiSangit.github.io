@@ -7,6 +7,7 @@ from site_content.models import (
 )
 
 PRICES = {1: (150000, 120), 2: (150000, 120), 3: (180000, 150)}
+PRODUCT_BEANS = {1: "regular", 2: "dark", 3: "excelsa"}
 
 CONTENT = {
     "en": {
@@ -560,10 +561,11 @@ class Command(BaseCommand):
                 AboutFeature.objects.create(language=lang, order=i, icon=icon, title=title, description=desc)
             for i, (name, badge, roast, desc, notes, image) in enumerate(c["products"], 1):
                 price, grams = PRICES[i]
-                Product.objects.create(language=lang, order=i, name=name, badge=badge, roast_level=roast,
-                                       description=desc, notes=notes, price=price, pack_grams=grams, image=image)
+                Product.objects.create(language=lang, order=i, name=name, bean=PRODUCT_BEANS[i], badge=badge,
+                                       roast_level=roast, description=desc, notes=notes, price=price, powder_price=price, pack_grams=grams, image=image)
             for i, (title, desc, image) in enumerate(c["steps"], 1):
-                JourneyStep.objects.create(language=lang, order=i, title=title, description=desc, image=image)
+                JourneyStep.objects.create(language=lang, order=i, legacy_number=i, title=title, description=desc,
+                                           image=image)
             for i, (value, label) in enumerate(c["stats"], 1):
                 Statistic.objects.create(language=lang, order=i, value=value, label=label)
             seed_quiz(lang)
