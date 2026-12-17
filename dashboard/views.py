@@ -65,6 +65,57 @@ def _record_hand_edits(cfg, form, obj):
         translation.mark_hand_edited(obj, [f for f in form.changed_data if f in fields])
 
 
+def _save_translation(model, obj, fields, texts):
+    values, skipped = {}, []
+    for f, text in zip(fields, texts):
+        limit = model._meta.get_field(f).max_length
+        if limit and len(text) > limit:
+            skipped.append(f)
+        else:
+            values[f] = text
+    if values:
+        model.objects.filter(pk=obj.pk).update(**values, updated_at=timezone.now())
+    return list(values), skipped
+
+
+def _hand_labels(cfg, obj):
+    if obj is None or not obj.pk or obj.language == translation.SOURCE:
+        return []
+    hand = translation.hand_edited(obj)
+    return [capfirst(cfg["model"]._meta.get_field(f).verbose_name) for f in translation.text_fields(cfg) if f in hand]
+
+
+def _translate_context(cfg, obj):
+    can = bool(obj is not None and obj.pk and obj.language != translation.SOURCE and not cfg.get("parent"))
+    return {"can_translate": can, "hand_labels": _hand_labels(cfg, obj) if can else []}
+
+
+def _translate_from_source(request, cfg, obj):
+    if obj.language == translation.SOURCE or cfg.get("parent"):
+        raise Http404("Nothing to translate")
+    model = cfg["model"]
+    source = model.objects.filter(language=translation.SOURCE)
+    if hasattr(obj, "order"):
+        source = source.filter(order=obj.order)
+    source = source.first()
+    if source is None:
+        messages.error(request, "There is no English version of this to translate from.")
+        return
+    fields = translation.text_fields(cfg)
+    try:
+        texts = translation.translate([getattr(source, f) for f in fields], obj.language)
+    except translation.TranslationError as e:
+        messages.error(request, f"Nothing was changed. {e}")
+        return
+    saved, skipped = _save_translation(model, obj, fields, texts)
+    translation.clear_hand_edited(obj, saved)
+    messages.success(request, "Translated from English. Please read it through and correct anything that sounds wrong.")
+    if skipped:
+        labels = ", ".join(capfirst(model._meta.get_field(f).verbose_name) for f in skipped)
+        messages.warning(request, f"The translation was too long for: {labels}. Those kept their old text.")
+    _after_save(request)
+
+
 def _translate_changes(request, cfg, form, obj):
     if obj.language != translation.SOURCE or cfg.get("parent"):
         return
@@ -85,15 +136,9 @@ def _translate_changes(request, cfg, form, obj):
         except translation.TranslationError as e:
             messages.warning(request, f"Not translated into {names[other.language]} or the languages after it. {e}")
             break
-        values = {}
-        for f, text in zip(todo, texts):
-            limit = model._meta.get_field(f).max_length
-            if limit and len(text) > limit:
-                too_long.append(f"{names[other.language]}: {label(f)}")
-            else:
-                values[f] = text
-        if values:
-            model.objects.filter(pk=other.pk).update(**values, updated_at=timezone.now())
+        saved, skipped = _save_translation(model, other, todo, texts)
+        too_long += [f"{names[other.language]}: {label(f)}" for f in skipped]
+        if saved:
             done.append(names[other.language])
     if done:
         messages.success(request, f"Translated into {', '.join(done)}.")
@@ -180,7 +225,18 @@ def single(request, section):
         return redirect(f"{reverse('dashboard:single', args=[section])}?lang={lang}")
     return render(request, "dashboard/single.html", {
         "cfg": cfg, "section": section, "form": form, "lang": lang, "instance": instance,
+        **_translate_context(cfg, instance),
     })
+
+
+@staff_member_required
+@require_POST
+def single_translate(request, section):
+    cfg = _cfg(SINGLE, section)
+    lang = _lang(request)
+    obj = get_object_or_404(cfg["model"], language=lang)
+    _translate_from_source(request, cfg, obj)
+    return redirect(f"{reverse('dashboard:single', args=[section])}?lang={lang}")
 
 
 @staff_member_required
@@ -232,7 +288,17 @@ def item_edit(request, section, pk=None):
     return render(request, "dashboard/item_form.html", {
         "cfg": cfg, "section": section, "form": form, "lang": lang, "obj": obj,
         "parent": parent, "back_url": _list_url(section, lang, parent),
+        **_translate_context(cfg, obj),
     })
+
+
+@staff_member_required
+@require_POST
+def item_translate(request, section, pk):
+    cfg = _cfg(LIST, section)
+    obj = get_object_or_404(cfg["model"], pk=pk)
+    _translate_from_source(request, cfg, obj)
+    return redirect("dashboard:item_edit", section, pk)
 
 
 @staff_member_required

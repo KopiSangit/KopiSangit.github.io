@@ -11,4 +11,6 @@
     {% include "dashboard/_form_fields.html" %}
     <div class="form__actions"><button type="submit" class="button button--primary">Save {{ lang|upper }}</button></div>
 </form>
+{% url 'dashboard:single_translate' section as translate_url %}
+{% include "dashboard/_translate.html" %}
 {% endblock %}

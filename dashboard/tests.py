@@ -1121,3 +1121,82 @@ class TranslateOnSaveTests(TestCase):
                          {"card_type": "fact", "title": "Fun fact", "text": "Bees!"})
         self.assertEqual(JourneyCard.objects.filter(step=step).count(), 1)
         self.assertEqual(self.deepl.requests, [])
+
+@override_settings(DEEPL_API_KEY="test-key:fx")
+class TranslateButtonTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", verbosity=0)
+        cls.admin = get_user_model().objects.create_user("owner", password="pw-123456!", is_staff=True)
+
+    def setUp(self):
+        from unittest import mock
+        self.client.force_login(self.admin)
+        self.deepl = FakeDeepL()
+        patcher = mock.patch("dashboard.translate.urllib.request.urlopen", self.deepl)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.en = Product.objects.get(language="en", order=2)
+        self.id = Product.objects.get(language="id", order=2)
+
+    def test_button_only_on_other_languages(self):
+        self.assertContains(self.client.get(f"/dashboard/list/products/{self.id.pk}/"), "Translate from English")
+        self.assertContains(self.client.get("/dashboard/edit/hero/?lang=zh"), "Translate from English")
+        self.assertNotContains(self.client.get(f"/dashboard/list/products/{self.en.pk}/"), "Translate from English")
+        self.assertNotContains(self.client.get("/dashboard/edit/hero/?lang=en"), "Translate from English")
+        self.assertNotContains(self.client.get("/dashboard/list/products/new/?lang=id"), "Translate from English")
+        step = JourneyStep.objects.get(language="id", order=1)
+        card = JourneyCard.objects.create(step=step, card_type="fact", title="Fakta", text="Lebah!")
+        self.assertNotContains(self.client.get(f"/dashboard/list/journey-cards/{card.pk}/"), "Translate from English")
+
+    def test_page_lists_hand_corrected_fields(self):
+        from .translate import mark_hand_edited
+        mark_hand_edited(self.id, ["name", "description"])
+        page = self.client.get(f"/dashboard/list/products/{self.id.pk}/")
+        self.assertContains(page, "<strong>Name, Description</strong>", html=False)
+
+    def test_button_replaces_all_text_and_clears_marks(self):
+        from .translate import hand_edited, mark_hand_edited
+        mark_hand_edited(self.id, ["name"])
+        page = self.client.post(f"/dashboard/list/products/{self.id.pk}/translate/", follow=True)
+        self.assertRedirects(page, f"/dashboard/list/products/{self.id.pk}/")
+        self.id.refresh_from_db()
+        self.assertEqual(self.id.name, f"[ID] {self.en.name}")
+        self.assertEqual(self.id.description, f"[ID] {self.en.description}")
+        self.assertEqual(self.id.price, self.en.price)
+        self.assertEqual(hand_edited(self.id), set())
+        self.assertContains(page, "Translated from English.")
+
+    def test_single_section_button(self):
+        self.client.post("/dashboard/edit/hero/translate/", {"lang": "ko"})
+        en, ko = Hero.objects.get(language="en"), Hero.objects.get(language="ko")
+        self.assertEqual(ko.title, f"[KO] {en.title}")
+
+    def test_english_cannot_be_translated(self):
+        self.assertEqual(self.client.post(f"/dashboard/list/products/{self.en.pk}/translate/").status_code, 404)
+        self.assertEqual(self.client.post("/dashboard/edit/hero/translate/", {"lang": "en"}).status_code, 404)
+
+    def test_needs_post(self):
+        self.assertEqual(self.client.get(f"/dashboard/list/products/{self.id.pk}/translate/").status_code, 405)
+
+    def test_deepl_failure_changes_nothing(self):
+        import urllib.error
+        from .translate import hand_edited, mark_hand_edited
+        mark_hand_edited(self.id, ["name"])
+        self.deepl.error = urllib.error.URLError("offline")
+        page = self.client.post(f"/dashboard/list/products/{self.id.pk}/translate/", follow=True)
+        self.id.refresh_from_db()
+        self.assertEqual(self.id.name, "Kopi Sangit Hitam")
+        self.assertEqual(hand_edited(self.id), {"name"})
+        self.assertContains(page, "Nothing was changed. Could not reach DeepL.")
+
+    def test_too_long_field_keeps_text_and_mark(self):
+        from .translate import hand_edited, mark_hand_edited
+        mark_hand_edited(self.id, ["name", "description"])
+        self.deepl.reply = lambda texts: ["x" * 200 if t == self.en.name else f"[ID] {t}" for t in texts]
+        page = self.client.post(f"/dashboard/list/products/{self.id.pk}/translate/", follow=True)
+        self.id.refresh_from_db()
+        self.assertEqual(self.id.name, "Kopi Sangit Hitam")
+        self.assertEqual(self.id.description, f"[ID] {self.en.description}")
+        self.assertEqual(hand_edited(self.id), {"name"})
+        self.assertContains(page, "too long for: Name. Those kept their old text.")

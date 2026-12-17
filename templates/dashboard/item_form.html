@@ -10,4 +10,6 @@
     {% include "dashboard/_form_fields.html" %}
     <div class="form__actions"><button type="submit" class="button button--primary">Save</button></div>
 </form>
+{% if obj %}{% url 'dashboard:item_translate' section obj.pk as translate_url %}{% endif %}
+{% include "dashboard/_translate.html" %}
 {% endblock %}

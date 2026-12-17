@@ -29,10 +29,12 @@ urlpatterns = [
     path("contact/", views.contact, name="contact"),
     path("publish/", views.publish_page, name="publish"),
     path("edit/<slug:section>/", views.single, name="single"),
+    path("edit/<slug:section>/translate/", views.single_translate, name="single_translate"),
     path("list/<slug:section>/", views.list_view, name="list"),
     path("list/<slug:section>/new/", views.item_edit, name="item_new"),
     path("list/<slug:section>/<int:pk>/", views.item_edit, name="item_edit"),
     path("list/<slug:section>/<int:pk>/delete/", views.item_delete, name="item_delete"),
+    path("list/<slug:section>/<int:pk>/translate/", views.item_translate, name="item_translate"),
     path("list/<slug:section>/<int:pk>/<str:direction>/", views.item_move, name="item_move"),
 ]
 

@@ -47,8 +47,11 @@ def hand_edited(obj):
     return set(HandTranslation.objects.filter(model=_label(obj), object_id=obj.pk).values_list("field", flat=True))
 
 
-def clear_hand_edited(obj):
-    HandTranslation.objects.filter(model=_label(obj), object_id=obj.pk).delete()
+def clear_hand_edited(obj, fields=None):
+    marks = HandTranslation.objects.filter(model=_label(obj), object_id=obj.pk)
+    if fields is not None:
+        marks = marks.filter(field__in=fields)
+    marks.delete()
 
 
 def _endpoint(key):

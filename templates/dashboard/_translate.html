@@ -1,0 +1,12 @@
+{% if can_translate %}
+<form method="post" action="{{ translate_url }}" class="card form" data-confirm="Replace all the {{ lang|upper }} text on this page with a new translation of the English? Corrections made by hand will be lost.">
+    {% csrf_token %}
+    <input type="hidden" name="lang" value="{{ lang }}">
+    {% if hand_labels %}
+    <p class="help">Corrected by hand, so changes to the English leave these alone: <strong>{{ hand_labels|join:", " }}</strong>.</p>
+    {% else %}
+    <p class="help">None of this {{ lang|upper }} text was corrected by hand, so it is translated again whenever the English changes.</p>
+    {% endif %}
+    <div class="form__actions"><button type="submit" class="button">Translate from English</button></div>
+</form>
+{% endif %}
