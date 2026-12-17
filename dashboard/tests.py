@@ -2,6 +2,7 @@ import os
 import re
 import shutil
 import tempfile
+from unittest import mock
 from datetime import date
 from io import StringIO
 from pathlib import Path
@@ -683,6 +684,41 @@ class ImageOptimisationTests(TestCase):
         hero.save()
         with Image.open(self.media / hero.image.name) as im:
             self.assertEqual(im.size, (1920, 1280))
+
+    def test_giant_png_is_refused_before_processing(self):
+        from io import BytesIO
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        buf = BytesIO()
+        Image.new("1", (8000, 8000)).save(buf, "PNG")
+        self.client.force_login(self.admin)
+        product = Product.objects.get(language="en", name="Kopi Sangit Dark")
+        old = product.image.name
+        with mock.patch("site_content.models.to_webp") as to_webp:
+            resp = self.client.post(f"/dashboard/list/products/{product.pk}/", {
+                "name": product.name, "badge": product.badge, "roast_level": product.roast_level,
+                "description": product.description, "notes": product.notes, "is_active": "on",
+                "price": "150.000",
+                "image": SimpleUploadedFile("huge.png", buf.getvalue(), content_type="image/png"),
+            })
+        to_webp.assert_not_called()
+        self.assertContains(resp, "This photo is 8,000 × 8,000 pixels, too large to process.")
+        self.assertContains(resp, "under 50 megapixels")
+        product.refresh_from_db()
+        self.assertEqual(product.image.name, old)
+
+    def test_pixel_check_allows_normal_photos(self):
+        from io import BytesIO
+
+        from PIL import Image
+
+        from site_content.images import too_many_pixels
+        buf = BytesIO()
+        Image.new("RGB", (4000, 3000)).save(buf, "PNG")
+        self.assertIsNone(too_many_pixels(buf))
+        self.assertEqual(buf.tell(), 0)
+        self.assertIsNone(too_many_pixels(BytesIO(b"not an image")))
 
     def test_upload_over_limit_is_refused(self):
         from unittest import mock
