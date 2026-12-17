@@ -171,6 +171,26 @@ class DashboardTests(TestCase):
                 self.assertFormError(response.context["form"], "price", "Type the full price, e.g. 150.000")
                 self.assertEqual(product.price, 150000)
 
+    def test_dashboard_shows_beans_and_powder_price(self):
+        Product.objects.filter(language="en", order=1).update(powder_price=95000)
+        page = self.client.get("/dashboard/list/products/?lang=en")
+        self.assertContains(page, "<th>Beans price</th>", html=True)
+        self.assertContains(page, "<th>Powder price</th>", html=True)
+        self.assertContains(page, "Rp95.000")
+        form = self.client.get(f"/dashboard/list/products/{Product.objects.get(language='en', order=1).pk}/")
+        self.assertContains(form, "Beans price")
+        self.assertContains(form, "Leave empty if this coffee isn&#x27;t sold as powder.")
+        self.assertContains(form, 'value="95.000"')
+        product = Product.objects.get(language="en", order=1)
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "price", "powder_price")}
+        data.update(price="Rp 160.000", powder_price="", lang="en")
+        self.client.post(f"/dashboard/list/products/{product.pk}/", data)
+        product.refresh_from_db()
+        self.assertEqual((product.price, product.powder_price), (160000, None))
+        data.update(powder_price="9,5")
+        response = self.client.post(f"/dashboard/list/products/{product.pk}/", data)
+        self.assertFormError(response.context["form"], "powder_price", "Type the full price, e.g. 150.000")
+
     def test_price_list_shows_rupiah_with_dots(self):
         page = self.client.get("/dashboard/list/products/?lang=en")
         self.assertContains(page, "Rp150.000")
@@ -382,8 +402,40 @@ class PublicSiteTests(TestCase):
                 self.assertNotContains(page, "kg")
 
     def test_no_price_shows_nothing(self):
-        Product.objects.update(price=None)
+        Product.objects.update(price=None, powder_price=None)
         self.assertNotContains(self.client.get("/products/"), "product-card__prices")
+
+    def price_rows(self, url, name):
+        page = self.client.get(url).content.decode()
+        card = page[page.index(f">{name}</h3>"):]
+        card = card[:card.index("</article>")]
+        return re.findall(r"<dt>(.*?)</dt>\s*<dd><span class=\"product-card__price-value\">(.*?)</span>", card)
+
+    def test_beans_and_powder_prices_show_in_their_own_rows(self):
+        Product.objects.filter(name="Kopi Sangit Dark").update(price=150000, powder_price=95000)
+        self.assertEqual(self.price_rows("/products/", "Kopi Sangit Dark"),
+                         [("Beans", "Rp150,000"), ("Powder", "Rp95,000")])
+        Product.objects.filter(language="id", order=2).update(price=150000, powder_price=95000)
+        self.assertEqual(self.price_rows("/id/products/", Product.objects.get(language="id", order=2).name),
+                         [("Biji", "Rp150.000"), ("Bubuk", "Rp95.000")])
+
+    def test_empty_powder_price_hides_the_powder_row(self):
+        Product.objects.filter(name="Kopi Sangit Dark").update(powder_price=None)
+        self.assertEqual(self.price_rows("/products/", "Kopi Sangit Dark"), [("Beans", "Rp150,000")])
+        Product.objects.filter(name="Kopi Sangit Dark").update(price=None, powder_price=90000)
+        self.assertEqual(self.price_rows("/products/", "Kopi Sangit Dark"), [("Powder", "Rp90,000")])
+
+    def test_migration_copies_beans_price_to_powder(self):
+        from importlib import import_module
+
+        from django.apps import apps
+        migration = import_module("site_content.migrations.0018_product_powder_price")
+        Product.objects.filter(language="en", order=1).update(powder_price=None, price=123000)
+        Product.objects.filter(language="en", order=2).update(powder_price=None, price=None)
+        Product.objects.filter(language="en", order=3).update(powder_price=99000)
+        migration.copy_price_to_powder(apps, None)
+        self.assertEqual(list(Product.objects.filter(language="en").order_by("order").values_list("powder_price", flat=True)),
+                         [123000, None, 99000])
 
     def test_header_buttons_link_to_products_and_activities(self):
         pages = {

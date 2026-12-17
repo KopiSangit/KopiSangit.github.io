@@ -562,7 +562,7 @@ class Command(BaseCommand):
             for i, (name, badge, roast, desc, notes, image) in enumerate(c["products"], 1):
                 price, grams = PRICES[i]
                 Product.objects.create(language=lang, order=i, name=name, bean=PRODUCT_BEANS[i], badge=badge,
-                                       roast_level=roast, description=desc, notes=notes, price=price, pack_grams=grams, image=image)
+                                       roast_level=roast, description=desc, notes=notes, price=price, powder_price=price, pack_grams=grams, image=image)
             for i, (title, desc, image) in enumerate(c["steps"], 1):
                 JourneyStep.objects.create(language=lang, order=i, title=title, description=desc, image=image)
             for i, (value, label) in enumerate(c["stats"], 1):

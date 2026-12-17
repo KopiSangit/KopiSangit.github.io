@@ -138,7 +138,8 @@ def list_view(request, section):
         "cells": [_cell(obj, c, cfg) for c in cfg["columns"]],
         "child_count": getattr(obj, child["related"]).count() if child else None,
     } for obj in items]
-    columns = [c.replace("_", " ") for c in cfg["columns"]]
+    names = {f.name: str(f.verbose_name) for f in cfg["model"]._meta.fields}
+    columns = [names.get(c, c.replace("_", " ")) for c in cfg["columns"]]
     return render(request, "dashboard/list.html", {
         "cfg": cfg, "section": section, "lang": lang, "rows": rows, "columns": columns,
         "image_cols": [i for i, c in enumerate(cfg["columns"]) if c == "image"],

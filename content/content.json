@@ -565,6 +565,7 @@
     "description": "Balanced flavor profile between mild acidity and full body. Perfect for satisfying daily brewing.",
     "notes": "Chocolate, Caramel, Slightly Sweet",
     "price": 150000,
+    "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/regular.webp",
     "is_active": true
@@ -584,6 +585,7 @@
     "description": "Deep roast with strong and bold bitter taste. For brave souls who love strong coffee.",
     "notes": "Dark Chocolate, Smoky, Bold",
     "price": 150000,
+    "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/dark.webp",
     "is_active": true
@@ -603,6 +605,7 @@
     "description": "Local excelsa variety with unique character. Fruity and floral aroma that delights the senses.",
     "notes": "Fruity, Floral, Wine-like",
     "price": 180000,
+    "powder_price": 180000,
     "pack_grams": 150,
     "image": "products/excelsa.webp",
     "is_active": true
@@ -622,6 +625,7 @@
     "description": "Profil rasa seimbang antara keasaman ringan dan body yang penuh. Cocok untuk seduhan harian yang memuaskan.",
     "notes": "Cokelat, Karamel, Sedikit Manis",
     "price": 150000,
+    "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/regular.webp",
     "is_active": true
@@ -641,6 +645,7 @@
     "description": "Sangrai dalam, rasa pahit yang kuat dan berkarakter. Untuk jiwa-jiwa pemberani yang mencintai kopi pekat.",
     "notes": "Cokelat Hitam, Berasap, Kuat",
     "price": 150000,
+    "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/dark.webp",
     "is_active": true
@@ -660,6 +665,7 @@
     "description": "Varietas excelsa lokal dengan karakter unik. Aroma buah dan bunga yang memanjakan indera.",
     "notes": "Buah, Bunga, Seperti Anggur",
     "price": 180000,
+    "powder_price": 180000,
     "pack_grams": 150,
     "image": "products/excelsa.webp",
     "is_active": true
@@ -679,6 +685,7 @@
     "description": "在柔和酸度与饱满醇厚之间取得平衡，适合日常冲泡。",
     "notes": "巧克力, 焦糖, 微甜",
     "price": 150000,
+    "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/regular.webp",
     "is_active": true
@@ -698,6 +705,7 @@
     "description": "深度烘焙，苦味浓烈而鲜明，献给热爱浓咖啡的勇敢之人。",
     "notes": "黑巧克力, 烟熏, 浓烈",
     "price": 150000,
+    "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/dark.webp",
     "is_active": true
@@ -717,6 +725,7 @@
     "description": "本地 Excelsa 品种，风格独特，果香与花香令人愉悦。",
     "notes": "果香, 花香, 酒香",
     "price": 180000,
+    "powder_price": 180000,
     "pack_grams": 150,
     "image": "products/excelsa.webp",
     "is_active": true
@@ -736,6 +745,7 @@
     "description": "은은한 산미와 풍부한 바디감의 균형 잡힌 맛. 매일 즐기는 커피로 제격입니다.",
     "notes": "초콜릿, 캐러멜, 은은한 단맛",
     "price": 150000,
+    "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/regular.webp",
     "is_active": true
@@ -755,6 +765,7 @@
     "description": "깊게 로스팅하여 쓴맛이 강하고 진합니다. 진한 커피를 사랑하는 분께.",
     "notes": "다크 초콜릿, 스모키, 진한 맛",
     "price": 150000,
+    "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/dark.webp",
     "is_active": true
@@ -774,6 +785,7 @@
     "description": "독특한 개성의 로컬 엑셀사 품종. 과일과 꽃 향이 감각을 즐겁게 합니다.",
     "notes": "과일향, 꽃향, 와인 같은 풍미",
     "price": 180000,
+    "powder_price": 180000,
     "pack_grams": 150,
     "image": "products/excelsa.webp",
     "is_active": true
