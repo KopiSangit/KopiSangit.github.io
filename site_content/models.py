@@ -10,6 +10,9 @@ from .images import to_webp, webp_name
 LANGUAGE_CHOICES = [(code, label) for code, label in settings.SITE_LANGUAGES]
 
 
+BEANS = [("regular", "Regular"), ("dark", "Dark"), ("excelsa", "Excelsa")]
+
+
 class OptimizedImagesModel(models.Model):
 
     image_max_width = 1600
@@ -187,7 +190,10 @@ class AboutFeature(OrderedLanguageModel):
 
 class Product(OrderedLanguageModel):
     image_max_width = 800
+    PERSONAS = {"regular": "beanie", "dark": "noir", "excelsa": "flora"}
     name = models.CharField(max_length=120)
+    bean = models.CharField("Coffee", max_length=10, choices=BEANS, blank=True,
+                            help_text="Picks the cartoon persona on the card. Leave empty for no persona.")
     badge = models.CharField(max_length=40, blank=True)
     roast_level = models.CharField(max_length=60)
     description = models.TextField()
@@ -198,6 +204,10 @@ class Product(OrderedLanguageModel):
                                              help_text="e.g. 120")
     image = models.ImageField(upload_to="products/", blank=True)
     is_active = models.BooleanField("Show on site", default=True)
+
+    @property
+    def persona(self):
+        return self.PERSONAS.get(self.bean, "")
 
     def note_list(self):
         return [n.strip() for n in self.notes.split(",") if n.strip()]
@@ -247,9 +257,6 @@ class JourneyCard(OrderedLanguageModel):
 
     def __str__(self):
         return self.title
-
-
-BEANS = [("regular", "Regular"), ("dark", "Dark"), ("excelsa", "Excelsa")]
 
 
 class QuizQuestion(OrderedLanguageModel):

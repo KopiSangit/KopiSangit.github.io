@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import tempfile
 from datetime import date
@@ -376,6 +377,16 @@ class PublicSiteTests(TestCase):
                 self.assertContains(page, f'href="{about}"')
                 self.assertContains(page, f'href="{other_lang}"')
         self.assertEqual(self.client.get("/xx/products/").status_code, 404)
+
+    def test_persona_follows_the_product_not_its_position(self):
+        Product.objects.filter(language="en", name="Kopi Sangit Regular").update(order=3)
+        Product.objects.filter(language="en", name="Kopi Sangit Excelsa").update(order=1)
+        Product.objects.create(language="en", order=4, name="Kopi Sangit Honey", roast_level="Light",
+                               description="New")
+        page = self.client.get("/products/").content.decode()
+        self.assertEqual(re.findall(r"products__persona--(\w+)", page), ["flora", "noir", "beanie"])
+        self.assertLess(page.index("Kopi Sangit Excelsa"), page.index("products__persona--flora"))
+        self.assertLess(page.index("products__persona--flora"), page.index("Kopi Sangit Dark"))
 
     def test_rupiah_format(self):
         self.assertEqual(rupiah(150000), "Rp150,000")
