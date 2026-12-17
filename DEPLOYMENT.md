@@ -8,6 +8,7 @@ Last checked: 15 Dec 2026. Hosted and maintained by Jason.
 |---|---|---|---|
 | Public site | https://kopisangit.pages.dev | Cloudflare Pages, project `kopisangit` | Live |
 | Dashboard (owner edits here) | https://kopisangit-dashboard.onrender.com/dashboard/ | Render, free web service, Singapore | Live |
+| Dashboard preview (saved, not yet published) | https://kopisangit-dashboard.onrender.com/dashboard/preview/ | Same server, login needed. Every other address on this server goes to the live site | Live |
 | Photos + database backup | `s3://kopisangit-site/` (`media/`, `db/`) | AWS S3, Singapore | Live |
 | Build and deploy robot | `.github/workflows/deploy.yml` | GitHub Actions | Passing |
 | Code | https://github.com/KopiSangit/KopiSangit.github.io | GitHub, KopiSangit organization | Public repo (the name is historical; GitHub Pages is off) |

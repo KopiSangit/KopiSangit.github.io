@@ -210,3 +210,89 @@
         }
     });
 })();
+
+(function () {
+    var videos = document.querySelectorAll('video.products__persona');
+    if (!videos.length || !window.HTMLCanvasElement) return;
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var DARK = 18;
+    var EDGE = 2;
+
+    function clearBackground(data, w, h) {
+        var seen = new Uint8Array(w * h);
+        var stack = new Int32Array(w * h);
+        var top = 0;
+        function push(i, edge) {
+            if (seen[i]) return;
+            seen[i] = 1;
+            var p = i * 4;
+            if (edge || Math.max(data[p], data[p + 1], data[p + 2]) < DARK) stack[top++] = i;
+        }
+        for (var b = 0; b < EDGE; b++) {
+            for (var x = 0; x < w; x++) { push(b * w + x, true); push((h - 1 - b) * w + x, true); }
+            for (var y = 0; y < h; y++) { push(y * w + b, true); push(y * w + w - 1 - b, true); }
+        }
+        while (top) {
+            var i = stack[--top];
+            data[i * 4 + 3] = 0;
+            var cx = i % w;
+            if (cx > 0) push(i - 1);
+            if (cx < w - 1) push(i + 1);
+            if (i >= w) push(i - w);
+            if (i < w * (h - 1)) push(i + w);
+        }
+    }
+
+    videos.forEach(function (video) {
+        var canvas = document.createElement('canvas');
+        canvas.className = 'products__persona products__persona--canvas';
+        canvas.setAttribute('aria-hidden', 'true');
+        var ctx = canvas.getContext('2d', { willReadFrequently: true });
+        var ready = false;
+
+        function size() {
+            var ratio = Math.min(window.devicePixelRatio || 1, 2);
+            var height = Math.round(canvas.getBoundingClientRect().height * ratio) || 320;
+            canvas.height = height;
+            canvas.width = Math.round(height * video.videoWidth / video.videoHeight);
+        }
+
+        function draw() {
+            if (!video.videoWidth) return;
+            if (!ready) {
+                canvas.style.aspectRatio = video.videoWidth + ' / ' + video.videoHeight;
+                video.parentNode.insertBefore(canvas, video);
+                size();
+                ready = true;
+            }
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            try {
+                var frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            } catch (e) {
+                canvas.remove();
+                video.classList.remove('is-hidden');
+                return false;
+            }
+            clearBackground(frame.data, canvas.width, canvas.height);
+            ctx.putImageData(frame, 0, 0);
+            video.classList.add('is-hidden');
+            return true;
+        }
+
+        function loop() {
+            if (draw() === false) return;
+            if (still) return;
+            if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(loop);
+            else window.requestAnimationFrame(loop);
+        }
+
+        if (still) { video.removeAttribute('autoplay'); video.pause(); }
+        if (video.readyState >= 2) loop();
+        else video.addEventListener('loadeddata', loop, { once: true });
+        if (!still) {
+            var playing = video.play();
+            if (playing && playing.catch) playing.catch(function () {});
+        }
+        window.addEventListener('resize', function () { if (ready) { size(); draw(); } });
+    });
+})();

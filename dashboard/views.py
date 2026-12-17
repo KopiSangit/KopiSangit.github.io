@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import user_passes_test
 from django.db import transaction
 from django.db.models import Max
 from django import forms
+from django.core.files.storage import default_storage
 from django.core.validators import FileExtensionValidator
 from django.forms import modelform_factory
 from django.http import Http404
@@ -13,6 +14,7 @@ from django.utils import timezone
 from django.utils.text import capfirst
 from django.views.decorators.http import require_POST
 
+from site_content import views as site_views
 from site_content.content import stage_link
 from site_content.models import LINK_NAME_WARNING, ContactDetails, PublishLog
 
@@ -420,3 +422,19 @@ def publish_page(request):
         "auto": settings.AUTO_PUBLISH,
     })
 
+
+
+PREVIEW_PAGES = {"": site_views.home, "products": site_views.products, "activities": site_views.activities}
+
+
+@staff_member_required
+def preview(request, lang=None, page=""):
+    request.preview = True
+    return PREVIEW_PAGES[page](request, lang)
+
+
+def preview_file(request, path, folder):
+    if folder == "MEDIA_URL":
+        return redirect(default_storage.url(path))
+    query = request.META.get("QUERY_STRING")
+    return redirect("/" + settings.STATIC_URL.lstrip("/") + path + (f"?{query}" if query else ""))

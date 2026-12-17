@@ -25,6 +25,7 @@ from .sections import LIST, SINGLE
 override_settings(DEEPL_API_KEY="").enable()
 
 
+@override_settings(PUBLIC_PAGES_REDIRECT=False)
 class DashboardTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -277,7 +278,7 @@ class DashboardTests(TestCase):
         self.assertEqual(self.client.get("/dashboard/list/nope/").status_code, 404)
 
 
-@override_settings(PUBLIC_PAGES_STAFF_ONLY=False)
+@override_settings(PUBLIC_PAGES_REDIRECT=False)
 class PublicSiteTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -617,7 +618,7 @@ class PublicSiteTests(TestCase):
             self.assertIn("0 uploaded", again.getvalue())
 
 
-@override_settings(PUBLIC_PAGES_STAFF_ONLY=False)
+@override_settings(PUBLIC_PAGES_REDIRECT=False)
 class ImageOptimisationTests(TestCase):
 
     @classmethod
@@ -744,7 +745,7 @@ class ImageOptimisationTests(TestCase):
         self.assertEqual(product.image.name, old)
 
 
-@override_settings(PUBLIC_PAGES_STAFF_ONLY=False)
+@override_settings(PUBLIC_PAGES_REDIRECT=False)
 class ContactSectionTests(TestCase):
 
     @classmethod
@@ -821,6 +822,7 @@ class ContactSectionTests(TestCase):
 NAMES = ["coffee-bushes", "manual-roasting", "machine-roasting", "stingless-bees"]
 
 
+@override_settings(PUBLIC_PAGES_REDIRECT=False)
 class JourneyCardTests(TestCase):
 
     @classmethod
@@ -899,6 +901,7 @@ class JourneyCardTests(TestCase):
         self.assertFalse(JourneyCard.objects.exists())
 
 
+@override_settings(PUBLIC_PAGES_REDIRECT=False)
 class JourneyLinkNameTests(TestCase):
 
     @classmethod
@@ -1641,30 +1644,34 @@ class DraftPreviewTests(TestCase):
         cls.editor = users.create_user("siti", password="x", is_staff=True)
         cls.visitor = users.create_user("visitor", password="x")
 
-    def test_visitors_go_to_the_live_site(self):
-        for path in ["/", "/id/", "/products/", "/id/activities/", "/?ref=qr-table"]:
-            with self.subTest(path=path):
-                response = self.client.get(path)
-                self.assertEqual(response.status_code, 302)
-                self.assertEqual(response["Location"], f"https://kopisangit.pages.dev{path}")
+    def test_public_pages_always_go_to_the_live_site(self):
+        for user in [None, self.visitor, self.editor]:
+            if user:
+                self.client.force_login(user)
+            for path in ["/", "/id/", "/products/", "/id/activities/", "/?ref=qr-table"]:
+                with self.subTest(path=path, user=user):
+                    response = self.client.get(path)
+                    self.assertEqual(response.status_code, 302)
+                    self.assertEqual(response["Location"], f"https://kopisangit.pages.dev{path}")
 
-    def test_logged_in_non_staff_goes_to_the_live_site(self):
-        self.client.force_login(self.visitor)
-        response = self.client.get("/id/products/")
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response["Location"], "https://kopisangit.pages.dev/id/products/")
+    def test_without_site_url_public_pages_go_to_the_dashboard(self):
+        with override_settings(SITE_URL=""):
+            response = self.client.get("/id/")
+        self.assertRedirects(response, "/dashboard/", fetch_redirect_response=False)
 
-    def test_inactive_staff_goes_to_the_live_site(self):
-        self.editor.is_active = False
-        self.editor.save()
-        self.client.force_login(self.editor)
-        self.assertEqual(self.client.get("/").status_code, 302)
+    def test_preview_needs_a_dashboard_login(self):
+        for user in [None, self.visitor]:
+            if user:
+                self.client.force_login(user)
+            response = self.client.get("/dashboard/preview/id/")
+            self.assertEqual(response.status_code, 302)
+            self.assertIn("/dashboard/login/", response["Location"])
 
     def test_staff_sees_the_preview_with_a_bar(self):
         self.client.force_login(self.editor)
-        for path in ["/", "/id/", "/products/", "/id/activities/"]:
+        for path in ["", "id/", "products/", "id/activities/", "ko/products/"]:
             with self.subTest(path=path):
-                response = self.client.get(path)
+                response = self.client.get(f"/dashboard/preview/{path}")
                 self.assertContains(response, self.BAR)
                 self.assertContains(response, 'href="/dashboard/"')
                 self.assertContains(response, '<meta name="robots" content="noindex, nofollow">')
@@ -1672,12 +1679,26 @@ class DraftPreviewTests(TestCase):
     def test_staff_sees_drafts(self):
         Hero.objects.filter(language="en").update(title="Draft title")
         self.client.force_login(self.editor)
-        self.assertContains(self.client.get("/"), "Draft title")
+        self.assertContains(self.client.get("/dashboard/preview/"), "Draft title")
 
-    def test_without_site_url_visitors_are_sent_to_login(self):
-        with override_settings(SITE_URL=""):
-            response = self.client.get("/id/")
-        self.assertRedirects(response, "/dashboard/login/?next=/id/", fetch_redirect_response=False)
+    def test_preview_links_stay_in_the_preview(self):
+        self.client.force_login(self.editor)
+        html = self.client.get("/dashboard/preview/id/").content.decode()
+        self.assertIn('static/css/site.css', html)
+        response = self.client.get("/dashboard/preview/static/css/site.css")
+        self.assertEqual(response["Location"], "/static/css/site.css")
+        response = self.client.get("/dashboard/preview/media/products/a.jpg")
+        self.assertEqual(response["Location"], "/media/products/a.jpg")
+
+    def test_unknown_preview_language_is_404(self):
+        self.client.force_login(self.editor)
+        self.assertEqual(self.client.get("/dashboard/preview/xx/").status_code, 404)
+
+    def test_dashboard_buttons_point_to_preview_and_live_site(self):
+        self.client.force_login(self.editor)
+        html = self.client.get("/dashboard/").content.decode()
+        self.assertIn('href="/dashboard/preview/id/"', html)
+        self.assertIn('href="https://kopisangit.pages.dev/" target="_blank">View site', html)
 
     def test_every_response_is_noindex(self):
         self.client.force_login(self.editor)
