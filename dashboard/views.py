@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import user_passes_test
 from django.db import transaction
 from django.db.models import Max
 from django import forms
+from django.core.files.storage import default_storage
 from django.core.validators import FileExtensionValidator
 from django.forms import modelform_factory
 from django.http import Http404
@@ -295,6 +296,7 @@ def preview(request, lang=None, page=""):
 
 
 def preview_file(request, path, folder):
-    base = getattr(settings, folder)
+    if folder == "MEDIA_URL":
+        return redirect(default_storage.url(path))
     query = request.META.get("QUERY_STRING")
-    return redirect(("" if base.startswith(("/", "http")) else "/") + base + path + (f"?{query}" if query else ""))
+    return redirect("/" + settings.STATIC_URL.lstrip("/") + path + (f"?{query}" if query else ""))
