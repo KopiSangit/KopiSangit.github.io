@@ -139,6 +139,8 @@ a { color: inherit; }
 .products__perch { position: absolute; top: var(--perch); left: 0; right: 0; height: 0; }
 .products__persona { position: absolute; right: 12px; bottom: 0; width: auto; height: var(--perch); max-width: 70%; pointer-events: none; mix-blend-mode: lighten; transition: bottom .3s; }
 .product-card:hover + .products__perch .products__persona { bottom: 4px; }
+.products__persona--canvas { mix-blend-mode: normal; }
+.products__persona.is-hidden { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .products__persona { transition: none; } }
 
 .activities-page { min-height: 60vh; padding-top: calc(clamp(4rem, 8vw, 8rem) + 40px); }
