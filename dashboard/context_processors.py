@@ -16,7 +16,8 @@ def dashboard_nav(request):
         url = reverse(name, kwargs=kwargs)
         active = request.path == url if name == "dashboard:home" else request.path.startswith(url)
         items.append({"label": label, "url": url, "active": active})
-    return {"dashboard_nav": items, "site_languages": settings.SITE_LANGUAGES}
+    return {"dashboard_nav": items, "site_languages": settings.SITE_LANGUAGES,
+            "live_site_url": settings.SITE_URL or reverse("dashboard:preview")}
 
 
 def preview(request):

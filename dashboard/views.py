@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from site_content import views as site_views
 from site_content.content import stage_link
 from site_content.models import LINK_NAME_WARNING, ContactDetails, PublishLog
 
@@ -282,3 +283,18 @@ def publish_page(request):
         "auto": settings.AUTO_PUBLISH,
     })
 
+
+
+PREVIEW_PAGES = {"": site_views.home, "products": site_views.products, "activities": site_views.activities}
+
+
+@staff_member_required
+def preview(request, lang=None, page=""):
+    request.preview = True
+    return PREVIEW_PAGES[page](request, lang)
+
+
+def preview_file(request, path, folder):
+    base = getattr(settings, folder)
+    query = request.META.get("QUERY_STRING")
+    return redirect(("" if base.startswith(("/", "http")) else "/") + base + path + (f"?{query}" if query else ""))

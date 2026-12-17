@@ -17,7 +17,7 @@
     <div class="card">
         <h2>Preview</h2>
         <p>See the page with your latest saved changes:</p>
-        <p>{% for code, label in site_languages %}<a class="button" href="/{% if not forloop.first %}{{ code }}/{% endif %}" target="_blank">{{ label }} page</a> {% endfor %}</p>
+        <p>{% for code, label in site_languages %}<a class="button" href="{% url 'dashboard:preview' %}{% if not forloop.first %}{{ code }}/{% endif %}" target="_blank">{{ label }} page</a> {% endfor %}</p>
         {% if site_url %}<small>Live site: <a href="{{ site_url }}" target="_blank">{{ site_url }}</a></small>{% endif %}
     </div>
 </div>
