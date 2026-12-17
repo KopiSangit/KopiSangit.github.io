@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
 from django.test import RequestFactory
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
 from site_content.content import ACTIVITIES_PAGE, PRODUCTS_PAGE, SHARE_IMAGE, build_context, page_path
 from site_content.models import Hero
@@ -47,6 +47,9 @@ HEADERS = """/*
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 """
 
+SHARE_SIZE = (1200, 630)
+SHARE_LOGO = 380
+
 PAGES = (("", "site/home.html"), (PRODUCTS_PAGE, "site/products.html"), (ACTIVITIES_PAGE, "site/activities.html"))
 
 
@@ -58,16 +61,41 @@ def storage_files(storage, path=""):
         yield from storage_files(storage, f"{path}/{folder}" if path else folder)
 
 
+def logo_file(media_dir):
+    for path in (media_dir / "logo.png", Path(settings.BASE_DIR) / "static" / "img" / "logo.png"):
+        if path.exists():
+            return path
+    return None
+
+
 def share_image(media_dir):
     hero = Hero.objects.exclude(image="").first()
     source = media_dir / hero.image.name if hero else None
-    if not source or not source.exists():
-        source = media_dir / "logo.png"
-    if not source.exists():
+    logo = logo_file(media_dir)
+    if source and source.exists():
+        with Image.open(source) as img:
+            card = ImageOps.fit(img.convert("RGB"), SHARE_SIZE).filter(ImageFilter.GaussianBlur(6))
+        card = ImageEnhance.Brightness(card).enhance(0.45)
+    elif logo:
+        card = Image.new("RGB", SHARE_SIZE, (43, 29, 20))
+    else:
         return
-    with Image.open(source) as img:
-        card = ImageOps.fit(img.convert("RGB"), (1200, 630))
-        card.save(media_dir / SHARE_IMAGE, "JPEG", quality=82, optimize=True)
+    if logo:
+        with Image.open(logo) as img:
+            mark = img.convert("RGB").resize((SHARE_LOGO, SHARE_LOGO), Image.Resampling.LANCZOS)
+        mask = mark.convert("L").point(lambda v: 0 if v < 38 else min(255, (v - 38) * 6))
+        card.paste(mark, ((SHARE_SIZE[0] - SHARE_LOGO) // 2, (SHARE_SIZE[1] - SHARE_LOGO) // 2), mask)
+    card.save(media_dir / SHARE_IMAGE, "JPEG", quality=85, optimize=True)
+
+
+def site_icons(out, media_dir):
+    logo = logo_file(media_dir)
+    if not logo:
+        return
+    with Image.open(logo) as img:
+        icon = img.convert("RGB")
+        icon.save(out / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
+        icon.resize((180, 180), Image.Resampling.LANCZOS).save(out / "apple-touch-icon.png")
 
 
 def sitemap(site):
@@ -120,6 +148,7 @@ class Command(BaseCommand):
                     target.write_bytes(source.read())
 
         share_image(out / "media")
+        site_icons(out, out / "media")
         site = settings.SITE_URL.rstrip("/")
         robots = "User-agent: *\nAllow: /\n"
         if site:

@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ text.seo_title }}{% endblock %}</title>
     <meta name="description" content="{{ text.footer_description }}">
-    <link rel="icon" href="{% media 'logo.png' %}" type="image/png">
-    <link rel="apple-touch-icon" href="{% media 'logo.png' %}">
+    {% if static_build %}<link rel="icon" href="{{ root }}favicon.ico" sizes="48x48">
+    <link rel="apple-touch-icon" href="{{ root }}apple-touch-icon.png">
+    {% endif %}<link rel="icon" href="{% media 'logo.png' %}" type="image/png" sizes="192x192">
     {% if seo %}{% for code, url in seo.alternates %}<link rel="alternate" hreflang="{{ code }}" href="{{ url }}">
     {% endfor %}<link rel="alternate" hreflang="x-default" href="{{ seo.default_url }}">
     <link rel="canonical" href="{{ seo.page_url }}">
@@ -15,6 +16,9 @@
     <meta property="og:description" content="{{ text.footer_description }}">
     <meta property="og:url" content="{{ seo.page_url }}">
     <meta property="og:image" content="{{ seo.image_url }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:type" content="image/jpeg">
     <meta property="og:locale" content="{{ seo.locale }}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ text.seo_title }}">

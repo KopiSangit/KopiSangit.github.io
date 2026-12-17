@@ -47,6 +47,8 @@ Not used: Supabase (pauses quiet projects), AWS RDS (bills every hour, even when
 | Admin | Jason (`admin`) | Everything, plus the Logins page |
 | Editor | The owner | Edit content and Publish |
 
+After 5 wrong passwords a login locks for 15 minutes; an admin can unlock it at once on the Logins page. Photos are converted to WebP and resized on upload (1920 px for full-width photos, 800 px for cards); files over 20 MB are refused.
+
 Admins add editors on the Logins page. The editor gets a one-time link (valid 7 days) to choose their own password. `DJANGO_SUPERUSER_*` in Render only creates the admin login if it's missing.
 
 ## Secrets (never in code)

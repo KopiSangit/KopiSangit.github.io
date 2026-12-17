@@ -180,11 +180,9 @@ Pick these up if there's time, or hand them to the owner as notes. **Bold = wort
 
 **Code**
 - **A product without a photo shows a broken image:** `templates/site/partials/products.html` has no fallback image (journey steps do).
-- **No size limit on uploads:** a 10 MB phone photo goes straight onto the site. Validate or resize on upload (pairs with F8).
 - Replaced photos are never deleted: the old file stays in `media/`, gets copied into every build and stays in git history. Clean `media/` up before hand-over.
 - Visitors aren't sent to their own language automatically: a Chinese or Korean tourist lands on English. A small "中文?" hint based on the browser language could fit into F1.
 - `seed_content.py` goes out of date once content is edited; `content/content.json` is the real source. Don't run `seed_content --reset` on a database with real edits.
-- If the dashboard is ever hosted: there's no login rate-limiting, and `DJANGO_DEBUG` must be set to `false` there.
 - Your laptop runs Python 3.14, while the GitHub build uses 3.13. Harmless now, but use features that work on both.
 
 ## Timeline
