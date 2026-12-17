@@ -568,6 +568,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/regular.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -588,6 +589,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/dark.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -608,6 +610,7 @@
     "powder_price": 180000,
     "pack_grams": 150,
     "image": "products/excelsa.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -628,6 +631,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/regular.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -648,6 +652,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/dark.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -668,6 +673,7 @@
     "powder_price": 180000,
     "pack_grams": 150,
     "image": "products/excelsa.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -688,6 +694,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/regular.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -708,6 +715,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/dark.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -728,6 +736,7 @@
     "powder_price": 180000,
     "pack_grams": 150,
     "image": "products/excelsa.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -748,6 +757,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/regular.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -768,6 +778,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/dark.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -788,6 +799,7 @@
     "powder_price": 180000,
     "pack_grams": 150,
     "image": "products/excelsa.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
