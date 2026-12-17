@@ -36,7 +36,7 @@ LIST = {
                  "help": "Coffee products. Untick 'Show on site' to hide one without deleting it.",
                  "fields": ["name", "bean", "badge", "roast_level", "description", "notes", "price", "pack_grams",
                             "image", "is_active"],
-                 "columns": ["image", "name", "roast_level", "price", "is_active"]},
+                 "columns": ["image", "name", "roast_level", "price", "is_active"], "prices": ["price"]},
     "journey": {"model": JourneyStep, "title": "Journey steps", "item": "step",
                 "help": "'From Farm to Cup' process steps. Numbers (01, 02 ...) follow the order. "
                         "Visitors tap a step to open its cards: press Cards to add them. "

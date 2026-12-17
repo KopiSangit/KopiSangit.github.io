@@ -142,6 +142,51 @@ class DashboardTests(TestCase):
         product.refresh_from_db()
         self.assertEqual((product.price, product.pack_grams), (150000, 120))
 
+    def post_price(self, price):
+        product = Product.objects.get(language="en", order=1)
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"]
+                if f not in ("image", "price", "pack_grams", "powder_price")}
+        data.update(price=price, pack_grams=120, lang="en")
+        response = self.client.post(f"/dashboard/list/products/{product.pk}/", data)
+        product.refresh_from_db()
+        return response, product
+
+    def test_price_accepts_indonesian_and_english_writing(self):
+        for typed in ("150.000", "150,000", "Rp 150.000", "Rp150.000", "rp. 150.000", "150000", " 150.000 "):
+            with self.subTest(typed=typed):
+                Product.objects.filter(language="en", order=1).update(price=1)
+                response, product = self.post_price(typed)
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(product.price, 150000)
+        response, product = self.post_price("1.250.000")
+        self.assertEqual(product.price, 1250000)
+        response, product = self.post_price("")
+        self.assertIsNone(product.price)
+
+    def test_price_refuses_decimals_and_odd_grouping(self):
+        for typed in ("150.5", "15.00.0", "1,5", "150.000,00", "1.500,000", "abc", "-150.000", "150 000"):
+            with self.subTest(typed=typed):
+                response, product = self.post_price(typed)
+                self.assertEqual(response.status_code, 200)
+                self.assertFormError(response.context["form"], "price", "Type the full price, e.g. 150.000")
+                self.assertEqual(product.price, 150000)
+
+    def test_price_list_shows_rupiah_with_dots(self):
+        page = self.client.get("/dashboard/list/products/?lang=en")
+        self.assertContains(page, "Rp150.000")
+        self.assertContains(page, "Rp180.000")
+        self.assertNotContains(page, "150000")
+
+    def test_price_round_trip_resubmits_unchanged(self):
+        product = Product.objects.get(language="en", order=1)
+        page = self.client.get(f"/dashboard/list/products/{product.pk}/")
+        shown = page.context["form"]["price"].value()
+        self.assertContains(page, 'value="150.000"')
+        self.assertContains(page, 'type="text" name="price"')
+        response, product = self.post_price(page.context["form"]["price"].field.prepare_value(shown))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(product.price, 150000)
+
     def test_unknown_language_and_section(self):
         self.assertEqual(self.client.get("/dashboard/edit/hero/?lang=xx").status_code, 404)
         self.assertEqual(self.client.get("/dashboard/list/nope/").status_code, 404)

@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 from site_content.models import ContactDetails, PublishLog
 
 from . import publish as publisher
+from .fields import RupiahField, show_rupiah
 from .sections import LIST, SINGLE
 
 LANGS = settings.SITE_LANGUAGES
@@ -70,7 +71,14 @@ def _list_url(section, lang, parent):
     return f"{url}&parent={parent.pk}" if parent is not None else url
 
 
-def _cell(obj, name):
+def _form_class(model, cfg):
+    prices = {name: RupiahField for name in cfg.get("prices", ())}
+    return modelform_factory(model, fields=cfg["fields"], field_classes=prices)
+
+
+def _cell(obj, name, cfg):
+    if name in cfg.get("prices", ()):
+        return show_rupiah(getattr(obj, name))
     display = getattr(obj, f"get_{name}_display", None)
     return display() if display else getattr(obj, name)
 
@@ -103,7 +111,7 @@ def single(request, section):
     lang = _lang(request)
     model = cfg["model"]
     instance = model.objects.filter(language=lang).first() or model(language=lang)
-    Form = modelform_factory(model, fields=cfg["fields"])
+    Form = _form_class(model, cfg)
     form = Form(request.POST or None, request.FILES or None, instance=instance)
     if request.method == "POST" and form.is_valid():
         obj = form.save(commit=False)
@@ -127,7 +135,7 @@ def list_view(request, section):
     child = cfg.get("child")
     rows = [{
         "obj": obj,
-        "cells": [_cell(obj, c) for c in cfg["columns"]],
+        "cells": [_cell(obj, c, cfg) for c in cfg["columns"]],
         "child_count": getattr(obj, child["related"]).count() if child else None,
     } for obj in items]
     columns = [c.replace("_", " ") for c in cfg["columns"]]
@@ -146,7 +154,7 @@ def item_edit(request, section, pk=None):
     obj = get_object_or_404(model, pk=pk) if pk else None
     parent = _parent(cfg, obj=obj) if obj else _parent(cfg, request)
     lang = obj.language if obj else (parent.language if parent is not None else _lang(request))
-    Form = modelform_factory(model, fields=cfg["fields"])
+    Form = _form_class(model, cfg)
     form = Form(request.POST or None, request.FILES or None, instance=obj)
     if request.method == "POST" and form.is_valid():
         item = form.save(commit=False)

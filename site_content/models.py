@@ -214,8 +214,8 @@ class Product(OrderedLanguageModel):
     roast_level = models.CharField(max_length=60)
     description = models.TextField()
     notes = models.CharField("Tasting notes (comma separated)", max_length=255, blank=True)
-    price = models.PositiveIntegerField("Price in Rupiah (numbers only)", null=True, blank=True,
-                                        help_text="Price of one pack, e.g. 150000. Leave empty to hide the price.")
+    price = models.PositiveIntegerField("Price in Rupiah", null=True, blank=True,
+                                        help_text="Price of one pack, e.g. 150.000. Leave empty to hide the price.")
     pack_grams = models.PositiveIntegerField("Pack size in grams", null=True, blank=True,
                                              help_text="e.g. 120")
     image = models.ImageField(upload_to="products/", blank=True)
