@@ -54,6 +54,28 @@ class DashboardTests(TestCase):
         self.client.post("/dashboard/edit/hero/?lang=en", data)
         self.assertEqual(Hero.objects.get(language="en").title, "New title")
 
+    def test_product_price_and_visibility_are_shared_by_every_language(self):
+        product = Product.objects.get(language="en", order=2)
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "is_active")}
+        data.update(price=99000, pack_grams=250)
+        self.client.post(f"/dashboard/list/products/{product.pk}/", data)
+        names = {}
+        for p in Product.objects.filter(order=2):
+            self.assertEqual((p.price, p.pack_grams, p.is_active), (99000, 250, False), p.language)
+            names[p.language] = p.name
+        self.assertEqual(names["id"], "Kopi Sangit Hitam")
+        self.assertEqual(Product.objects.filter(order=1, price=99000).count(), 0)
+
+    def test_activity_price_text_stays_per_language(self):
+        activity = Activity.objects.get(language="en", order=1)
+        others = dict(Activity.objects.filter(order=1).exclude(language="en").values_list("language", "price"))
+        data = {f: getattr(activity, f) for f in LIST["activities"]["fields"] if f != "image"}
+        data.update(price="IDR 90K per person", is_active="")
+        self.client.post(f"/dashboard/list/activities/{activity.pk}/", data)
+        for a in Activity.objects.filter(order=1).exclude(language="en"):
+            self.assertEqual(a.price, others[a.language])
+            self.assertFalse(a.is_active)
+
     def test_hero_buttons_are_not_owner_editable(self):
         response = self.client.get("/dashboard/edit/hero/?lang=en")
         self.assertNotIn("cta_products", response.context["form"].fields)
@@ -475,6 +497,21 @@ class ImageOptimisationTests(TestCase):
         self.assertTrue(product.image.name.endswith(".webp"), product.image.name)
         with Image.open(self.media / product.image.name) as im:
             self.assertEqual((im.format, im.size), ("WEBP", (800, 533)))
+
+    def test_new_photo_is_used_in_every_language(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.client.force_login(self.admin)
+        before = dict(Hero.objects.values_list("language", "description"))
+        hero = Hero.objects.get(language="id")
+        data = {f: getattr(hero, f) for f in SINGLE["hero"]["fields"] if f != "image"}
+        data.update(description="Deskripsi baru",
+                    image=SimpleUploadedFile("farm.jpg", self.jpeg(400, 300), content_type="image/jpeg"))
+        self.client.post("/dashboard/edit/hero/?lang=id", data)
+        hero.refresh_from_db()
+        self.assertTrue(hero.image.name.startswith("hero/farm"), hero.image.name)
+        self.assertEqual(set(Hero.objects.values_list("image", flat=True)), {hero.image.name})
+        before["id"] = "Deskripsi baru"
+        self.assertEqual(dict(Hero.objects.values_list("language", "description")), before)
 
     def test_small_upload_is_not_enlarged(self):
         from django.core.files.uploadedfile import SimpleUploadedFile

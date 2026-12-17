@@ -7,6 +7,7 @@ from django.forms import modelform_factory
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from site_content.models import ContactDetails, PublishLog
@@ -38,6 +39,18 @@ def _after_save(request):
         (messages.success if ok else messages.error)(request, msg)
     else:
         messages.info(request, "Saved. Press Publish when you are ready to update the live site.")
+
+
+def _sync_shared(cfg, obj):
+    shared = cfg.get("shared")
+    if not shared:
+        return
+    model = cfg["model"]
+    values = {f: model._meta.get_field(f).get_prep_value(getattr(obj, f)) for f in shared}
+    others = model.objects.exclude(language=obj.language)
+    if hasattr(obj, "order"):
+        others = others.filter(order=obj.order)
+    others.update(**values, updated_at=timezone.now())
 
 
 def _renumber(model, scope):
@@ -108,7 +121,9 @@ def single(request, section):
     if request.method == "POST" and form.is_valid():
         obj = form.save(commit=False)
         obj.language = lang
-        obj.save()
+        with transaction.atomic():
+            obj.save()
+            _sync_shared(cfg, obj)
         _after_save(request)
         return redirect(f"{reverse('dashboard:single', args=[section])}?lang={lang}")
     return render(request, "dashboard/single.html", {
@@ -155,7 +170,9 @@ def item_edit(request, section, pk=None):
             for field, value in scope.items():
                 setattr(item, field, value)
             item.order = (model.objects.filter(**scope).aggregate(m=Max("order"))["m"] or 0) + 1
-        item.save()
+        with transaction.atomic():
+            item.save()
+            _sync_shared(cfg, item)
         _after_save(request)
         return redirect(_list_url(section, lang, parent))
     return render(request, "dashboard/item_form.html", {

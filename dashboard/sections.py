@@ -16,16 +16,18 @@ from site_content.models import (
 SINGLE = {
     "hero": {"model": Hero, "title": "Hero banner",
              "help": "The full-screen banner at the top of the page.",
-             "fields": ["badge", "title", "subtitle", "description", "image"]},
+             "fields": ["badge", "title", "subtitle", "description", "image"], "shared": ["image"]},
     "about": {"model": About, "title": "About section",
               "help": "Photo, story and the gold years badge.",
-              "fields": ["small_heading", "title", "description", "image", "stat_value", "stat_label"]},
+              "fields": ["small_heading", "title", "description", "image", "stat_value", "stat_label"],
+              "shared": ["image"]},
     "journey-quote": {"model": JourneyQuote, "title": "Journey quote",
                       "help": "The big photo with a quote under the journey steps.",
-                      "fields": ["quote", "author", "image"]},
+                      "fields": ["quote", "author", "image"], "shared": ["image"]},
     "page-text": {"model": SiteText, "title": "Page text",
                   "help": "Menu labels, section headings, tagline, contact section texts and opening hours.",
-                  "fields": [f.name for f in SiteText._meta.fields if f.name not in ("id", "language", "updated_at")]},
+                  "fields": [f.name for f in SiteText._meta.fields if f.name not in ("id", "language", "updated_at")],
+                  "shared": ["contact_image"]},
 }
 
 LIST = {
@@ -36,12 +38,14 @@ LIST = {
                  "help": "Coffee products. Untick 'Show on site' to hide one without deleting it.",
                  "fields": ["name", "badge", "roast_level", "description", "notes", "price", "pack_grams",
                             "image", "is_active"],
-                 "columns": ["image", "name", "roast_level", "price", "is_active"]},
+                 "columns": ["image", "name", "roast_level", "price", "is_active"],
+                 "shared": ["price", "pack_grams", "image", "is_active"]},
     "journey": {"model": JourneyStep, "title": "Journey steps", "item": "step",
                 "help": "'From Farm to Cup' process steps. Numbers (01, 02 ...) follow the order. "
                         "Visitors tap a step to open its cards: press Cards to add them. "
                         "Each step has its own link (#stage-1, #stage-2 ...) that its QR sign can point to.",
                 "fields": ["title", "description", "image"], "columns": ["step_number", "image", "title"],
+                "shared": ["image"],
                 "child": {"section": "journey-cards", "label": "Cards", "related": "cards"}},
     "journey-cards": {"model": JourneyCard, "title": "Stage cards", "item": "card",
                       "parent": {"field": "step", "model": JourneyStep, "section": "journey"},
@@ -66,7 +70,8 @@ LIST = {
                    "help": "Cards on the Activities page, opened from the second button on the hero banner. "
                            "Untick 'Show on site' to hide one without deleting it.",
                    "fields": ["title", "price", "description", "image", "is_active"],
-                   "columns": ["image", "title", "price", "is_active"]},
+                   "columns": ["image", "title", "price", "is_active"],
+                   "shared": ["image", "is_active"]},
 }
 
 NAV = [
