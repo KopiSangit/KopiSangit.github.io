@@ -8,6 +8,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import capfirst
 from django.views.decorators.http import require_POST
 
 from site_content.models import ContactDetails, PublishLog
@@ -42,22 +43,64 @@ def _after_save(request):
         messages.info(request, "Saved. Press Publish when you are ready to update the live site.")
 
 
+def _siblings(cfg, obj):
+    others = cfg["model"].objects.exclude(language=obj.language)
+    if hasattr(obj, "order"):
+        others = others.filter(order=obj.order)
+    return others
+
+
 def _sync_shared(cfg, obj):
     shared = cfg.get("shared")
     if not shared:
         return
     model = cfg["model"]
     values = {f: model._meta.get_field(f).get_prep_value(getattr(obj, f)) for f in shared}
-    others = model.objects.exclude(language=obj.language)
-    if hasattr(obj, "order"):
-        others = others.filter(order=obj.order)
-    others.update(**values, updated_at=timezone.now())
+    _siblings(cfg, obj).update(**values, updated_at=timezone.now())
 
 
 def _record_hand_edits(cfg, form, obj):
     if obj.language != translation.SOURCE:
         fields = translation.text_fields(cfg)
         translation.mark_hand_edited(obj, [f for f in form.changed_data if f in fields])
+
+
+def _translate_changes(request, cfg, form, obj):
+    if obj.language != translation.SOURCE or cfg.get("parent"):
+        return
+    fields = [f for f in translation.text_fields(cfg) if f in form.changed_data]
+    if not fields:
+        return
+    model, codes, names = cfg["model"], [c for c, _ in LANGS], dict(LANGS)
+    label = lambda f: capfirst(model._meta.get_field(f).verbose_name)
+    done, kept, too_long = [], [], []
+    for other in sorted(_siblings(cfg, obj), key=lambda o: codes.index(o.language)):
+        hand = translation.hand_edited(other)
+        kept += [f"{names[other.language]}: {label(f)}" for f in fields if f in hand]
+        todo = [f for f in fields if f not in hand]
+        if not todo:
+            continue
+        try:
+            texts = translation.translate([getattr(obj, f) for f in todo], other.language)
+        except translation.TranslationError as e:
+            messages.warning(request, f"Not translated into {names[other.language]} or the languages after it. {e}")
+            break
+        values = {}
+        for f, text in zip(todo, texts):
+            limit = model._meta.get_field(f).max_length
+            if limit and len(text) > limit:
+                too_long.append(f"{names[other.language]}: {label(f)}")
+            else:
+                values[f] = text
+        if values:
+            model.objects.filter(pk=other.pk).update(**values, updated_at=timezone.now())
+            done.append(names[other.language])
+    if done:
+        messages.success(request, f"Translated into {', '.join(done)}.")
+    if kept:
+        messages.info(request, f"Not translated, because they were corrected by hand: {'; '.join(kept)}.")
+    if too_long:
+        messages.warning(request, f"The translation was too long for: {'; '.join(too_long)}. Please shorten it by hand.")
 
 
 def _renumber(model, scope):
@@ -132,6 +175,7 @@ def single(request, section):
             obj.save()
             _sync_shared(cfg, obj)
             _record_hand_edits(cfg, form, obj)
+        _translate_changes(request, cfg, form, obj)
         _after_save(request)
         return redirect(f"{reverse('dashboard:single', args=[section])}?lang={lang}")
     return render(request, "dashboard/single.html", {
@@ -182,6 +226,7 @@ def item_edit(request, section, pk=None):
             item.save()
             _sync_shared(cfg, item)
             _record_hand_edits(cfg, form, item)
+        _translate_changes(request, cfg, form, item)
         _after_save(request)
         return redirect(_list_url(section, lang, parent))
     return render(request, "dashboard/item_form.html", {
