@@ -18,3 +18,6 @@ def dashboard_nav(request):
         items.append({"label": label, "url": url, "active": active})
     return {"dashboard_nav": items, "site_languages": settings.SITE_LANGUAGES}
 
+
+def preview(request):
+    return {"preview": getattr(request, "preview", False)}

@@ -252,6 +252,7 @@ class DashboardTests(TestCase):
         self.assertEqual(self.client.get("/dashboard/list/nope/").status_code, 404)
 
 
+@override_settings(PUBLIC_PAGES_STAFF_ONLY=False)
 class PublicSiteTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -591,6 +592,7 @@ class PublicSiteTests(TestCase):
             self.assertIn("0 uploaded", again.getvalue())
 
 
+@override_settings(PUBLIC_PAGES_STAFF_ONLY=False)
 class ImageOptimisationTests(TestCase):
 
     @classmethod
@@ -702,6 +704,7 @@ class ImageOptimisationTests(TestCase):
         self.assertEqual(product.image.name, old)
 
 
+@override_settings(PUBLIC_PAGES_STAFF_ONLY=False)
 class ContactSectionTests(TestCase):
 
     @classmethod
@@ -1262,3 +1265,76 @@ class LoginLockoutTests(TestCase):
         resp = self.client.post(f"/dashboard/logins/{self.admin.pk}/unlock/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/dashboard/login/", resp["Location"])
+
+
+@override_settings(SITE_URL="https://kopisangit.pages.dev/")
+class DraftPreviewTests(TestCase):
+    BAR = "Preview – not live yet. Publish to put these changes on the website."
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", stdout=StringIO())
+        users = get_user_model().objects
+        cls.editor = users.create_user("siti", password="x", is_staff=True)
+        cls.visitor = users.create_user("visitor", password="x")
+
+    def test_visitors_go_to_the_live_site(self):
+        for path in ["/", "/id/", "/products/", "/id/activities/", "/?ref=qr-table"]:
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response["Location"], f"https://kopisangit.pages.dev{path}")
+
+    def test_logged_in_non_staff_goes_to_the_live_site(self):
+        self.client.force_login(self.visitor)
+        response = self.client.get("/id/products/")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "https://kopisangit.pages.dev/id/products/")
+
+    def test_inactive_staff_goes_to_the_live_site(self):
+        self.editor.is_active = False
+        self.editor.save()
+        self.client.force_login(self.editor)
+        self.assertEqual(self.client.get("/").status_code, 302)
+
+    def test_staff_sees_the_preview_with_a_bar(self):
+        self.client.force_login(self.editor)
+        for path in ["/", "/id/", "/products/", "/id/activities/"]:
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertContains(response, self.BAR)
+                self.assertContains(response, 'href="/dashboard/"')
+                self.assertContains(response, '<meta name="robots" content="noindex, nofollow">')
+
+    def test_staff_sees_drafts(self):
+        Hero.objects.filter(language="en").update(title="Draft title")
+        self.client.force_login(self.editor)
+        self.assertContains(self.client.get("/"), "Draft title")
+
+    def test_without_site_url_visitors_are_sent_to_login(self):
+        with override_settings(SITE_URL=""):
+            response = self.client.get("/id/")
+        self.assertRedirects(response, "/dashboard/login/?next=/id/", fetch_redirect_response=False)
+
+    def test_every_response_is_noindex(self):
+        self.client.force_login(self.editor)
+        for path in ["/", "/dashboard/", "/dashboard/login/"]:
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path)["X-Robots-Tag"], "noindex, nofollow")
+        self.client.logout()
+        for path in ["/", "/dashboard/login/", "/dashboard/"]:
+            with self.subTest(path=path, anonymous=True):
+                self.assertEqual(self.client.get(path)["X-Robots-Tag"], "noindex, nofollow")
+
+    def test_login_page_still_open(self):
+        self.assertEqual(self.client.get("/dashboard/login/").status_code, 200)
+
+    def test_static_build_has_no_bar_or_noindex(self):
+        out = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        call_command("build_static", out=str(out), stdout=StringIO())
+        for page in ["index.html", "id/index.html", "products/index.html", "id/activities/index.html"]:
+            with self.subTest(page=page):
+                html = (out / page).read_text(encoding="utf-8")
+                self.assertNotIn("preview-bar", html)
+                self.assertNotIn('name="robots"', html)

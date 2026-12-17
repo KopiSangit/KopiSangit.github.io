@@ -16,11 +16,12 @@ from site_content.models import LINK_NAME_WARNING, ContactDetails, PublishLog
 
 from . import publish as publisher
 from .fields import RupiahField, show_rupiah
+from .preview import can_use_dashboard
 from .sections import LIST, SINGLE
 
 LANGS = settings.SITE_LANGUAGES
 
-staff_member_required = user_passes_test(lambda u: u.is_active and u.is_staff, login_url="dashboard:login")
+staff_member_required = user_passes_test(can_use_dashboard, login_url="dashboard:login")
 
 
 def _lang(request):
