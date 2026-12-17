@@ -5,7 +5,11 @@ import urllib.request
 from xml.sax.saxutils import escape, unescape
 
 from django.conf import settings
+from django.db import models
 
+from .models import HandTranslation
+
+SOURCE = settings.SITE_LANGUAGES[0][0]
 PLACEHOLDER = re.compile(r"\{[a-z_]+\}")
 KEEP = re.compile(r"</?keep>")
 TARGETS = {"zh": "ZH-HANS"}
@@ -17,6 +21,34 @@ class TranslationError(Exception):
 
 def configured():
     return bool(settings.DEEPL_API_KEY)
+
+
+def text_fields(cfg):
+    fields = []
+    for name in cfg["fields"]:
+        field = cfg["model"]._meta.get_field(name)
+        if name in cfg.get("shared", ()) or field.choices:
+            continue
+        if type(field) in (models.CharField, models.TextField):
+            fields.append(name)
+    return fields
+
+
+def _label(obj):
+    return obj._meta.label_lower
+
+
+def mark_hand_edited(obj, fields):
+    for name in fields:
+        HandTranslation.objects.update_or_create(model=_label(obj), object_id=obj.pk, field=name)
+
+
+def hand_edited(obj):
+    return set(HandTranslation.objects.filter(model=_label(obj), object_id=obj.pk).values_list("field", flat=True))
+
+
+def clear_hand_edited(obj):
+    HandTranslation.objects.filter(model=_label(obj), object_id=obj.pk).delete()
 
 
 def _endpoint(key):

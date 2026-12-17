@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 from site_content.models import ContactDetails, PublishLog
 
 from . import publish as publisher
+from . import translate as translation
 from .sections import LIST, SINGLE
 
 LANGS = settings.SITE_LANGUAGES
@@ -51,6 +52,12 @@ def _sync_shared(cfg, obj):
     if hasattr(obj, "order"):
         others = others.filter(order=obj.order)
     others.update(**values, updated_at=timezone.now())
+
+
+def _record_hand_edits(cfg, form, obj):
+    if obj.language != translation.SOURCE:
+        fields = translation.text_fields(cfg)
+        translation.mark_hand_edited(obj, [f for f in form.changed_data if f in fields])
 
 
 def _renumber(model, scope):
@@ -124,6 +131,7 @@ def single(request, section):
         with transaction.atomic():
             obj.save()
             _sync_shared(cfg, obj)
+            _record_hand_edits(cfg, form, obj)
         _after_save(request)
         return redirect(f"{reverse('dashboard:single', args=[section])}?lang={lang}")
     return render(request, "dashboard/single.html", {
@@ -173,6 +181,7 @@ def item_edit(request, section, pk=None):
         with transaction.atomic():
             item.save()
             _sync_shared(cfg, item)
+            _record_hand_edits(cfg, form, item)
         _after_save(request)
         return redirect(_list_url(section, lang, parent))
     return render(request, "dashboard/item_form.html", {
@@ -188,6 +197,7 @@ def item_delete(request, section, pk):
     obj = get_object_or_404(cfg["model"], pk=pk)
     lang, parent = obj.language, _parent(cfg, obj=obj)
     with transaction.atomic():
+        translation.clear_hand_edited(obj)
         obj.delete()
         _renumber(cfg["model"], _scope(cfg, lang, parent))
     messages.success(request, f"Deleted the {cfg['item']}.")

@@ -977,3 +977,59 @@ class DeepLTests(SimpleTestCase):
         from .translate import TranslationError
         with self.assertRaisesMessage(TranslationError, "Could not reach DeepL"):
             self.run_with(FakeDeepL(error=urllib.error.URLError("offline")), ["Hello"], "id")
+
+class HandTranslationTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", verbosity=0)
+        cls.admin = get_user_model().objects.create_user("owner", password="pw-123456!", is_staff=True)
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+
+    def post_product(self, product, **changes):
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "is_active")}
+        data = {k: ("" if v is None else v) for k, v in data.items()}
+        data.update(is_active="on" if product.is_active else "", **changes)
+        return self.client.post(f"/dashboard/list/products/{product.pk}/", data)
+
+    def test_only_free_text_counts_as_translatable(self):
+        from .translate import text_fields
+        self.assertEqual(text_fields(LIST["products"]), ["name", "badge", "roast_level", "description", "notes"])
+        self.assertNotIn("card_type", text_fields(LIST["journey-cards"]))
+        self.assertEqual(text_fields(LIST["quiz-results"]), ["name", "coffee", "description"])
+        self.assertNotIn("contact_image", text_fields(SINGLE["page-text"]))
+
+    def test_changed_text_in_another_language_is_marked(self):
+        from .translate import hand_edited
+        product = Product.objects.get(language="id", order=2)
+        self.assertEqual(self.post_product(product, name="Kopi Sangit Hitam Pekat", price=99000).status_code, 302)
+        self.assertEqual(hand_edited(product), {"name"})
+
+    def test_unchanged_save_marks_nothing(self):
+        from .translate import hand_edited
+        product = Product.objects.get(language="id", order=2)
+        self.post_product(product)
+        self.assertEqual(hand_edited(product), set())
+
+    def test_english_edits_are_never_marked(self):
+        from .translate import hand_edited
+        product = Product.objects.get(language="en", order=2)
+        self.post_product(product, name="Kopi Sangit Extra Dark")
+        self.assertEqual(hand_edited(product), set())
+
+    def test_single_section_edit_is_marked(self):
+        from .translate import hand_edited
+        hero = Hero.objects.get(language="ko")
+        data = {f: getattr(hero, f) for f in SINGLE["hero"]["fields"] if f != "image"}
+        data["subtitle"] = "새 부제목"
+        self.client.post("/dashboard/edit/hero/?lang=ko", data)
+        self.assertEqual(hand_edited(hero), {"subtitle"})
+
+    def test_deleting_an_item_forgets_its_marks(self):
+        from .models import HandTranslation
+        product = Product.objects.get(language="id", order=2)
+        self.post_product(product, description="Ditulis ulang dengan tangan.")
+        self.assertEqual(HandTranslation.objects.count(), 1)
+        self.client.post(f"/dashboard/list/products/{product.pk}/delete/")
+        self.assertEqual(HandTranslation.objects.count(), 0)
