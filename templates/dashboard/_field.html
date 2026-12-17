@@ -1,0 +1,28 @@
+<div class="field{% if field.errors %} field--error{% endif %}">
+    {% if field.widget_type == "checkbox" %}
+    <label class="check">{{ field }} <span>{{ field.label }}</span></label>
+    {% elif field.widget_type == "clearablefile" or field.widget_type == "file" %}
+    {% with is_video=field.value.name|lower|slice:"-4:" accept=field.field.widget.attrs.accept|default:"" %}
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    <div class="media">
+        {% if field.value %}
+        {% if is_video == ".mp4" %}<video class="media__thumb" src="{{ field.value.url }}" muted loop autoplay playsinline></video>{% else %}<img class="media__thumb" src="{{ field.value.url }}" alt="">{% endif %}
+        {% else %}
+        <div class="media__thumb media__thumb--empty">No file</div>
+        {% endif %}
+        <div class="media__body">
+            <span class="media__name" data-name-for="{{ field.id_for_label }}">{% if field.value %}{{ field.value }}{% endif %}</span>
+            <div class="media__actions">
+                <label class="button button--small">{% if field.value %}Replace {% if "video" in accept or ".mp4" in accept %}video{% else %}image{% endif %}{% else %}Upload file{% endif %}<input type="file" name="{{ field.html_name }}" id="{{ field.id_for_label }}"{% if accept %} accept="{{ accept }}"{% endif %} hidden></label>
+                {% if field.value and not field.field.required %}<button type="button" class="button button--small button--danger" data-clear="{{ field.html_name }}-clear">Remove {% if "video" in accept or ".mp4" in accept %}video{% else %}image{% endif %}</button>{% endif %}
+            </div>
+        </div>
+    </div>
+    {% endwith %}
+    {% else %}
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% endif %}
+    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+    {% for e in field.errors %}<small class="field__error">{{ e }}</small>{% endfor %}
+</div>

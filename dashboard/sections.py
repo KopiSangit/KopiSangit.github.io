@@ -35,7 +35,7 @@ LIST = {
     "products": {"model": Product, "title": "Products", "item": "product",
                  "help": "Coffee products. Untick 'Show on site' to hide one without deleting it.",
                  "fields": ["name", "bean", "badge", "roast_level", "description", "notes", "price", "pack_grams",
-                            "image", "is_active"],
+                            "image", "persona_video", "is_active"],
                  "columns": ["image", "name", "roast_level", "price", "is_active"]},
     "journey": {"model": JourneyStep, "title": "Journey steps", "item": "step",
                 "help": "'From Farm to Cup' process steps. Numbers (01, 02 ...) follow the order. "

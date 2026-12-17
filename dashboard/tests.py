@@ -136,11 +136,51 @@ class DashboardTests(TestCase):
 
     def test_edit_product_price(self):
         product = Product.objects.get(language="en", order=1)
-        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "price", "pack_grams")}
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "persona_video", "price", "pack_grams")}
         data.update(price=150000, pack_grams=120, lang="en")
         self.client.post(f"/dashboard/list/products/{product.pk}/", data)
         product.refresh_from_db()
         self.assertEqual((product.price, product.pack_grams), (150000, 120))
+
+    def test_edit_pages_group_fields_into_cards(self):
+        product = Product.objects.get(language="en", bean="regular")
+        page = self.client.get(f"/dashboard/list/products/{product.pk}/")
+        for heading in ("Details", "Photo and video", "Visibility"):
+            self.assertContains(page, f"<h2>{heading}</h2>", html=True)
+        self.assertContains(page, 'data-clear="image-clear"')
+        self.assertContains(page, 'accept=".mp4"')
+        self.assertContains(page, "Editing: EN")
+        self.assertNotContains(page, "Currently:")
+        contact = self.client.get("/dashboard/contact/")
+        self.assertContains(contact, "<h2>Details</h2>", html=True)
+        self.assertNotContains(contact, "<h2>Photo and video</h2>", html=True)
+        hero = self.client.get("/dashboard/edit/hero/?lang=en")
+        self.assertContains(hero, "<h2>Photo and video</h2>", html=True)
+        self.assertNotContains(hero, "Currently:")
+
+    def test_upload_and_remove_persona_video(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        media = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, media)
+        product = Product.objects.get(language="en", bean="dark")
+        url = f"/dashboard/list/products/{product.pk}/"
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "persona_video")}
+        data["price"] = data["pack_grams"] = ""
+        with override_settings(MEDIA_ROOT=media):
+            video = SimpleUploadedFile("noir.mp4", b"\x00\x00\x00\x18ftypmp42", content_type="video/mp4")
+            self.client.post(url, {**data, "persona_video": video})
+            product.refresh_from_db()
+            self.assertEqual(product.persona_video.name, "products/personas/noir.mp4")
+            form = self.client.get(url)
+            self.assertContains(form, 'data-clear="persona_video-clear"')
+            self.assertContains(self.client.get("/products/"), "media/products/personas/noir.mp4")
+            self.client.post(url, {**data, "persona_video-clear": "on"})
+            product.refresh_from_db()
+            self.assertFalse(product.persona_video)
+            self.assertNotContains(self.client.get(url), 'data-clear="persona_video-clear"')
+            self.assertNotContains(self.client.get("/products/"), "products__persona")
+            wrong = SimpleUploadedFile("noir.gif", b"GIF89a", content_type="image/gif")
+            self.assertContains(self.client.post(url, {**data, "persona_video": wrong}), "field__error")
 
     def test_unknown_language_and_section(self):
         self.assertEqual(self.client.get("/dashboard/edit/hero/?lang=xx").status_code, 404)
@@ -370,23 +410,30 @@ class PublicSiteTests(TestCase):
             with self.subTest(url=url):
                 page = self.client.get(url)
                 self.assertContains(page, 'class="product-card"', count=3)
-                self.assertContains(page, "products__persona--beanie")
-                self.assertContains(page, "products__persona--noir")
-                self.assertContains(page, "products__persona--flora")
                 self.assertContains(page, f'href="{css}')
                 self.assertContains(page, f'href="{about}"')
                 self.assertContains(page, f'href="{other_lang}"')
         self.assertEqual(self.client.get("/xx/products/").status_code, 404)
 
-    def test_persona_follows_the_product_not_its_position(self):
-        Product.objects.filter(language="en", name="Kopi Sangit Regular").update(order=3)
-        Product.objects.filter(language="en", name="Kopi Sangit Excelsa").update(order=1)
+    def test_persona_video_follows_the_product_not_its_position(self):
+        for bean in ("regular", "dark", "excelsa"):
+            Product.objects.filter(language="en", bean=bean).update(persona_video=f"products/personas/{bean}.mp4")
+        Product.objects.filter(language="en", bean="regular").update(order=3)
+        Product.objects.filter(language="en", bean="excelsa").update(order=1)
+        Product.objects.filter(language="id", bean="dark").update(persona_video="products/personas/hitam.mp4")
         Product.objects.create(language="en", order=4, name="Kopi Sangit Honey", roast_level="Light",
                                description="New")
+        pattern = r'class="products__persona" src="[./]*media/products/personas/(\w+)\.mp4"'
         page = self.client.get("/products/").content.decode()
-        self.assertEqual(re.findall(r"products__persona--(\w+)", page), ["flora", "noir", "beanie"])
-        self.assertLess(page.index("Kopi Sangit Excelsa"), page.index("products__persona--flora"))
-        self.assertLess(page.index("products__persona--flora"), page.index("Kopi Sangit Dark"))
+        self.assertEqual(re.findall(pattern, page), ["excelsa", "dark", "regular"])
+        self.assertLess(page.index("Kopi Sangit Excelsa"), page.index("personas/excelsa.mp4"))
+        self.assertLess(page.index("personas/excelsa.mp4"), page.index("Kopi Sangit Dark"))
+        self.assertEqual(page.count('class="products__persona"'), 3)
+        page = self.client.get("/id/products/").content.decode()
+        self.assertEqual(re.findall(pattern, page), ["regular", "hitam", "excelsa"])
+
+    def test_no_persona_without_a_video(self):
+        self.assertNotContains(self.client.get("/products/"), "products__persona")
 
     def test_rupiah_format(self):
         self.assertEqual(rupiah(150000), "Rp150,000")
