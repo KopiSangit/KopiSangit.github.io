@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('site_content', '0016_product_bean'),
+        ('site_content', '0019_journey_link_names'),
     ]
 
     operations = [
