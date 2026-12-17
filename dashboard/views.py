@@ -9,7 +9,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from site_content.models import ContactDetails, PublishLog
+from site_content.content import stage_link
+from site_content.models import LINK_NAME_WARNING, ContactDetails, PublishLog
 
 from . import publish as publisher
 from .fields import RupiahField, show_rupiah
@@ -76,6 +77,27 @@ def _form_class(model, cfg):
     return modelform_factory(model, fields=cfg["fields"], field_classes=prices)
 
 
+def _add_warnings(form, cfg):
+    for name, text in cfg.get("warnings", {}).items():
+        if name in form.fields:
+            form.fields[name].warning = text
+    return form
+
+
+def _link_name_mismatches(model, lang):
+    names = {}
+    for order, code, slug in model.objects.values_list("order", "language", "slug"):
+        names.setdefault(order, {})[code] = slug
+    notes = []
+    for order, by_lang in sorted(names.items()):
+        if lang in by_lang and len(set(by_lang.values())) > 1:
+            others = ", ".join(f"{code.upper()}: {slug}" for code, slug in sorted(by_lang.items()) if code != lang)
+            notes.append(f"Step {order:02d} has a different link name in other languages ({others}). "
+                         f"Its QR codes will differ per language; give it the same link name in every "
+                         f"language if you want one QR code for all.")
+    return notes
+
+
 def _cell(obj, name, cfg):
     if name in cfg.get("prices", ()):
         return show_rupiah(getattr(obj, name))
@@ -137,12 +159,14 @@ def list_view(request, section):
         "obj": obj,
         "cells": [_cell(obj, c, cfg) for c in cfg["columns"]],
         "child_count": getattr(obj, child["related"]).count() if child else None,
+        "link": stage_link(obj) if cfg.get("links") else "",
     } for obj in items]
     names = {f.name: str(f.verbose_name) for f in cfg["model"]._meta.fields}
     columns = [names.get(c, c.replace("_", " ")) for c in cfg["columns"]]
     return render(request, "dashboard/list.html", {
         "cfg": cfg, "section": section, "lang": lang, "rows": rows, "columns": columns,
         "image_cols": [i for i, c in enumerate(cfg["columns"]) if c == "image"],
+        "link_notes": _link_name_mismatches(cfg["model"], lang) if cfg.get("links") else [],
         "parent": parent,
         "parent_url": _list_url(cfg["parent"]["section"], lang, None) if parent is not None else "",
     })
@@ -155,17 +179,18 @@ def item_edit(request, section, pk=None):
     obj = get_object_or_404(model, pk=pk) if pk else None
     parent = _parent(cfg, obj=obj) if obj else _parent(cfg, request)
     lang = obj.language if obj else (parent.language if parent is not None else _lang(request))
-    Form = _form_class(model, cfg)
-    form = Form(request.POST or None, request.FILES or None, instance=obj)
+    instance = obj
+    if obj is None:
+        scope = _scope(cfg, lang, parent)
+        instance = model(**scope)
+        instance.order = (model.objects.filter(**scope).aggregate(m=Max("order"))["m"] or 0) + 1
+    old_link = stage_link(obj) if obj and cfg.get("links") else ""
+    form = _add_warnings(_form_class(model, cfg)(request.POST or None, request.FILES or None, instance=instance), cfg)
     if request.method == "POST" and form.is_valid():
-        item = form.save(commit=False)
-        if not obj:
-            scope = _scope(cfg, lang, parent)
-            for field, value in scope.items():
-                setattr(item, field, value)
-            item.order = (model.objects.filter(**scope).aggregate(m=Max("order"))["m"] or 0) + 1
-        item.save()
+        item = form.save()
         _after_save(request)
+        if old_link and stage_link(item) != old_link:
+            messages.warning(request, f"You changed the link name. {LINK_NAME_WARNING} New link: {stage_link(item)}")
         return redirect(_list_url(section, lang, parent))
     return render(request, "dashboard/item_form.html", {
         "cfg": cfg, "section": section, "form": form, "lang": lang, "obj": obj,

@@ -4,6 +4,7 @@
 {% block content %}
 {% if parent %}<p><a href="{{ parent_url }}">&larr; Back to all steps</a></p>{% endif %}
 <p class="help">{{ cfg.help }}</p>
+{% for note in link_notes %}<div class="message message--warning">{{ note }}</div>{% endfor %}
 <div class="toolbar">
     {% if parent %}<span></span>{% else %}{% include "dashboard/_lang_tabs.html" %}{% endif %}
     <a class="button button--primary" href="{% url 'dashboard:item_new' section %}?lang={{ lang }}{% if parent %}&amp;parent={{ parent.pk }}{% endif %}">+ Add {{ cfg.item }}</a>
@@ -27,6 +28,14 @@
                 <form method="post" action="{% url 'dashboard:item_delete' section row.obj.pk %}" data-confirm="Delete this {{ cfg.item }}?">{% csrf_token %}<button class="button button--small button--danger">Delete</button></form>
             </td>
         </tr>
+        {% if row.link %}
+        <tr class="table__link-row">
+            <td></td>
+            <td colspan="{{ columns|length|add:1 }}">
+                <div class="copy-link"><span class="copy-link__label">QR link</span><input type="text" class="copy-link__input" value="{{ row.link }}" readonly aria-label="QR link for {{ row.obj.title }}"><button type="button" class="button button--small" data-copy>Copy</button></div>
+            </td>
+        </tr>
+        {% endif %}
         {% endfor %}
         </tbody>
     </table>

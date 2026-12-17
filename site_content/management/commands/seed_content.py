@@ -564,7 +564,8 @@ class Command(BaseCommand):
                 Product.objects.create(language=lang, order=i, name=name, bean=PRODUCT_BEANS[i], badge=badge,
                                        roast_level=roast, description=desc, notes=notes, price=price, powder_price=price, pack_grams=grams, image=image)
             for i, (title, desc, image) in enumerate(c["steps"], 1):
-                JourneyStep.objects.create(language=lang, order=i, title=title, description=desc, image=image)
+                JourneyStep.objects.create(language=lang, order=i, legacy_number=i, title=title, description=desc,
+                                           image=image)
             for i, (value, label) in enumerate(c["stats"], 1):
                 Statistic.objects.create(language=lang, order=i, value=value, label=label)
             seed_quiz(lang)

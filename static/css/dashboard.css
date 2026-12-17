@@ -50,6 +50,12 @@ code { background: #f1e9db; padding: 1px 5px; border-radius: 3px; font-size: 13p
 .table td.wrap { word-break: break-all; }
 .table__actions { white-space: nowrap; text-align: right; }
 .table__actions form { display: inline; }
+.table tr:has(+ .table__link-row) td { border-bottom: none; padding-bottom: 4px; }
+.table__link-row td { padding-top: 0; }
+.copy-link { display: flex; align-items: center; gap: 8px; }
+.copy-link__label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); white-space: nowrap; }
+.copy-link__input { flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid var(--line); border-radius: 4px; font: inherit; font-size: 13px; background: #fffdf9; color: var(--ink); }
+.field__warning { margin: 2px 0 0; font-size: 14px; }
 .thumb { width: 64px; height: 44px; object-fit: cover; border-radius: 4px; }
 
 .button { display: inline-block; padding: 9px 16px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); text-decoration: none; font: inherit; font-weight: 600; cursor: pointer; }

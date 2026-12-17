@@ -105,6 +105,7 @@ def map_embed_url(location, language):
 def journey_stages(language, text):
     steps = list(JourneyStep.objects.filter(language=language).prefetch_related("cards"))
     labels = {key: getattr(text, f"journey_label_{key}") for key, _ in JourneyCard.TYPES} if text else {}
+    names = [step.slug or f"stage-{n}" for n, step in enumerate(steps, start=1)]
     stages = []
     for n, step in enumerate(steps, start=1):
         cards = list(step.cards.all())
@@ -114,10 +115,15 @@ def journey_stages(language, text):
         if text and cards:
             count = (text.journey_card_one if len(cards) == 1 else text.journey_card_many).replace("{n}", str(len(cards)))
         stages.append({
-            "n": n, "step": step, "cards": cards, "count_label": count,
-            "prev": n - 1 if n > 1 else None, "next": n + 1 if n < len(steps) else None,
+            "n": n, "name": names[n - 1], "step": step, "cards": cards, "count_label": count,
+            "prev": names[n - 2] if n > 1 else None, "next": names[n] if n < len(steps) else None,
         })
     return stages
+
+
+def stage_link(step):
+    site = settings.SITE_URL.rstrip("/")
+    return f"{site}/{page_path(step.language)}?ref=qr-{step.slug}#{step.slug}"
 
 
 def build_context(language, root="", page=""):

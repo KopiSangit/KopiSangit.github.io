@@ -728,6 +728,9 @@ class ContactSectionTests(TestCase):
             self.assertContains(page, f'name="{field}"')
 
 
+NAMES = ["coffee-bushes", "manual-roasting", "machine-roasting", "stingless-bees"]
+
+
 class JourneyCardTests(TestCase):
 
     @classmethod
@@ -779,18 +782,19 @@ class JourneyCardTests(TestCase):
     def test_public_page_shows_stage_panels(self):
         self.add_card("Biji jantan", text="Satu biji bulat.")
         html = self.client.get("/id/").content.decode()
-        for n in range(1, 5):
-            self.assertIn(f'id="stage-{n}"', html)
-            self.assertIn(f'aria-controls="stage-{n}"', html)
-        self.assertIn('id="step-02"', html)
+        for n, name in enumerate(NAMES, start=1):
+            self.assertIn(f'id="{name}" data-legacy="{n}"', html)
+            self.assertIn(f'aria-controls="{name}"', html)
+        self.assertNotIn('id="step-02"', html)
+        self.assertNotRegex(html, r'id="stage-\d')
         self.assertIn("1 kartu", html)
         self.assertIn("Tahap 2 / 4", html)
-        panel = html[html.index('id="stage-2"'):html.index('id="stage-3"')]
+        panel = html[html.index(f'id="{NAMES[1]}"'):html.index(f'id="{NAMES[2]}"')]
         self.assertIn("Tentang tahap ini", panel)
         self.assertIn("Fakta menarik", panel)
         self.assertIn("Satu biji bulat.", panel)
-        self.assertIn('href="#stage-1"', panel)
-        self.assertIn('href="#stage-3"', panel)
+        self.assertIn(f'href="#{NAMES[0]}"', panel)
+        self.assertIn(f'href="#{NAMES[2]}"', panel)
         en = self.client.get("/").content.decode()
         self.assertNotIn("Biji jantan", en)
         self.assertNotIn("cards &rsaquo;", en)
@@ -804,6 +808,130 @@ class JourneyCardTests(TestCase):
         self.step.delete()
         self.assertFalse(JourneyCard.objects.exists())
 
+
+class JourneyLinkNameTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", verbosity=0)
+        cls.admin = get_user_model().objects.create_user("owner", password="pw-123456!", is_staff=True)
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+
+    def panels(self, url="/"):
+        html = self.client.get(url).content.decode()
+        return re.findall(r'<div class="stage-panel" id="([^"]+)"(?: data-legacy="(\d+)")?[^>]*>.*?'
+                          r'class="stage-panel__title"[^>]*>([^<]+)<', html, re.S)
+
+    def step(self, language, order):
+        return JourneyStep.objects.get(language=language, order=order)
+
+    def edit(self, step, **changes):
+        data = {"title": step.title, "slug": step.slug, "description": step.description, "lang": step.language}
+        data.update(changes)
+        return self.client.post(f"/dashboard/list/journey/{step.pk}/", data, follow=True)
+
+    def test_every_language_uses_the_same_names(self):
+        for code, _ in settings.SITE_LANGUAGES:
+            self.assertEqual(list(JourneyStep.objects.filter(language=code).values_list("slug", flat=True)), NAMES)
+
+    def test_reorder_keeps_each_link_on_its_stage(self):
+        before = {name: title for name, _legacy, title in self.panels()}
+        last = self.step("en", 4)
+        for _ in range(3):
+            self.client.post(f"/dashboard/list/journey/{last.pk}/up/")
+        self.assertEqual(self.step("en", 1).pk, last.pk)
+        after = self.panels()
+        self.assertEqual([name for name, _l, _t in after][0], "stingless-bees")
+        self.assertEqual({name: title for name, _legacy, title in after}, before)
+        self.assertEqual({name: legacy for name, legacy, _t in after},
+                         {name: str(n) for n, name in enumerate(NAMES, start=1)})
+
+    def test_deleted_stage_number_no_longer_resolves(self):
+        self.client.post(f"/dashboard/list/journey/{self.step('en', 2).pk}/delete/")
+        legacy = {legacy for _name, legacy, _t in self.panels()}
+        self.assertEqual(legacy, {"1", "3", "4"})
+        self.assertEqual([n for n, _l, _t in self.panels("/id/")], NAMES)
+
+    def test_site_js_resolves_names_old_numbers_and_unknown_links(self):
+        js = (Path(settings.BASE_DIR) / "static" / "js" / "site.js").read_text()
+        self.assertIn("data-legacy", js)
+        self.assertIn("(?:stage|step)-(\\d+)", js)
+        self.assertIn("root.scrollIntoView", js)
+
+    def test_new_stage_without_name_is_named_from_title(self):
+        self.client.post("/dashboard/list/journey/new/?lang=en",
+                         {"title": "Drying the Beans!", "slug": "", "description": "x", "lang": "en"})
+        self.assertEqual(JourneyStep.objects.get(title="Drying the Beans!").slug, "drying-the-beans")
+        self.client.post("/dashboard/list/journey/new/?lang=en",
+                         {"title": "Drying the beans", "slug": "", "description": "x", "lang": "en"})
+        self.assertEqual(JourneyStep.objects.get(title="Drying the beans").slug, "drying-the-beans-2")
+        self.client.post("/dashboard/list/journey/new/?lang=zh",
+                         {"title": "晒豆", "slug": "", "description": "x", "lang": "zh"})
+        self.assertEqual(JourneyStep.objects.get(title="晒豆").slug, "drying-the-beans")
+        self.assertIsNone(JourneyStep.objects.get(title="晒豆").legacy_number)
+
+    def test_name_is_tidied(self):
+        self.edit(self.step("en", 1), slug="  Coffee Trees ")
+        self.assertEqual(self.step("en", 1).slug, "coffee-trees")
+
+    def test_duplicate_name_in_same_language_refused(self):
+        page = self.edit(self.step("en", 1), slug="manual-roasting")
+        self.assertContains(page, "Another stage in this language already uses this link name.")
+        self.assertEqual(self.step("en", 1).slug, "coffee-bushes")
+
+    def test_invalid_and_reserved_names_refused(self):
+        cases = {
+            "coffee/bushes": "Use only small letters (a-z), numbers and dashes",
+            "kopi_sangit": "Use only small letters (a-z), numbers and dashes",
+            "-coffee": "Use only small letters (a-z), numbers and dashes",
+            "stage-2": "kept for the old QR codes",
+            "step-01": "kept for the old QR codes",
+            "kontak": "already used by another part of the page",
+        }
+        for name, message in cases.items():
+            with self.subTest(name=name):
+                self.assertContains(self.edit(self.step("en", 1), slug=name), message)
+                self.assertEqual(self.step("en", 1).slug, "coffee-bushes")
+
+    @override_settings(SITE_URL="https://kopisangit.pages.dev/")
+    def test_rename_warns_with_the_new_link(self):
+        step = self.step("id", 1)
+        page = self.edit(step, slug="pohon-kopi")
+        self.assertContains(page, "You changed the link name.")
+        self.assertContains(page, "you&#x27;ll need a new QR code")
+        self.assertContains(page, "New link: https://kopisangit.pages.dev/id/?ref=qr-pohon-kopi#pohon-kopi")
+        self.assertContains(page, "Step 01 has a different link name in other languages")
+        same = self.edit(self.step("id", 2), title="Sangrai Manual")
+        self.assertNotContains(same, "You changed the link name.")
+
+    def test_edit_form_always_shows_the_warning(self):
+        page = self.client.get(f"/dashboard/list/journey/{self.step('en', 1).pk}/")
+        self.assertContains(page, "Link name")
+        self.assertContains(page, "QR codes already printed for this stage will stop opening it")
+        self.assertContains(self.client.get("/dashboard/list/journey/new/?lang=en"), "you&#x27;ll need a new QR code")
+
+    @override_settings(SITE_URL="https://kopisangit.pages.dev/")
+    def test_qr_links_listed_on_dashboard(self):
+        en = self.client.get("/dashboard/list/journey/?lang=en")
+        self.assertContains(en, 'value="https://kopisangit.pages.dev/?ref=qr-coffee-bushes#coffee-bushes"')
+        self.assertNotContains(en, "#stage-1")
+        self.assertNotContains(en, "different link name")
+        ko = self.client.get("/dashboard/list/journey/?lang=ko")
+        self.assertContains(ko, 'value="https://kopisangit.pages.dev/ko/?ref=qr-stingless-bees#stingless-bees"')
+
+    def test_static_build_uses_names(self):
+        out = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        JourneyStep.objects.filter(language="zh", order=1).update(order=9)
+        call_command("build_static", out=str(out), stdout=StringIO())
+        for page in ("index.html", "id/index.html", "zh/index.html", "ko/index.html"):
+            html = (out / page).read_text(encoding="utf-8")
+            for n, name in enumerate(NAMES, start=1):
+                self.assertIn(f'id="{name}" data-legacy="{n}"', html)
+        zh = (out / "zh" / "index.html").read_text(encoding="utf-8")
+        self.assertLess(zh.index('id="manual-roasting"'), zh.index('id="coffee-bushes"'))
 
 
 class LoginsTests(TestCase):

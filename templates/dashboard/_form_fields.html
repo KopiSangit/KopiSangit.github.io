@@ -7,6 +7,7 @@
     {% endif %}
     {{ field }}
     {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+    {% if field.field.warning %}<div class="message message--warning field__warning">{{ field.field.warning }}</div>{% endif %}
     {% for e in field.errors %}<small class="field__error">{{ e }}</small>{% endfor %}
 </div>
 {% endfor %}

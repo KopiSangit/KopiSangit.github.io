@@ -38,7 +38,8 @@
     var root = document.querySelector('[data-journey]');
     if (!root) return;
     var tiles = Array.prototype.slice.call(root.querySelectorAll('[data-stage]'));
-    var panels = tiles.map(function (t) { return document.getElementById(t.getAttribute('aria-controls')); });
+    var names = tiles.map(function (t) { return t.getAttribute('data-stage'); });
+    var panels = names.map(function (name) { return document.getElementById(name); });
     var current = null;
 
     root.classList.add('journey--interactive');
@@ -55,29 +56,29 @@
 
     function close() {
         if (current === null) return;
-        panels[current - 1].hidden = true;
-        tiles[current - 1].setAttribute('aria-expanded', 'false');
-        tiles[current - 1].classList.remove('is-active');
+        panels[current].hidden = true;
+        tiles[current].setAttribute('aria-expanded', 'false');
+        tiles[current].classList.remove('is-active');
         current = null;
     }
 
-    function open(n, opts) {
-        var panel = panels[n - 1];
+    function open(i, opts) {
+        var panel = panels[i];
         if (!panel) return;
         close();
-        current = n;
+        current = i;
         panel.hidden = false;
-        tiles[n - 1].setAttribute('aria-expanded', 'true');
-        tiles[n - 1].classList.add('is-active');
-        if (opts.url) setUrl('#stage-' + n);
+        tiles[i].setAttribute('aria-expanded', 'true');
+        tiles[i].classList.add('is-active');
+        if (opts.url) setUrl('#' + names[i]);
         if (opts.scroll) panel.scrollIntoView({ behavior: opts.instant ? 'instant' : 'smooth', block: opts.block || 'start' });
         if (opts.focus) panel.focus({ preventScroll: true });
     }
 
     tiles.forEach(function (tile, i) {
         tile.addEventListener('click', function () {
-            if (current === i + 1) { close(); setUrl(''); }
-            else open(i + 1, { url: true, scroll: true, block: 'nearest' });
+            if (current === i) { close(); setUrl(''); }
+            else open(i, { url: true, scroll: true, block: 'nearest' });
         });
     });
 
@@ -90,7 +91,7 @@
         panel.querySelectorAll('[data-goto]').forEach(function (link) {
             link.addEventListener('click', function (e) {
                 e.preventDefault();
-                open(parseInt(link.getAttribute('data-goto'), 10), { url: true, scroll: true, focus: true });
+                open(names.indexOf(link.getAttribute('data-goto')), { url: true, scroll: true, focus: true });
             });
         });
         panel.addEventListener('keydown', function (e) {
@@ -99,8 +100,16 @@
     });
 
     function fromAddress() {
-        var m = location.hash.match(/^#(?:stage-(\d+)|step-(\d+))$/);
-        if (m) open(parseInt(m[1] || m[2], 10), { scroll: true, instant: true });
+        var hash = location.hash.slice(1);
+        if (!hash) return;
+        var i = names.indexOf(hash);
+        var old = hash.match(/^(?:stage|step)-(\d+)$/);
+        if (i < 0 && old) {
+            var number = String(parseInt(old[1], 10));
+            i = panels.map(function (p) { return p.getAttribute('data-legacy'); }).indexOf(number);
+        }
+        if (i >= 0) open(i, { scroll: true, instant: true });
+        else if (old || !document.getElementById(hash)) root.scrollIntoView({ behavior: 'instant', block: 'start' });
     }
     fromAddress();
     window.addEventListener('hashchange', fromAddress);
