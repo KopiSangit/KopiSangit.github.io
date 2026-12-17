@@ -22,6 +22,7 @@ Last checked: 15 Dec 2026. Hosted and maintained by Jason.
 | AWS S3 | Photos and the live database backup | Never pauses, costs cents for this size | Cents a month, US$1 budget alert set |
 | Litestream | Copies the SQLite database to S3 within a second of each save, restores it on start | Keeps SQLite (no paid database server) | Free |
 | Django + SQLite | The dashboard and the page templates | The team knows Django | Free |
+| DeepL API Free | Translates the owner's English edits into ID, 中文 and 한국어 in the dashboard | Good quality in all four languages, called with Python's built-in tools (no extra package) | Free up to 500,000 characters a month |
 
 Not used: Supabase (pauses quiet projects), AWS RDS (bills every hour, even when idle), cPanel (manual uploads).
 
@@ -32,6 +33,12 @@ Not used: Supabase (pauses quiet projects), AWS RDS (bills every hour, even when
 2. Publish sends a `repository_dispatch` to GitHub with `GITHUB_DISPATCH_TOKEN`.
 3. GitHub Actions: run the tests → restore the database from S3 → build the static site (photos copied from S3) → back up the content to `content/content.json` and `media/` on `main` → deploy to Cloudflare Pages.
 4. The live site updates in about 1–2 minutes.
+
+**Owner saves an English page**
+1. Prices, pack sizes, photos and "Show on site" are copied to the same item in every language.
+2. The text fields she changed are sent to DeepL with `DEEPL_API_KEY` and saved in ID, 中文 and 한국어, before Publish runs.
+3. Fields corrected by hand in another language are left alone and listed in the save message. "Translate from English" on that language's page replaces them on purpose.
+4. If DeepL can't be reached or the key is missing, the English is still saved and a warning says what wasn't translated.
 
 **A developer pushes to `main`**
 - GitHub Actions runs the same steps as above.
@@ -59,6 +66,15 @@ Admins add editors on the Logins page. The editor gets a one-time link (valid 7 
 | Render → Environment | `MEDIA_S3_*`, `DJANGO_SECRET_KEY`, `GITHUB_DISPATCH_TOKEN`, `DJANGO_SUPERUSER_*` | `kopisangit-dashboard`: read, write, delete |
 | GitHub → Settings → Secrets → Actions | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Token `kopisangit-github-deploy`: Cloudflare Pages Edit only |
 | GitHub token | Fine-grained, KopiSangit org, Contents read/write | Expires Dec 2027 |
+| Render → Environment | `DEEPL_API_KEY` | DeepL API Free key (ends in `:fx`), translation only. Not needed by GitHub Actions |
+
+## Automatic translation (DeepL)
+
+1. Create a DeepL API Free account and copy the key from Account → API Keys.
+2. Render → `kopisangit-dashboard` → Environment → add `DEEPL_API_KEY` → Save. Render restarts the dashboard.
+3. Check: edit a product's description in English and save. The message should say "Translated into ID, 中文, 한국어."
+
+Locally, put the key in `.env`. Tests never use it. If the key leaks, delete it in the DeepL account and make a new one. DeepL's usage page shows how much of the monthly allowance is used; when it runs out, saving still works and a warning says so.
 
 ## S3 bucket settings
 
@@ -88,6 +104,9 @@ The repository variable `SITE_URL` (and Render's `SITE_URL`) must be the public 
 - One writer at a time: don't edit in the dashboard while Render is deploying.
 - Render free sleeps after 15 minutes. The first visit afterwards takes about a minute.
 - If the bucket is ever lost, the fallback is `content/content.json` + `media/` from the last Publish.
+- Items are matched across languages by their position. Moving an item up or down in only one language pairs the wrong items for syncing and translation.
+- Journey stage cards are not translated; they are added in each language separately.
+- The "corrected by hand" marks live only in the dashboard database, not in `content/content.json`.
 
 ## Local development
 

@@ -39,5 +39,7 @@ services:
         value: KopiSangit/KopiSangit.github.io
       - key: GITHUB_DISPATCH_TOKEN
         sync: false
+      - key: DEEPL_API_KEY
+        sync: false
       - key: SITE_URL
         sync: false
