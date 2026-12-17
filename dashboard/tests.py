@@ -1009,6 +1009,47 @@ class OwnerScreensTests(TestCase):
         product.refresh_from_db()
         self.assertEqual(product.image.name, "")
 
+    def visible_text(self, url):
+        html = self.client.get(url, follow=True).content.decode()
+        html = re.sub(r"<(script|style)\b.*?</\1>", " ", html, flags=re.S)
+        return re.sub(r"<[^>]+>", " ", html)
+
+    def test_editor_pages_have_no_technical_wording(self):
+        PublishLog.objects.create(user="owner", ok=True, message="GitHub is rebuilding the site.")
+        PublishLog.objects.create(user="owner", ok=False, message="GitHub refused the request (401). Check GITHUB_REPO")
+        urls = ["/dashboard/", "/dashboard/contact/", "/dashboard/publish/", "/dashboard/account/"]
+        urls += [f"/dashboard/edit/{slug}/?lang=id" for slug in SINGLE]
+        step = JourneyStep.objects.get(language="en", order=1)
+        for slug, cfg in LIST.items():
+            extra = f"&parent={step.pk}" if cfg.get("parent") else ""
+            urls += [f"/dashboard/list/{slug}/?lang=en{extra}", f"/dashboard/list/{slug}/new/?lang=en{extra}"]
+            first = cfg["model"].objects.first()
+            if first:
+                urls.append(f"/dashboard/list/{slug}/{first.pk}/")
+        for github in (True, False):
+            with override_settings(GITHUB_REPO="KopiSangit/site" if github else "", GITHUB_DISPATCH_TOKEN="t" if github else ""):
+                for url in urls:
+                    text = self.visible_text(url)
+                    for word in ("GitHub", "github", "repo", "media/", "local build", "Mode:", "dist/", "content.json"):
+                        self.assertNotIn(word, text, f"{url}: {word}")
+        publish = self.visible_text("/dashboard/publish/")
+        self.assertIn("Publish puts your saved changes on the website. It takes about 2 minutes.", publish)
+        self.assertIn("Published", publish)
+        self.assertIn("Didn't start, please try again", publish)
+
+    def test_publish_messages_are_plain(self):
+        from unittest import mock
+        with override_settings(GITHUB_REPO="KopiSangit/site", GITHUB_DISPATCH_TOKEN="t"):
+            with mock.patch("dashboard.publish.dispatch_to_github", return_value=(True, "GitHub is rebuilding")):
+                page = self.client.post("/dashboard/publish/", follow=True)
+            self.assertContains(page, "Your changes will be on the website in about 2 minutes.")
+            with mock.patch("dashboard.publish.dispatch_to_github", return_value=(False, "GitHub refused (401)")):
+                with self.assertLogs("dashboard.publish", "WARNING"):
+                    page = self.client.post("/dashboard/publish/", follow=True)
+            self.assertContains(page, "Publishing didn&#x27;t start.")
+            self.assertNotContains(page, "GitHub")
+        self.assertEqual(PublishLog.objects.first().message, "GitHub refused (401)")
+
     def test_price_box_and_checkbox_share_the_form_style(self):
         css = (Path(settings.BASE_DIR) / "static" / "css" / "dashboard.css").read_text()
         self.assertIn(".field input:not([type=checkbox]):not([type=radio]):not([type=file]), .field textarea, .field select", css)

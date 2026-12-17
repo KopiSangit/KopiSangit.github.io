@@ -122,7 +122,6 @@ def home(request):
         "missing": missing,
         "unpublished": publisher.has_unpublished_changes(),
         "last_publish": publisher.last_publish(),
-        "github_mode": publisher.github_configured(),
         "site_url": settings.SITE_URL,
     })
 
@@ -258,8 +257,6 @@ def publish_page(request):
         (messages.success if ok else messages.error)(request, msg)
         return redirect("dashboard:publish")
     return render(request, "dashboard/publish.html", {
-        "github_mode": publisher.github_configured(),
-        "repo": settings.GITHUB_REPO,
         "unpublished": publisher.has_unpublished_changes(),
         "logs": PublishLog.objects.all()[:15],
         "auto": settings.AUTO_PUBLISH,
