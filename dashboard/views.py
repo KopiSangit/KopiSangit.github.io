@@ -155,14 +155,14 @@ def list_view(request, section):
     lang = parent.language if parent is not None else _lang(request)
     items = cfg["model"].objects.filter(**_scope(cfg, lang, parent)).order_by("order", "id")
     child = cfg.get("child")
+    names = {f.name: str(f.verbose_name) for f in cfg["model"]._meta.fields}
+    columns = [names.get(c, c.replace("_", " ")) for c in cfg["columns"]]
     rows = [{
         "obj": obj,
-        "cells": [_cell(obj, c, cfg) for c in cfg["columns"]],
+        "cells": [(_cell(obj, c, cfg), label) for c, label in zip(cfg["columns"], columns)],
         "child_count": getattr(obj, child["related"]).count() if child else None,
         "link": stage_link(obj) if cfg.get("links") else "",
     } for obj in items]
-    names = {f.name: str(f.verbose_name) for f in cfg["model"]._meta.fields}
-    columns = [names.get(c, c.replace("_", " ")) for c in cfg["columns"]]
     return render(request, "dashboard/list.html", {
         "cfg": cfg, "section": section, "lang": lang, "rows": rows, "columns": columns,
         "image_cols": [i for i, c in enumerate(cfg["columns"]) if c == "image"],

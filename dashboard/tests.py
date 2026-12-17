@@ -933,6 +933,87 @@ class JourneyLinkNameTests(TestCase):
         zh = (out / "zh" / "index.html").read_text(encoding="utf-8")
         self.assertLess(zh.index('id="manual-roasting"'), zh.index('id="coffee-bushes"'))
 
+class OwnerScreensTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", verbosity=0)
+        cls.editor = get_user_model().objects.create_user("owner", password="pw-123456!", is_staff=True)
+
+    def setUp(self):
+        self.client.force_login(self.editor)
+        self.media = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.media)
+        override = override_settings(MEDIA_ROOT=self.media)
+        override.enable()
+        self.addCleanup(override.disable)
+
+    @staticmethod
+    def resubmit(form, **extra):
+        data = {}
+        for field in form:
+            kind = field.field.widget.input_type if hasattr(field.field.widget, "input_type") else ""
+            value = field.field.prepare_value(field.value())
+            if kind == "file" or value is None:
+                continue
+            if kind == "checkbox":
+                if value:
+                    data[field.html_name] = "on"
+            else:
+                data[field.html_name] = value
+        data.update(extra)
+        return data
+
+    def save(self, url, **extra):
+        form = self.client.get(url).context["form"]
+        return self.client.post(url, self.resubmit(form, **extra))
+
+    def test_every_section_saves_unchanged(self):
+        for slug in SINGLE:
+            for code, _ in settings.SITE_LANGUAGES:
+                with self.subTest(section=slug, lang=code):
+                    response = self.save(f"/dashboard/edit/{slug}/?lang={code}", lang=code)
+                    self.assertEqual(response.status_code, 302, response.context and response.context["form"].errors)
+        for slug, cfg in LIST.items():
+            for obj in cfg["model"].objects.filter(language="en")[:2]:
+                with self.subTest(section=slug, pk=obj.pk):
+                    response = self.save(f"/dashboard/list/{slug}/{obj.pk}/")
+                    self.assertEqual(response.status_code, 302, response.context and response.context["form"].errors)
+        self.assertEqual(self.save("/dashboard/contact/").status_code, 302)
+
+    def test_photo_field_shows_preview_replace_and_remove(self):
+        product = Product.objects.get(language="en", order=1)
+        page = self.client.get(f"/dashboard/list/products/{product.pk}/")
+        self.assertContains(page, f'class="photo__thumb" src="/media/{product.image.name}"')
+        self.assertContains(page, "Replace photo")
+        self.assertContains(page, 'name="image-clear"')
+        self.assertContains(page, "Remove photo")
+        self.assertNotContains(page, "Currently:")
+        self.assertNotContains(page, "Change:")
+        self.assertContains(page, '<label class="field__check" for="id_is_active">', html=False)
+        empty = self.client.get("/dashboard/list/products/new/?lang=en")
+        self.assertContains(empty, "Add photo")
+        self.assertContains(empty, "No photo")
+        self.assertNotContains(empty, "Remove photo")
+
+    def test_photo_can_be_replaced_and_removed(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        product = Product.objects.get(language="en", order=1)
+        url = f"/dashboard/list/products/{product.pk}/"
+        photo = SimpleUploadedFile("new.jpg", ImageOptimisationTests.jpeg(1200, 800), content_type="image/jpeg")
+        self.assertEqual(self.save(url, image=photo).status_code, 302)
+        product.refresh_from_db()
+        self.assertEqual(product.image.name, "products/new.webp")
+        self.assertContains(self.client.get(url), 'src="/media/products/new.webp"')
+        self.assertEqual(self.save(url, **{"image-clear": "on"}).status_code, 302)
+        product.refresh_from_db()
+        self.assertEqual(product.image.name, "")
+
+    def test_price_box_and_checkbox_share_the_form_style(self):
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "dashboard.css").read_text()
+        self.assertIn(".field input:not([type=checkbox]):not([type=radio]):not([type=file]), .field textarea, .field select", css)
+        self.assertIn("scroll-padding-bottom", css)
+
 
 class LoginsTests(TestCase):
     @classmethod

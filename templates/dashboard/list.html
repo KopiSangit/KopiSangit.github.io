@@ -11,14 +11,14 @@
 </div>
 <div class="card">
     {% if rows %}
-    <table class="table">
+    <table class="table table--stack">
         <thead><tr><th>#</th>{% for c in columns %}<th>{{ c|capfirst }}</th>{% endfor %}<th class="table__actions">Actions</th></tr></thead>
         <tbody>
         {% for row in rows %}
         <tr>
             <td>{{ forloop.counter }}</td>
-            {% for cell in row.cells %}
-            <td>{% if forloop.counter0 in image_cols %}{% if cell %}<img class="thumb" src="{{ cell.url }}" alt="">{% endif %}{% elif cell is True %}Yes{% elif cell is False %}Hidden{% else %}{{ cell|truncatechars:70 }}{% endif %}</td>
+            {% for cell, label in row.cells %}
+            <td{% if forloop.counter0 not in image_cols %} data-label="{{ label|capfirst }}"{% endif %}>{% if forloop.counter0 in image_cols %}{% if cell %}<img class="thumb" src="{{ cell.url }}" alt="">{% endif %}{% elif cell is True %}Yes{% elif cell is False %}Hidden{% else %}{{ cell|truncatechars:70 }}{% endif %}</td>
             {% endfor %}
             <td class="table__actions">
                 <form method="post" action="{% url 'dashboard:item_move' section row.obj.pk 'up' %}">{% csrf_token %}<button class="icon-button" title="Move up" {% if forloop.first %}disabled{% endif %}>&uarr;</button></form>

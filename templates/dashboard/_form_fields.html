@@ -1,13 +1,33 @@
-{% if form.non_field_errors %}<div class="message message--error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+{% load dashboard_tags %}{% if form.non_field_errors %}<div class="message message--error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
 {% for field in form %}
-<div class="field{% if field.errors %} field--error{% endif %}">
+{% with kind=field.field.widget.input_type %}
+<div class="field{% if field.errors %} field--error{% endif %}{% if kind == "checkbox" %} field--check{% endif %}">
+    {% if kind == "checkbox" %}
+    <label class="field__check" for="{{ field.id_for_label }}">{{ field }} <span>{{ field.label }}</span></label>
+    {% elif kind == "file" %}
+    {% with photo=field.field.widget.attrs.accept current=field.value|file_url %}
+    <span class="field__label" id="{{ field.id_for_label }}-label">{{ field.label }}</span>
+    <div class="photo" data-photo>
+        {% if current %}{% if photo %}<img class="photo__thumb" src="{{ current }}" alt="Current photo" data-photo-thumb>{% else %}<a class="photo__file" href="{{ current }}" target="_blank" rel="noopener">Open the current file</a>{% endif %}{% elif photo %}<div class="photo__empty" data-photo-thumb>No photo</div>{% endif %}
+        <div class="photo__actions">
+            <label class="button photo__pick">
+                <input type="file" class="photo__input" name="{{ field.html_name }}" id="{{ field.id_for_label }}"{% if field.field.widget.attrs.accept %} accept="{{ field.field.widget.attrs.accept }}"{% endif %} aria-labelledby="{{ field.id_for_label }}-label" data-photo-input>
+                <span>{% if current %}Replace {% else %}Add {% endif %}{% if photo %}photo{% else %}file{% endif %}</span>
+            </label>
+            {% if current and not field.field.required %}
+            <label class="photo__remove"><input type="checkbox" name="{{ field.html_name }}-clear" id="{{ field.html_name }}-clear_id" data-photo-remove> Remove {% if photo %}photo{% else %}file{% endif %}</label>
+            {% endif %}
+            <span class="photo__chosen" data-photo-chosen></span>
+        </div>
+    </div>
+    {% endwith %}
+    {% else %}
     <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-    {% if field.field.widget.input_type == "file" and field.value %}
-    <div class="field__preview"><img src="{{ field.value.url }}" alt=""><span>{{ field.value }}</span></div>
-    {% endif %}
     {{ field }}
+    {% endif %}
     {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
     {% if field.field.warning %}<div class="message message--warning field__warning">{{ field.field.warning }}</div>{% endif %}
     {% for e in field.errors %}<small class="field__error">{{ e }}</small>{% endfor %}
 </div>
+{% endwith %}
 {% endfor %}
