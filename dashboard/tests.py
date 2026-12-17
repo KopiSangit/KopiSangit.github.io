@@ -147,7 +147,7 @@ class DashboardTests(TestCase):
         page = self.client.get(f"/dashboard/list/products/{product.pk}/")
         for heading in ("Details", "Photo and video", "Visibility"):
             self.assertContains(page, f"<h2>{heading}</h2>", html=True)
-        self.assertContains(page, 'data-clear="image-clear"')
+        self.assertContains(page, 'name="image-clear"')
         self.assertContains(page, 'accept=".mp4"')
         self.assertContains(page, "Editing: EN")
         self.assertNotContains(page, "Currently:")
@@ -164,23 +164,88 @@ class DashboardTests(TestCase):
         self.addCleanup(shutil.rmtree, media)
         product = Product.objects.get(language="en", bean="dark")
         url = f"/dashboard/list/products/{product.pk}/"
-        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "persona_video")}
-        data["price"] = data["pack_grams"] = ""
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "persona_video", "price", "powder_price", "pack_grams")}
         with override_settings(MEDIA_ROOT=media):
             video = SimpleUploadedFile("noir.mp4", b"\x00\x00\x00\x18ftypmp42", content_type="video/mp4")
             self.client.post(url, {**data, "persona_video": video})
             product.refresh_from_db()
             self.assertEqual(product.persona_video.name, "products/personas/noir.mp4")
             form = self.client.get(url)
-            self.assertContains(form, 'data-clear="persona_video-clear"')
+            self.assertContains(form, 'name="persona_video-clear"')
+            self.assertContains(form, '<video class="photo__thumb"')
             self.assertContains(self.client.get("/products/"), "media/products/personas/noir.mp4")
             self.client.post(url, {**data, "persona_video-clear": "on"})
             product.refresh_from_db()
             self.assertFalse(product.persona_video)
-            self.assertNotContains(self.client.get(url), 'data-clear="persona_video-clear"')
+            self.assertNotContains(self.client.get(url), 'name="persona_video-clear"')
             self.assertNotContains(self.client.get("/products/"), "products__persona")
             wrong = SimpleUploadedFile("noir.gif", b"GIF89a", content_type="image/gif")
             self.assertContains(self.client.post(url, {**data, "persona_video": wrong}), "field__error")
+
+    def post_price(self, price):
+        product = Product.objects.get(language="en", order=1)
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"]
+                if f not in ("image", "persona_video", "price", "pack_grams", "powder_price")}
+        data.update(price=price, pack_grams=120, lang="en")
+        response = self.client.post(f"/dashboard/list/products/{product.pk}/", data)
+        product.refresh_from_db()
+        return response, product
+
+    def test_price_accepts_indonesian_and_english_writing(self):
+        for typed in ("150.000", "150,000", "Rp 150.000", "Rp150.000", "rp. 150.000", "150000", " 150.000 "):
+            with self.subTest(typed=typed):
+                Product.objects.filter(language="en", order=1).update(price=1)
+                response, product = self.post_price(typed)
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(product.price, 150000)
+        response, product = self.post_price("1.250.000")
+        self.assertEqual(product.price, 1250000)
+        response, product = self.post_price("")
+        self.assertIsNone(product.price)
+
+    def test_price_refuses_decimals_and_odd_grouping(self):
+        for typed in ("150.5", "15.00.0", "1,5", "150.000,00", "1.500,000", "abc", "-150.000", "150 000"):
+            with self.subTest(typed=typed):
+                response, product = self.post_price(typed)
+                self.assertEqual(response.status_code, 200)
+                self.assertFormError(response.context["form"], "price", "Type the full price, e.g. 150.000")
+                self.assertEqual(product.price, 150000)
+
+    def test_dashboard_shows_beans_and_powder_price(self):
+        Product.objects.filter(language="en", order=1).update(powder_price=95000)
+        page = self.client.get("/dashboard/list/products/?lang=en")
+        self.assertContains(page, "<th>Beans price</th>", html=True)
+        self.assertContains(page, "<th>Powder price</th>", html=True)
+        self.assertContains(page, "Rp95.000")
+        form = self.client.get(f"/dashboard/list/products/{Product.objects.get(language='en', order=1).pk}/")
+        self.assertContains(form, "Beans price")
+        self.assertContains(form, "Leave empty if this coffee isn&#x27;t sold as powder.")
+        self.assertContains(form, 'value="95.000"')
+        product = Product.objects.get(language="en", order=1)
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "persona_video", "price", "powder_price")}
+        data.update(price="Rp 160.000", powder_price="", lang="en")
+        self.client.post(f"/dashboard/list/products/{product.pk}/", data)
+        product.refresh_from_db()
+        self.assertEqual((product.price, product.powder_price), (160000, None))
+        data.update(powder_price="9,5")
+        response = self.client.post(f"/dashboard/list/products/{product.pk}/", data)
+        self.assertFormError(response.context["form"], "powder_price", "Type the full price, e.g. 150.000")
+
+    def test_price_list_shows_rupiah_with_dots(self):
+        page = self.client.get("/dashboard/list/products/?lang=en")
+        self.assertContains(page, "Rp150.000")
+        self.assertContains(page, "Rp180.000")
+        self.assertNotContains(page, "150000")
+
+    def test_price_round_trip_resubmits_unchanged(self):
+        product = Product.objects.get(language="en", order=1)
+        page = self.client.get(f"/dashboard/list/products/{product.pk}/")
+        shown = page.context["form"]["price"].value()
+        self.assertContains(page, 'value="150.000"')
+        self.assertContains(page, 'type="text" name="price"')
+        response, product = self.post_price(page.context["form"]["price"].field.prepare_value(shown))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(product.price, 150000)
 
     def test_unknown_language_and_section(self):
         self.assertEqual(self.client.get("/dashboard/edit/hero/?lang=xx").status_code, 404)
@@ -377,8 +442,40 @@ class PublicSiteTests(TestCase):
                 self.assertNotContains(page, "kg")
 
     def test_no_price_shows_nothing(self):
-        Product.objects.update(price=None)
+        Product.objects.update(price=None, powder_price=None)
         self.assertNotContains(self.client.get("/products/"), "product-card__prices")
+
+    def price_rows(self, url, name):
+        page = self.client.get(url).content.decode()
+        card = page[page.index(f">{name}</h3>"):]
+        card = card[:card.index("</article>")]
+        return re.findall(r"<dt>(.*?)</dt>\s*<dd><span class=\"product-card__price-value\">(.*?)</span>", card)
+
+    def test_beans_and_powder_prices_show_in_their_own_rows(self):
+        Product.objects.filter(name="Kopi Sangit Dark").update(price=150000, powder_price=95000)
+        self.assertEqual(self.price_rows("/products/", "Kopi Sangit Dark"),
+                         [("Beans", "Rp150,000"), ("Powder", "Rp95,000")])
+        Product.objects.filter(language="id", order=2).update(price=150000, powder_price=95000)
+        self.assertEqual(self.price_rows("/id/products/", Product.objects.get(language="id", order=2).name),
+                         [("Biji", "Rp150.000"), ("Bubuk", "Rp95.000")])
+
+    def test_empty_powder_price_hides_the_powder_row(self):
+        Product.objects.filter(name="Kopi Sangit Dark").update(powder_price=None)
+        self.assertEqual(self.price_rows("/products/", "Kopi Sangit Dark"), [("Beans", "Rp150,000")])
+        Product.objects.filter(name="Kopi Sangit Dark").update(price=None, powder_price=90000)
+        self.assertEqual(self.price_rows("/products/", "Kopi Sangit Dark"), [("Powder", "Rp90,000")])
+
+    def test_migration_copies_beans_price_to_powder(self):
+        from importlib import import_module
+
+        from django.apps import apps
+        migration = import_module("site_content.migrations.0018_product_powder_price")
+        Product.objects.filter(language="en", order=1).update(powder_price=None, price=123000)
+        Product.objects.filter(language="en", order=2).update(powder_price=None, price=None)
+        Product.objects.filter(language="en", order=3).update(powder_price=99000)
+        migration.copy_price_to_powder(apps, None)
+        self.assertEqual(list(Product.objects.filter(language="en").order_by("order").values_list("powder_price", flat=True)),
+                         [123000, None, 99000])
 
     def test_header_buttons_link_to_products_and_activities(self):
         pages = {
@@ -678,6 +775,9 @@ class ContactSectionTests(TestCase):
             self.assertContains(page, f'name="{field}"')
 
 
+NAMES = ["coffee-bushes", "manual-roasting", "machine-roasting", "stingless-bees"]
+
+
 class JourneyCardTests(TestCase):
 
     @classmethod
@@ -729,18 +829,19 @@ class JourneyCardTests(TestCase):
     def test_public_page_shows_stage_panels(self):
         self.add_card("Biji jantan", text="Satu biji bulat.")
         html = self.client.get("/id/").content.decode()
-        for n in range(1, 5):
-            self.assertIn(f'id="stage-{n}"', html)
-            self.assertIn(f'aria-controls="stage-{n}"', html)
-        self.assertIn('id="step-02"', html)
+        for n, name in enumerate(NAMES, start=1):
+            self.assertIn(f'id="{name}" data-legacy="{n}"', html)
+            self.assertIn(f'aria-controls="{name}"', html)
+        self.assertNotIn('id="step-02"', html)
+        self.assertNotRegex(html, r'id="stage-\d')
         self.assertIn("1 kartu", html)
         self.assertIn("Tahap 2 / 4", html)
-        panel = html[html.index('id="stage-2"'):html.index('id="stage-3"')]
+        panel = html[html.index(f'id="{NAMES[1]}"'):html.index(f'id="{NAMES[2]}"')]
         self.assertIn("Tentang tahap ini", panel)
         self.assertIn("Fakta menarik", panel)
         self.assertIn("Satu biji bulat.", panel)
-        self.assertIn('href="#stage-1"', panel)
-        self.assertIn('href="#stage-3"', panel)
+        self.assertIn(f'href="#{NAMES[0]}"', panel)
+        self.assertIn(f'href="#{NAMES[2]}"', panel)
         en = self.client.get("/").content.decode()
         self.assertNotIn("Biji jantan", en)
         self.assertNotIn("cards &rsaquo;", en)
@@ -754,6 +855,252 @@ class JourneyCardTests(TestCase):
         self.step.delete()
         self.assertFalse(JourneyCard.objects.exists())
 
+
+class JourneyLinkNameTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", verbosity=0)
+        cls.admin = get_user_model().objects.create_user("owner", password="pw-123456!", is_staff=True)
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+
+    def panels(self, url="/"):
+        html = self.client.get(url).content.decode()
+        return re.findall(r'<div class="stage-panel" id="([^"]+)"(?: data-legacy="(\d+)")?[^>]*>.*?'
+                          r'class="stage-panel__title"[^>]*>([^<]+)<', html, re.S)
+
+    def step(self, language, order):
+        return JourneyStep.objects.get(language=language, order=order)
+
+    def edit(self, step, **changes):
+        data = {"title": step.title, "slug": step.slug, "description": step.description, "lang": step.language}
+        data.update(changes)
+        return self.client.post(f"/dashboard/list/journey/{step.pk}/", data, follow=True)
+
+    def test_every_language_uses_the_same_names(self):
+        for code, _ in settings.SITE_LANGUAGES:
+            self.assertEqual(list(JourneyStep.objects.filter(language=code).values_list("slug", flat=True)), NAMES)
+
+    def test_reorder_keeps_each_link_on_its_stage(self):
+        before = {name: title for name, _legacy, title in self.panels()}
+        last = self.step("en", 4)
+        for _ in range(3):
+            self.client.post(f"/dashboard/list/journey/{last.pk}/up/")
+        self.assertEqual(self.step("en", 1).pk, last.pk)
+        after = self.panels()
+        self.assertEqual([name for name, _l, _t in after][0], "stingless-bees")
+        self.assertEqual({name: title for name, _legacy, title in after}, before)
+        self.assertEqual({name: legacy for name, legacy, _t in after},
+                         {name: str(n) for n, name in enumerate(NAMES, start=1)})
+
+    def test_deleted_stage_number_no_longer_resolves(self):
+        self.client.post(f"/dashboard/list/journey/{self.step('en', 2).pk}/delete/")
+        legacy = {legacy for _name, legacy, _t in self.panels()}
+        self.assertEqual(legacy, {"1", "3", "4"})
+        self.assertEqual([n for n, _l, _t in self.panels("/id/")], NAMES)
+
+    def test_site_js_resolves_names_old_numbers_and_unknown_links(self):
+        js = (Path(settings.BASE_DIR) / "static" / "js" / "site.js").read_text()
+        self.assertIn("data-legacy", js)
+        self.assertIn("(?:stage|step)-(\\d+)", js)
+        self.assertIn("root.scrollIntoView", js)
+
+    def test_new_stage_without_name_is_named_from_title(self):
+        self.client.post("/dashboard/list/journey/new/?lang=en",
+                         {"title": "Drying the Beans!", "slug": "", "description": "x", "lang": "en"})
+        self.assertEqual(JourneyStep.objects.get(title="Drying the Beans!").slug, "drying-the-beans")
+        self.client.post("/dashboard/list/journey/new/?lang=en",
+                         {"title": "Drying the beans", "slug": "", "description": "x", "lang": "en"})
+        self.assertEqual(JourneyStep.objects.get(title="Drying the beans").slug, "drying-the-beans-2")
+        self.client.post("/dashboard/list/journey/new/?lang=zh",
+                         {"title": "晒豆", "slug": "", "description": "x", "lang": "zh"})
+        self.assertEqual(JourneyStep.objects.get(title="晒豆").slug, "drying-the-beans")
+        self.assertIsNone(JourneyStep.objects.get(title="晒豆").legacy_number)
+
+    def test_name_is_tidied(self):
+        self.edit(self.step("en", 1), slug="  Coffee Trees ")
+        self.assertEqual(self.step("en", 1).slug, "coffee-trees")
+
+    def test_duplicate_name_in_same_language_refused(self):
+        page = self.edit(self.step("en", 1), slug="manual-roasting")
+        self.assertContains(page, "Another stage in this language already uses this link name.")
+        self.assertEqual(self.step("en", 1).slug, "coffee-bushes")
+
+    def test_invalid_and_reserved_names_refused(self):
+        cases = {
+            "coffee/bushes": "Use only small letters (a-z), numbers and dashes",
+            "kopi_sangit": "Use only small letters (a-z), numbers and dashes",
+            "-coffee": "Use only small letters (a-z), numbers and dashes",
+            "stage-2": "kept for the old QR codes",
+            "step-01": "kept for the old QR codes",
+            "kontak": "already used by another part of the page",
+        }
+        for name, message in cases.items():
+            with self.subTest(name=name):
+                self.assertContains(self.edit(self.step("en", 1), slug=name), message)
+                self.assertEqual(self.step("en", 1).slug, "coffee-bushes")
+
+    @override_settings(SITE_URL="https://kopisangit.pages.dev/")
+    def test_rename_warns_with_the_new_link(self):
+        step = self.step("id", 1)
+        page = self.edit(step, slug="pohon-kopi")
+        self.assertContains(page, "You changed the link name.")
+        self.assertContains(page, "you&#x27;ll need a new QR code")
+        self.assertContains(page, "New link: https://kopisangit.pages.dev/id/?ref=qr-pohon-kopi#pohon-kopi")
+        self.assertContains(page, "Step 01 has a different link name in other languages")
+        same = self.edit(self.step("id", 2), title="Sangrai Manual")
+        self.assertNotContains(same, "You changed the link name.")
+
+    def test_edit_form_always_shows_the_warning(self):
+        page = self.client.get(f"/dashboard/list/journey/{self.step('en', 1).pk}/")
+        self.assertContains(page, "Link name")
+        self.assertContains(page, "QR codes already printed for this stage will stop opening it")
+        self.assertContains(self.client.get("/dashboard/list/journey/new/?lang=en"), "you&#x27;ll need a new QR code")
+
+    @override_settings(SITE_URL="https://kopisangit.pages.dev/")
+    def test_qr_links_listed_on_dashboard(self):
+        en = self.client.get("/dashboard/list/journey/?lang=en")
+        self.assertContains(en, 'value="https://kopisangit.pages.dev/?ref=qr-coffee-bushes#coffee-bushes"')
+        self.assertNotContains(en, "#stage-1")
+        self.assertNotContains(en, "different link name")
+        ko = self.client.get("/dashboard/list/journey/?lang=ko")
+        self.assertContains(ko, 'value="https://kopisangit.pages.dev/ko/?ref=qr-stingless-bees#stingless-bees"')
+
+    def test_static_build_uses_names(self):
+        out = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        JourneyStep.objects.filter(language="zh", order=1).update(order=9)
+        call_command("build_static", out=str(out), stdout=StringIO())
+        for page in ("index.html", "id/index.html", "zh/index.html", "ko/index.html"):
+            html = (out / page).read_text(encoding="utf-8")
+            for n, name in enumerate(NAMES, start=1):
+                self.assertIn(f'id="{name}" data-legacy="{n}"', html)
+        zh = (out / "zh" / "index.html").read_text(encoding="utf-8")
+        self.assertLess(zh.index('id="manual-roasting"'), zh.index('id="coffee-bushes"'))
+
+class OwnerScreensTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", verbosity=0)
+        cls.editor = get_user_model().objects.create_user("owner", password="pw-123456!", is_staff=True)
+
+    def setUp(self):
+        self.client.force_login(self.editor)
+        self.media = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.media)
+        override = override_settings(MEDIA_ROOT=self.media)
+        override.enable()
+        self.addCleanup(override.disable)
+
+    @staticmethod
+    def resubmit(form, **extra):
+        data = {}
+        for field in form:
+            kind = field.field.widget.input_type if hasattr(field.field.widget, "input_type") else ""
+            value = field.field.prepare_value(field.value())
+            if kind == "file" or value is None:
+                continue
+            if kind == "checkbox":
+                if value:
+                    data[field.html_name] = "on"
+            else:
+                data[field.html_name] = value
+        data.update(extra)
+        return data
+
+    def save(self, url, **extra):
+        form = self.client.get(url).context["form"]
+        return self.client.post(url, self.resubmit(form, **extra))
+
+    def test_every_section_saves_unchanged(self):
+        for slug in SINGLE:
+            for code, _ in settings.SITE_LANGUAGES:
+                with self.subTest(section=slug, lang=code):
+                    response = self.save(f"/dashboard/edit/{slug}/?lang={code}", lang=code)
+                    self.assertEqual(response.status_code, 302, response.context and response.context["form"].errors)
+        for slug, cfg in LIST.items():
+            for obj in cfg["model"].objects.filter(language="en")[:2]:
+                with self.subTest(section=slug, pk=obj.pk):
+                    response = self.save(f"/dashboard/list/{slug}/{obj.pk}/")
+                    self.assertEqual(response.status_code, 302, response.context and response.context["form"].errors)
+        self.assertEqual(self.save("/dashboard/contact/").status_code, 302)
+
+    def test_photo_field_shows_preview_replace_and_remove(self):
+        product = Product.objects.get(language="en", order=1)
+        page = self.client.get(f"/dashboard/list/products/{product.pk}/")
+        self.assertContains(page, f'class="photo__thumb" src="/media/{product.image.name}"')
+        self.assertContains(page, "Replace photo")
+        self.assertContains(page, 'name="image-clear"')
+        self.assertContains(page, "Remove photo")
+        self.assertNotContains(page, "Currently:")
+        self.assertNotContains(page, "Change:")
+        self.assertContains(page, '<label class="field__check" for="id_is_active">', html=False)
+        empty = self.client.get("/dashboard/list/products/new/?lang=en")
+        self.assertContains(empty, "Add photo")
+        self.assertContains(empty, "No photo")
+        self.assertNotContains(empty, "Remove photo")
+
+    def test_photo_can_be_replaced_and_removed(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        product = Product.objects.get(language="en", order=1)
+        url = f"/dashboard/list/products/{product.pk}/"
+        photo = SimpleUploadedFile("new.jpg", ImageOptimisationTests.jpeg(1200, 800), content_type="image/jpeg")
+        self.assertEqual(self.save(url, image=photo).status_code, 302)
+        product.refresh_from_db()
+        self.assertEqual(product.image.name, "products/new.webp")
+        self.assertContains(self.client.get(url), 'src="/media/products/new.webp"')
+        self.assertEqual(self.save(url, **{"image-clear": "on"}).status_code, 302)
+        product.refresh_from_db()
+        self.assertEqual(product.image.name, "")
+
+    def visible_text(self, url):
+        html = self.client.get(url, follow=True).content.decode()
+        html = re.sub(r"<(script|style)\b.*?</\1>", " ", html, flags=re.S)
+        return re.sub(r"<[^>]+>", " ", html)
+
+    def test_editor_pages_have_no_technical_wording(self):
+        PublishLog.objects.create(user="owner", ok=True, message="GitHub is rebuilding the site.")
+        PublishLog.objects.create(user="owner", ok=False, message="GitHub refused the request (401). Check GITHUB_REPO")
+        urls = ["/dashboard/", "/dashboard/contact/", "/dashboard/publish/", "/dashboard/account/"]
+        urls += [f"/dashboard/edit/{slug}/?lang=id" for slug in SINGLE]
+        step = JourneyStep.objects.get(language="en", order=1)
+        for slug, cfg in LIST.items():
+            extra = f"&parent={step.pk}" if cfg.get("parent") else ""
+            urls += [f"/dashboard/list/{slug}/?lang=en{extra}", f"/dashboard/list/{slug}/new/?lang=en{extra}"]
+            first = cfg["model"].objects.first()
+            if first:
+                urls.append(f"/dashboard/list/{slug}/{first.pk}/")
+        for github in (True, False):
+            with override_settings(GITHUB_REPO="KopiSangit/site" if github else "", GITHUB_DISPATCH_TOKEN="t" if github else ""):
+                for url in urls:
+                    text = self.visible_text(url)
+                    for word in ("GitHub", "github", "repo", "media/", "local build", "Mode:", "dist/", "content.json"):
+                        self.assertNotIn(word, text, f"{url}: {word}")
+        publish = self.visible_text("/dashboard/publish/")
+        self.assertIn("Publish puts your saved changes on the website. It takes about 2 minutes.", publish)
+        self.assertIn("Published", publish)
+        self.assertIn("Didn't start, please try again", publish)
+
+    def test_publish_messages_are_plain(self):
+        from unittest import mock
+        with override_settings(GITHUB_REPO="KopiSangit/site", GITHUB_DISPATCH_TOKEN="t"):
+            with mock.patch("dashboard.publish.dispatch_to_github", return_value=(True, "GitHub is rebuilding")):
+                page = self.client.post("/dashboard/publish/", follow=True)
+            self.assertContains(page, "Your changes will be on the website in about 2 minutes.")
+            with mock.patch("dashboard.publish.dispatch_to_github", return_value=(False, "GitHub refused (401)")):
+                with self.assertLogs("dashboard.publish", "WARNING"):
+                    page = self.client.post("/dashboard/publish/", follow=True)
+            self.assertContains(page, "Publishing didn&#x27;t start.")
+            self.assertNotContains(page, "GitHub")
+        self.assertEqual(PublishLog.objects.first().message, "GitHub refused (401)")
+
+    def test_price_box_and_checkbox_share_the_form_style(self):
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "dashboard.css").read_text()
+        self.assertIn(".field input:not([type=checkbox]):not([type=radio]):not([type=file]), .field textarea, .field select", css)
+        self.assertIn("scroll-padding-bottom", css)
 
 
 class LoginsTests(TestCase):

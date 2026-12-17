@@ -1,4 +1,5 @@
 from site_content.models import (
+    LINK_NAME_WARNING,
     About,
     AboutFeature,
     Activity,
@@ -34,14 +35,17 @@ LIST = {
                        "fields": ["icon", "title", "description"], "columns": ["icon", "title", "description"]},
     "products": {"model": Product, "title": "Products", "item": "product",
                  "help": "Coffee products. Untick 'Show on site' to hide one without deleting it.",
-                 "fields": ["name", "bean", "badge", "roast_level", "description", "notes", "price", "pack_grams",
+                 "fields": ["name", "bean", "badge", "roast_level", "description", "notes", "price", "powder_price", "pack_grams",
                             "image", "persona_video", "is_active"],
-                 "columns": ["image", "name", "roast_level", "price", "is_active"]},
+                 "columns": ["image", "name", "roast_level", "price", "powder_price", "is_active"],
+                 "prices": ["price", "powder_price"]},
     "journey": {"model": JourneyStep, "title": "Journey steps", "item": "step",
                 "help": "'From Farm to Cup' process steps. Numbers (01, 02 ...) follow the order. "
                         "Visitors tap a step to open its cards: press Cards to add them. "
-                        "Each step has its own link (#stage-1, #stage-2 ...) that its QR sign can point to.",
-                "fields": ["title", "description", "image"], "columns": ["step_number", "image", "title"],
+                        "Each step has its own QR link, shown under it. Moving a step up or down doesn't change "
+                        "its link; changing its link name does.",
+                "fields": ["title", "slug", "description", "image"], "columns": ["step_number", "image", "title", "slug"],
+                "warnings": {"slug": LINK_NAME_WARNING}, "links": True,
                 "child": {"section": "journey-cards", "label": "Cards", "related": "cards"}},
     "journey-cards": {"model": JourneyCard, "title": "Stage cards", "item": "card",
                       "parent": {"field": "step", "model": JourneyStep, "section": "journey"},

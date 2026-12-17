@@ -1,3 +1,4 @@
+import re
 from pathlib import PurePosixPath
 
 from django.conf import settings
@@ -5,6 +6,7 @@ from django.core.files.base import ContentFile
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.utils.text import slugify
 
 from .images import MAX_UPLOAD_MB, to_webp, webp_name
 
@@ -214,8 +216,12 @@ class Product(OrderedLanguageModel):
     roast_level = models.CharField(max_length=60)
     description = models.TextField()
     notes = models.CharField("Tasting notes (comma separated)", max_length=255, blank=True)
-    price = models.PositiveIntegerField("Price in Rupiah (numbers only)", null=True, blank=True,
-                                        help_text="Price of one pack, e.g. 150000. Leave empty to hide the price.")
+    price = models.PositiveIntegerField("Beans price", null=True, blank=True,
+                                        help_text="Price of one pack of beans in Rupiah, e.g. 150.000. "
+                                                  "Leave empty if this coffee isn't sold as beans.")
+    powder_price = models.PositiveIntegerField("Powder price", null=True, blank=True,
+                                               help_text="Price of one pack of powder in Rupiah, e.g. 150.000. "
+                                                         "Leave empty if this coffee isn't sold as powder.")
     pack_grams = models.PositiveIntegerField("Pack size in grams", null=True, blank=True,
                                              help_text="e.g. 120")
     image = models.ImageField(upload_to="products/", blank=True)
@@ -232,15 +238,78 @@ class Product(OrderedLanguageModel):
         return self.name
 
 
+LINK_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+LINK_NAME_MAX = 40
+PAGE_IDS = {"hamburger", "kebun", "kontak", "kuis", "mobile-menu", "navbar", "produk", "tentang"}
+OLD_LINK_PATTERN = re.compile(r"^(?:stage|step)-")
+LINK_NAME_WARNING = ("Changing the link name changes this stage's web address. QR codes already printed for this "
+                     "stage will stop opening it — you'll need a new QR code.")
+
+
+def link_name_from(text):
+    return slugify(text)[:LINK_NAME_MAX].strip("-")
+
+
 class JourneyStep(OrderedLanguageModel):
     image_max_width = 800
     title = models.CharField(max_length=120)
+    slug = models.CharField(
+        "Link name", max_length=LINK_NAME_MAX, blank=True,
+        help_text="The end of this stage's web address, e.g. coffee-bushes. Small letters, numbers and dashes only. "
+                  "Leave empty to make one from the title.")
+    legacy_number = models.PositiveIntegerField(null=True, blank=True, editable=False)
     description = models.TextField()
     image = models.ImageField(upload_to="journey/", blank=True)
+
+    class Meta(OrderedLanguageModel.Meta):
+        constraints = [models.UniqueConstraint(fields=["language", "slug"], condition=~models.Q(slug=""),
+                                               name="journeystep_unique_link_name")]
 
     @property
     def step_number(self):
         return f"{self.order:02d}"
+
+    def _name_taken(self, name):
+        others = JourneyStep.objects.filter(language=self.language, slug=name).exclude(pk=self.pk)
+        return name in PAGE_IDS or bool(OLD_LINK_PATTERN.match(name)) or others.exists()
+
+    def suggested_slug(self):
+        english = ""
+        if self.language != "en":
+            match = JourneyStep.objects.filter(language="en", order=self.order).exclude(slug="").first()
+            english = match.slug if match else ""
+        if english and not self._name_taken(english):
+            return english
+        base = link_name_from(self.title)
+        if not base or base in PAGE_IDS or OLD_LINK_PATTERN.match(base):
+            base = english or f"stage{self.order or ''}"
+        name, n = base, 2
+        while self._name_taken(name):
+            suffix = f"-{n}"
+            name = base[:LINK_NAME_MAX - len(suffix)].strip("-") + suffix
+            n += 1
+        return name
+
+    def clean(self):
+        super().clean()
+        self.slug = re.sub(r"\s+", "-", (self.slug or "").strip().lower())
+        if not self.slug:
+            self.slug = self.suggested_slug()
+        elif not LINK_NAME_PATTERN.match(self.slug):
+            raise ValidationError({"slug": "Use only small letters (a-z), numbers and dashes, e.g. coffee-bushes."})
+        elif OLD_LINK_PATTERN.match(self.slug):
+            raise ValidationError({"slug": "Names starting with “stage-” or “step-” are kept for the old QR codes. "
+                                           "Please choose another name."})
+        elif self.slug in PAGE_IDS:
+            raise ValidationError({"slug": f"“{self.slug}” is already used by another part of the page. "
+                                           "Please choose another name."})
+        elif self._name_taken(self.slug):
+            raise ValidationError({"slug": "Another stage in this language already uses this link name."})
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = self.suggested_slug()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.step_number} {self.title}"

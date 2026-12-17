@@ -1,4 +1,5 @@
 import json
+import logging
 import urllib.error
 import urllib.request
 
@@ -9,6 +10,13 @@ from django.db.models import Max
 from site_content.models import PublishLog
 
 from .sections import ALL_MODELS
+
+log = logging.getLogger(__name__)
+
+PUBLISHED = "Publishing has started. Your changes will be on the website in about 2 minutes."
+NOT_PUBLISHED = ("Publishing didn't start. Please try again in a few minutes. "
+                 "If it still doesn't work, tell the website team.")
+BUILT_HERE = "The website was rebuilt on this computer (test copy). The live website has not changed."
 
 
 def github_configured():
@@ -58,7 +66,10 @@ def publish_locally():
 
 
 def publish(user=""):
-    ok, message = dispatch_to_github() if github_configured() else publish_locally()
-    PublishLog.objects.create(user=str(user), ok=ok, message=message)
-    return ok, message
+    github = github_configured()
+    ok, detail = dispatch_to_github() if github else publish_locally()
+    PublishLog.objects.create(user=str(user), ok=ok, message=detail)
+    if not ok:
+        log.warning("Publish failed: %s", detail)
+    return ok, (PUBLISHED if github else BUILT_HERE) if ok else NOT_PUBLISHED
 
