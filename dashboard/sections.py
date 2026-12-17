@@ -38,7 +38,7 @@ LIST = {
     "products": {"model": Product, "title": "Products", "item": "product",
                  "help": "Coffee products. Untick 'Show on site' to hide one without deleting it.",
                  "fields": ["name", "bean", "badge", "roast_level", "description", "notes", "price", "powder_price", "pack_grams",
-                            "image", "is_active"],
+                            "image", "persona_video", "is_active"],
                  "columns": ["image", "name", "roast_level", "price", "powder_price", "is_active"],
                  "prices": ["price", "powder_price"],
                  "shared": ["bean", "price", "powder_price", "pack_grams", "image", "is_active"]},

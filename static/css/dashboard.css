@@ -95,6 +95,10 @@ code { background: #f1e9db; padding: 1px 5px; border-radius: 3px; font-size: 13p
 .photo.is-removing .photo__thumb { opacity: .35; }
 .form__actions { position: sticky; bottom: 0; z-index: 5; background: var(--panel); margin: 0 -20px -20px; padding: 12px 20px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; box-shadow: 0 -6px 12px -10px rgba(43,26,14,.35); }
 html { scroll-padding-bottom: 90px; }
+.form .card h2 { margin-bottom: 16px; }
+.form-toolbar { max-width: 760px; }
+.lang-badge { font-size: 13px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); background: var(--panel); padding: 5px 10px; border-radius: 6px; }
+.form__actions--bar { display: flex; gap: 8px; margin: 0; padding: 12px 0; background: var(--bg); border-radius: 0; box-shadow: none; }
 
 .login { display: grid; place-items: center; min-height: 100vh; background: var(--dark); }
 .login__card { background: var(--panel); padding: 32px; border-radius: 10px; width: min(380px, 92vw); }

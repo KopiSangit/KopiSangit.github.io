@@ -60,7 +60,7 @@ class DashboardTests(TestCase):
 
     def test_product_price_and_visibility_are_shared_by_every_language(self):
         product = Product.objects.get(language="en", order=2)
-        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "is_active")}
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "persona_video", "is_active")}
         data.update(price=99000, pack_grams=250)
         self.client.post(f"/dashboard/list/products/{product.pk}/", data)
         names = {}
@@ -161,16 +161,56 @@ class DashboardTests(TestCase):
 
     def test_edit_product_price(self):
         product = Product.objects.get(language="en", order=1)
-        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "price", "pack_grams")}
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "persona_video", "price", "pack_grams")}
         data.update(price=150000, pack_grams=120, lang="en")
         self.client.post(f"/dashboard/list/products/{product.pk}/", data)
         product.refresh_from_db()
         self.assertEqual((product.price, product.pack_grams), (150000, 120))
 
+    def test_edit_pages_group_fields_into_cards(self):
+        product = Product.objects.get(language="en", bean="regular")
+        page = self.client.get(f"/dashboard/list/products/{product.pk}/")
+        for heading in ("Details", "Photo and video", "Visibility"):
+            self.assertContains(page, f"<h2>{heading}</h2>", html=True)
+        self.assertContains(page, 'name="image-clear"')
+        self.assertContains(page, 'accept=".mp4"')
+        self.assertContains(page, "Editing: EN")
+        self.assertNotContains(page, "Currently:")
+        contact = self.client.get("/dashboard/contact/")
+        self.assertContains(contact, "<h2>Details</h2>", html=True)
+        self.assertNotContains(contact, "<h2>Photo and video</h2>", html=True)
+        hero = self.client.get("/dashboard/edit/hero/?lang=en")
+        self.assertContains(hero, "<h2>Photo and video</h2>", html=True)
+        self.assertNotContains(hero, "Currently:")
+
+    def test_upload_and_remove_persona_video(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        media = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, media)
+        product = Product.objects.get(language="en", bean="dark")
+        url = f"/dashboard/list/products/{product.pk}/"
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "persona_video", "price", "powder_price", "pack_grams")}
+        with override_settings(MEDIA_ROOT=media):
+            video = SimpleUploadedFile("noir.mp4", b"\x00\x00\x00\x18ftypmp42", content_type="video/mp4")
+            self.client.post(url, {**data, "persona_video": video})
+            product.refresh_from_db()
+            self.assertEqual(product.persona_video.name, "products/personas/noir.mp4")
+            form = self.client.get(url)
+            self.assertContains(form, 'name="persona_video-clear"')
+            self.assertContains(form, '<video class="photo__thumb"')
+            self.assertContains(self.client.get("/products/"), "media/products/personas/noir.mp4")
+            self.client.post(url, {**data, "persona_video-clear": "on"})
+            product.refresh_from_db()
+            self.assertFalse(product.persona_video)
+            self.assertNotContains(self.client.get(url), 'name="persona_video-clear"')
+            self.assertNotContains(self.client.get("/products/"), "products__persona")
+            wrong = SimpleUploadedFile("noir.gif", b"GIF89a", content_type="image/gif")
+            self.assertContains(self.client.post(url, {**data, "persona_video": wrong}), "field__error")
+
     def post_price(self, price):
         product = Product.objects.get(language="en", order=1)
         data = {f: getattr(product, f) for f in LIST["products"]["fields"]
-                if f not in ("image", "price", "pack_grams", "powder_price")}
+                if f not in ("image", "persona_video", "price", "pack_grams", "powder_price")}
         data.update(price=price, pack_grams=120, lang="en")
         response = self.client.post(f"/dashboard/list/products/{product.pk}/", data)
         product.refresh_from_db()
@@ -207,7 +247,7 @@ class DashboardTests(TestCase):
         self.assertContains(form, "Leave empty if this coffee isn&#x27;t sold as powder.")
         self.assertContains(form, 'value="95.000"')
         product = Product.objects.get(language="en", order=1)
-        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "price", "powder_price")}
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "persona_video", "price", "powder_price")}
         data.update(price="Rp 160.000", powder_price="", lang="en")
         self.client.post(f"/dashboard/list/products/{product.pk}/", data)
         product.refresh_from_db()
@@ -237,6 +277,7 @@ class DashboardTests(TestCase):
         self.assertEqual(self.client.get("/dashboard/list/nope/").status_code, 404)
 
 
+@override_settings(PUBLIC_PAGES_STAFF_ONLY=False)
 class PublicSiteTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -492,23 +533,30 @@ class PublicSiteTests(TestCase):
             with self.subTest(url=url):
                 page = self.client.get(url)
                 self.assertContains(page, 'class="product-card"', count=3)
-                self.assertContains(page, "products__persona--beanie")
-                self.assertContains(page, "products__persona--noir")
-                self.assertContains(page, "products__persona--flora")
                 self.assertContains(page, f'href="{css}')
                 self.assertContains(page, f'href="{about}"')
                 self.assertContains(page, f'href="{other_lang}"')
         self.assertEqual(self.client.get("/xx/products/").status_code, 404)
 
-    def test_persona_follows_the_product_not_its_position(self):
-        Product.objects.filter(language="en", name="Kopi Sangit Regular").update(order=3)
-        Product.objects.filter(language="en", name="Kopi Sangit Excelsa").update(order=1)
+    def test_persona_video_follows_the_product_not_its_position(self):
+        for bean in ("regular", "dark", "excelsa"):
+            Product.objects.filter(language="en", bean=bean).update(persona_video=f"products/personas/{bean}.mp4")
+        Product.objects.filter(language="en", bean="regular").update(order=3)
+        Product.objects.filter(language="en", bean="excelsa").update(order=1)
+        Product.objects.filter(language="id", bean="dark").update(persona_video="products/personas/hitam.mp4")
         Product.objects.create(language="en", order=4, name="Kopi Sangit Honey", roast_level="Light",
                                description="New")
+        pattern = r'class="products__persona" src="[./]*media/products/personas/(\w+)\.mp4"'
         page = self.client.get("/products/").content.decode()
-        self.assertEqual(re.findall(r"products__persona--(\w+)", page), ["flora", "noir", "beanie"])
-        self.assertLess(page.index("Kopi Sangit Excelsa"), page.index("products__persona--flora"))
-        self.assertLess(page.index("products__persona--flora"), page.index("Kopi Sangit Dark"))
+        self.assertEqual(re.findall(pattern, page), ["excelsa", "dark", "regular"])
+        self.assertLess(page.index("Kopi Sangit Excelsa"), page.index("personas/excelsa.mp4"))
+        self.assertLess(page.index("personas/excelsa.mp4"), page.index("Kopi Sangit Dark"))
+        self.assertEqual(page.count('class="products__persona"'), 3)
+        page = self.client.get("/id/products/").content.decode()
+        self.assertEqual(re.findall(pattern, page), ["regular", "hitam", "excelsa"])
+
+    def test_no_persona_without_a_video(self):
+        self.assertNotContains(self.client.get("/products/"), "products__persona")
 
     def test_rupiah_format(self):
         self.assertEqual(rupiah(150000), "Rp150,000")
@@ -569,6 +617,7 @@ class PublicSiteTests(TestCase):
             self.assertIn("0 uploaded", again.getvalue())
 
 
+@override_settings(PUBLIC_PAGES_STAFF_ONLY=False)
 class ImageOptimisationTests(TestCase):
 
     @classmethod
@@ -695,6 +744,7 @@ class ImageOptimisationTests(TestCase):
         self.assertEqual(product.image.name, old)
 
 
+@override_settings(PUBLIC_PAGES_STAFF_ONLY=False)
 class ContactSectionTests(TestCase):
 
     @classmethod
@@ -1338,6 +1388,7 @@ class DeepLTests(SimpleTestCase):
         with self.assertRaisesMessage(TranslationError, "Could not reach DeepL"):
             self.run_with(FakeDeepL(error=urllib.error.URLError("offline")), ["Hello"], "id")
 
+
 class HandTranslationTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -1348,7 +1399,7 @@ class HandTranslationTests(TestCase):
         self.client.force_login(self.admin)
 
     def post_product(self, product, **changes):
-        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "is_active")}
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "persona_video", "is_active")}
         data = {k: ("" if v is None else v) for k, v in data.items()}
         data.update(is_active="on" if product.is_active else "", **changes)
         return self.client.post(f"/dashboard/list/products/{product.pk}/", data)
@@ -1394,6 +1445,7 @@ class HandTranslationTests(TestCase):
         self.client.post(f"/dashboard/list/products/{product.pk}/delete/")
         self.assertEqual(HandTranslation.objects.count(), 0)
 
+
 @override_settings(DEEPL_API_KEY="test-key:fx")
 class TranslateOnSaveTests(TestCase):
     @classmethod
@@ -1410,7 +1462,7 @@ class TranslateOnSaveTests(TestCase):
         self.addCleanup(patcher.stop)
 
     def post_product(self, product, **changes):
-        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "is_active")}
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "persona_video", "is_active")}
         data = {k: ("" if v is None else v) for k, v in data.items()}
         data.update(is_active="on" if product.is_active else "", **changes)
         return self.client.post(f"/dashboard/list/products/{product.pk}/", data, follow=True)
@@ -1497,6 +1549,7 @@ class TranslateOnSaveTests(TestCase):
         self.assertEqual(JourneyCard.objects.filter(step=step).count(), 1)
         self.assertEqual(self.deepl.requests, [])
 
+
 @override_settings(DEEPL_API_KEY="test-key:fx")
 class TranslateButtonTests(TestCase):
     @classmethod
@@ -1575,3 +1628,76 @@ class TranslateButtonTests(TestCase):
         self.assertEqual(self.id.description, f"[ID] {self.en.description}")
         self.assertEqual(hand_edited(self.id), {"name"})
         self.assertContains(page, "too long for: Name. Those kept their old text.")
+
+
+@override_settings(SITE_URL="https://kopisangit.pages.dev/")
+class DraftPreviewTests(TestCase):
+    BAR = "Preview – not live yet. Publish to put these changes on the website."
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", stdout=StringIO())
+        users = get_user_model().objects
+        cls.editor = users.create_user("siti", password="x", is_staff=True)
+        cls.visitor = users.create_user("visitor", password="x")
+
+    def test_visitors_go_to_the_live_site(self):
+        for path in ["/", "/id/", "/products/", "/id/activities/", "/?ref=qr-table"]:
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response["Location"], f"https://kopisangit.pages.dev{path}")
+
+    def test_logged_in_non_staff_goes_to_the_live_site(self):
+        self.client.force_login(self.visitor)
+        response = self.client.get("/id/products/")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "https://kopisangit.pages.dev/id/products/")
+
+    def test_inactive_staff_goes_to_the_live_site(self):
+        self.editor.is_active = False
+        self.editor.save()
+        self.client.force_login(self.editor)
+        self.assertEqual(self.client.get("/").status_code, 302)
+
+    def test_staff_sees_the_preview_with_a_bar(self):
+        self.client.force_login(self.editor)
+        for path in ["/", "/id/", "/products/", "/id/activities/"]:
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertContains(response, self.BAR)
+                self.assertContains(response, 'href="/dashboard/"')
+                self.assertContains(response, '<meta name="robots" content="noindex, nofollow">')
+
+    def test_staff_sees_drafts(self):
+        Hero.objects.filter(language="en").update(title="Draft title")
+        self.client.force_login(self.editor)
+        self.assertContains(self.client.get("/"), "Draft title")
+
+    def test_without_site_url_visitors_are_sent_to_login(self):
+        with override_settings(SITE_URL=""):
+            response = self.client.get("/id/")
+        self.assertRedirects(response, "/dashboard/login/?next=/id/", fetch_redirect_response=False)
+
+    def test_every_response_is_noindex(self):
+        self.client.force_login(self.editor)
+        for path in ["/", "/dashboard/", "/dashboard/login/"]:
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path)["X-Robots-Tag"], "noindex, nofollow")
+        self.client.logout()
+        for path in ["/", "/dashboard/login/", "/dashboard/"]:
+            with self.subTest(path=path, anonymous=True):
+                self.assertEqual(self.client.get(path)["X-Robots-Tag"], "noindex, nofollow")
+
+    def test_login_page_still_open(self):
+        self.assertEqual(self.client.get("/dashboard/login/").status_code, 200)
+
+    def test_static_build_has_no_bar_or_noindex(self):
+        out = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        call_command("build_static", out=str(out), stdout=StringIO())
+        for page in ["index.html", "id/index.html", "products/index.html", "id/activities/index.html"]:
+            with self.subTest(page=page):
+                html = (out / page).read_text(encoding="utf-8")
+                self.assertNotIn("preview-bar", html)
+                self.assertNotIn('name="robots"', html)

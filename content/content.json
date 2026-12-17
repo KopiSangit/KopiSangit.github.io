@@ -556,7 +556,7 @@
   "pk": 1,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-16T15:54:17.149Z",
+    "updated_at": "2026-12-17T04:14:15.671Z",
     "order": 1,
     "name": "Kopi Sangit Regular",
     "bean": "regular",
@@ -568,6 +568,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/regular.webp",
+    "persona_video": "products/personas/beanie-dancing.mp4",
     "is_active": true
   }
 },
@@ -576,7 +577,7 @@
   "pk": 2,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-15T03:17:54.510Z",
+    "updated_at": "2026-12-17T04:14:43.401Z",
     "order": 2,
     "name": "Kopi Sangit Dark",
     "bean": "dark",
@@ -588,6 +589,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/dark.webp",
+    "persona_video": "products/personas/noir-dancing.mp4",
     "is_active": true
   }
 },
@@ -596,7 +598,7 @@
   "pk": 3,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-15T03:17:54.511Z",
+    "updated_at": "2026-12-17T04:14:56.229Z",
     "order": 3,
     "name": "Kopi Sangit Excelsa",
     "bean": "excelsa",
@@ -608,6 +610,7 @@
     "powder_price": 180000,
     "pack_grams": 150,
     "image": "products/excelsa.webp",
+    "persona_video": "products/personas/flora-dancing.mp4",
     "is_active": true
   }
 },
@@ -628,6 +631,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/regular.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -648,6 +652,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/dark.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -668,6 +673,7 @@
     "powder_price": 180000,
     "pack_grams": 150,
     "image": "products/excelsa.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -688,6 +694,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/regular.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -708,6 +715,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/dark.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -728,6 +736,7 @@
     "powder_price": 180000,
     "pack_grams": 150,
     "image": "products/excelsa.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -748,6 +757,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/regular.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -768,6 +778,7 @@
     "powder_price": 150000,
     "pack_grams": 120,
     "image": "products/dark.webp",
+    "persona_video": "",
     "is_active": true
   }
 },
@@ -788,6 +799,7 @@
     "powder_price": 180000,
     "pack_grams": 150,
     "image": "products/excelsa.webp",
+    "persona_video": "",
     "is_active": true
   }
 },

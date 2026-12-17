@@ -3,6 +3,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
 from django.db import transaction
 from django.db.models import Max
+from django import forms
+from django.core.validators import FileExtensionValidator
 from django.forms import modelform_factory
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -17,11 +19,12 @@ from site_content.models import LINK_NAME_WARNING, ContactDetails, PublishLog
 from . import publish as publisher
 from . import translate as translation
 from .fields import RupiahField, show_rupiah
+from .preview import can_use_dashboard
 from .sections import LIST, SINGLE
 
 LANGS = settings.SITE_LANGUAGES
 
-staff_member_required = user_passes_test(lambda u: u.is_active and u.is_staff, login_url="dashboard:login")
+staff_member_required = user_passes_test(can_use_dashboard, login_url="dashboard:login")
 
 
 def _lang(request):
@@ -35,6 +38,22 @@ def _cfg(table, section):
     if section not in table:
         raise Http404("Unknown section")
     return table[section]
+
+
+def _groups(form):
+    groups = {"Details": [], "Photo and video": [], "Visibility": []}
+    for field in form:
+        widget = field.field.widget
+        if isinstance(widget, forms.FileInput):
+            for validator in form._meta.model._meta.get_field(field.name).validators:
+                if isinstance(validator, FileExtensionValidator):
+                    widget.attrs.setdefault("accept", ",".join(f".{ext}" for ext in validator.allowed_extensions))
+            groups["Photo and video"].append(field)
+        elif isinstance(widget, forms.CheckboxInput):
+            groups["Visibility"].append(field)
+        else:
+            groups["Details"].append(field)
+    return [(title, fields) for title, fields in groups.items() if fields]
 
 
 def _after_save(request):
@@ -254,6 +273,7 @@ def single(request, section):
         return redirect(f"{reverse('dashboard:single', args=[section])}?lang={lang}")
     return render(request, "dashboard/single.html", {
         "cfg": cfg, "section": section, "form": form, "lang": lang, "instance": instance,
+        "groups": _groups(form),
         **_translate_context(cfg, instance),
     })
 
@@ -320,7 +340,7 @@ def item_edit(request, section, pk=None):
         return redirect(_list_url(section, lang, parent))
     return render(request, "dashboard/item_form.html", {
         "cfg": cfg, "section": section, "form": form, "lang": lang, "obj": obj,
-        "parent": parent, "back_url": _list_url(section, lang, parent),
+        "parent": parent, "back_url": _list_url(section, lang, parent), "groups": _groups(form),
         **_translate_context(cfg, obj),
     })
 
@@ -385,7 +405,7 @@ def contact(request):
         details.save()
         _after_save(request)
         return redirect("dashboard:contact")
-    return render(request, "dashboard/contact.html", {"form": form})
+    return render(request, "dashboard/contact.html", {"form": form, "groups": _groups(form)})
 
 
 @staff_member_required

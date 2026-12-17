@@ -33,7 +33,7 @@
                         <a href="{{ whatsapp_link }}" target="_blank" rel="noreferrer" class="product-card__cta">{{ text.products_cta }} &rarr;</a>
                     </div>
                 </article>
-                {% if p.persona %}<div class="products__perch"><img class="products__persona products__persona--{{ p.persona }}" src="{% asset 'img/personas/' %}{{ p.persona }}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"></div>{% endif %}
+                {% if p.persona_video %}<div class="products__perch"><video class="products__persona" src="{% media p.persona_video %}" autoplay muted loop playsinline aria-hidden="true"></video></div>{% endif %}
             </div>
             {% endfor %}
         </div>

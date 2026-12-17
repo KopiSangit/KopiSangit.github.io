@@ -2,7 +2,8 @@
 <html lang="{{ lang }}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">{% if preview %}
+    <meta name="robots" content="noindex, nofollow">{% endif %}
     <title>{% block title %}{{ text.seo_title }}{% endblock %}</title>
     <meta name="description" content="{{ text.footer_description }}">
     {% if static_build %}<link rel="icon" href="{{ root }}favicon.ico" sizes="48x48">
@@ -31,7 +32,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:wght@300;400;600;700&family=Noto+Sans+SC:wght@400;700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% asset 'css/site.css' %}">
 </head>
-<body>
+<body>{% if preview %}
+    {% include "dashboard/_preview_bar.html" %}{% endif %}
     {% include "site/partials/navbar.html" %}
     {% block content %}{% endblock %}
     {% include "site/partials/contact.html" %}

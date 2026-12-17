@@ -33,6 +33,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "dashboard.preview.NoIndexMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -55,6 +56,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "dashboard.context_processors.dashboard_nav",
+                "dashboard.context_processors.preview",
             ],
         },
     },
@@ -131,6 +133,7 @@ SITE_LANGUAGES = [("en", "EN"), ("id", "ID"), ("zh", "中文"), ("ko", "한국�
 
 STATIC_BUILD_DIR = BASE_DIR / env("STATIC_BUILD_DIR", "dist")
 SITE_URL = env("SITE_URL", "")
+PUBLIC_PAGES_STAFF_ONLY = True
 GITHUB_REPO = env("GITHUB_REPO", "")
 GITHUB_DISPATCH_TOKEN = env("GITHUB_DISPATCH_TOKEN", "")
 GITHUB_DISPATCH_EVENT = env("GITHUB_DISPATCH_EVENT", "content-updated")

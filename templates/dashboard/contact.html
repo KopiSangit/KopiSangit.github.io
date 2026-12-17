@@ -3,9 +3,9 @@
 {% block heading %}Contact details{% endblock %}
 {% block content %}
 <p class="help">These details are shared across all languages. The map and review links point at the farm's Google Maps listing; leave a map field empty to build it from the location name and address instead.</p>
-<form method="post" class="card form">
+<form method="post" class="form">
     {% csrf_token %}
-    {% include "dashboard/_form_fields.html" %}
-    <div class="form__actions"><button type="submit" class="button button--primary">Save contact details</button></div>
+    {% include "dashboard/_form_cards.html" %}
+    <div class="form__actions form__actions--bar"><button type="submit" class="button button--primary">Save contact details</button> <a class="button" href="">Cancel</a></div>
 </form>
 {% endblock %}

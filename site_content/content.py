@@ -77,6 +77,15 @@ def quiz_results(language, location):
     return results
 
 
+def products(language):
+    english = {p.bean: p.persona_video for p in Product.objects.filter(language="en").exclude(bean="")}
+    items = list(Product.objects.filter(language=language, is_active=True))
+    for product in items:
+        if not product.persona_video and product.bean:
+            product.persona_video = english.get(product.bean)
+    return items
+
+
 EXCERPT_WORDS = 20
 EXCERPT_CHARS = 40
 
@@ -161,7 +170,7 @@ def build_context(language, root="", page=""):
         "hero": Hero.objects.filter(language=language).first(),
         "about": About.objects.filter(language=language).first(),
         "about_features": AboutFeature.objects.filter(language=language),
-        "products": Product.objects.filter(language=language, is_active=True),
+        "products": products(language),
         "stages": journey_stages(language, text),
         "quote": JourneyQuote.objects.filter(language=language).first(),
         "stats": Statistic.objects.filter(language=language),
