@@ -28,16 +28,5 @@
     </div>
 </div>
 
-<div class="card">
-    <h2>Content</h2>
-    <table class="table">
-        <thead><tr><th>Section</th>{% for code, label in site_languages %}<th>{{ label }}</th>{% endfor %}<th></th></tr></thead>
-        <tbody>
-        {% for row in counts %}
-        <tr><td>{{ row.title }}</td>{% for code, n in row.per_lang.items %}<td>{{ n }}</td>{% endfor %}<td><a href="{% url 'dashboard:list' row.slug %}">Edit</a></td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
-    {% if missing %}<div class="message message--warning">Not filled in yet: {{ missing|join:", " }}. Those parts will be empty on the site.</div>{% endif %}
-</div>
+{% if missing %}<div class="message message--warning">Not filled in yet: {{ missing|join:", " }}. Those parts will be empty on the site.</div>{% endif %}
 {% endblock %}

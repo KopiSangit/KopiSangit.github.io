@@ -3,7 +3,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.http import urlencode
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
 
 from site_content.content import stage_link
 from site_content.models import SiteText
@@ -11,7 +11,7 @@ from site_content.models import SiteText
 from . import publish as publisher
 from .sections import LIST, PAGES, PARTS, SINGLE
 from .views import (
-    LANGS, _auto_publish, _contact_form, _delete_item, _form_class, _item_form, _lang, _link_change_warning,
+    LANGS, _auto_publish, _cfg, _contact_form, _delete_item, _form_class, _item_form, _lang, _link_change_warning,
     _link_name_mismatches, _move_item, _save_contact, _save_single, _set_accept, _single_form,
     staff_member_required,
 )
@@ -69,12 +69,12 @@ def _form_node(key, kind, title, form, bound, help_text=""):
     return node
 
 
+def _page_text(lang):
+    return SiteText.objects.filter(language=lang).first() or SiteText(language=lang)
+
+
 def _text_node(names, lang, bound):
-    instance = SiteText.objects.filter(language=lang).first()
-    form = _form_class(SiteText, {"fields": names})(instance=instance) if instance else None
-    if form is None:
-        return {"key": "text", "kind": "missing", "title": "Text", "page_text_url":
-                f"{reverse('dashboard:single', args=['page-text'])}?lang={lang}"}
+    form = _form_class(SiteText, {"fields": names})(instance=_page_text(lang))
     return _form_node("text", "form", "Text", form, bound)
 
 
@@ -236,10 +236,9 @@ def editor_part(request, part):
 
     if kind == "text":
         names = next((b[1] for b in PARTS[part]["blocks"] if b[0] == "text"), None)
-        instance = SiteText.objects.filter(language=lang).first()
-        if not names or instance is None:
+        if not names:
             raise Http404("No text here")
-        form = _form_class(SiteText, {"fields": names})(data, files, instance=instance)
+        form = _form_class(SiteText, {"fields": names})(data, files, instance=_page_text(lang))
         if form.is_valid():
             form.save()
             return _respond(request, part, lang, page, {"key": key, "note": _saved_note(request)}, key, True)
@@ -309,3 +308,40 @@ def editor_part(request, part):
         bound = {"key": key, "note": _saved_note(request), "warning": _link_change_warning(cfg, old_link, item)}
         return _respond(request, part, lang, page, bound, key, True)
     return _respond(request, part, lang, page, {"key": key, "form": form}, key, False)
+
+
+SECTION_PARTS = {"page-text": "header"}
+for _key in PARTS:
+    for _section in sorted(_sections(_key)):
+        SECTION_PARTS.setdefault(_section, _key)
+
+
+def _to_part(part, lang):
+    return redirect(editor_url(lang, PARTS[part]["page"] or "", part))
+
+
+@staff_member_required
+@require_GET
+def old_single(request, section):
+    _cfg(SINGLE, section)
+    return _to_part(SECTION_PARTS[section], _lang(request))
+
+
+@staff_member_required
+@require_GET
+def old_list(request, section, pk=None):
+    cfg = _cfg(LIST, section)
+    parent = request.GET.get("parent") or ""
+    if pk:
+        lang = get_object_or_404(cfg["model"], pk=pk).language
+    elif cfg.get("parent") and parent.isdigit():
+        lang = get_object_or_404(cfg["parent"]["model"], pk=parent).language
+    else:
+        lang = _lang(request)
+    return _to_part(SECTION_PARTS[section], lang)
+
+
+@staff_member_required
+@require_GET
+def old_contact(request):
+    return _to_part("contact", LANGS[0][0])

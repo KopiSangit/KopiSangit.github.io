@@ -72,7 +72,7 @@ The public pages load GoatCounter when `GOATCOUNTER_CODE` is set in `kopisangit/
 | QR | Link |
 |---|---|
 | Tables | `https://kopisangit.pages.dev/?ref=qr-table` |
-| Stage signs | `https://kopisangit.pages.dev/?ref=qr-<link name>#<link name>`, e.g. `?ref=qr-coffee-bushes#coffee-bushes`. Dashboard > Journey steps lists each one. Signs already printed with `?ref=qr-stage-1#stage-1` … `#stage-4` keep working. |
+| Stage signs | `https://kopisangit.pages.dev/?ref=qr-<link name>#<link name>`, e.g. `?ref=qr-coffee-bushes#coffee-bushes`. Dashboard > Edit website > Farm to cup lists each one. Signs already printed with `?ref=qr-stage-1#stage-1` … `#stage-4` keep working. |
 
 ## Cloudflare Pages
 

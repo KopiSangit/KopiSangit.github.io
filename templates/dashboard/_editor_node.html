@@ -1,8 +1,4 @@
-{% load dashboard_tags %}{% if node.kind == "missing" %}
-<section class="ed-block" data-block="{{ node.key }}">
-    <div class="message message--warning">There is no page text for this language yet. Fill it in first under <a href="{{ node.page_text_url }}">Page text</a>.</div>
-</section>
-{% elif node.kind == "form" %}
+{% load dashboard_tags %}{% if node.kind == "form" %}
 <section class="ed-block" data-block="{{ node.key }}">
     <h3 class="ed-block__title">{{ node.title }}</h3>
     {% if node.help %}<p class="ed-help">{{ node.help }}</p>{% endif %}

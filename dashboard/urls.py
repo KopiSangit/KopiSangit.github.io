@@ -36,13 +36,11 @@ urlpatterns = [
     path("preview/<str:lang>/", views.preview, name="preview_lang"),
     path("preview/<str:lang>/products/", views.preview, {"page": "products"}),
     path("preview/<str:lang>/activities/", views.preview, {"page": "activities"}),
-    path("contact/", views.contact, name="contact"),
     path("publish/", views.publish_page, name="publish"),
-    path("edit/<slug:section>/", views.single, name="single"),
-    path("list/<slug:section>/", views.list_view, name="list"),
-    path("list/<slug:section>/new/", views.item_edit, name="item_new"),
-    path("list/<slug:section>/<int:pk>/", views.item_edit, name="item_edit"),
-    path("list/<slug:section>/<int:pk>/delete/", views.item_delete, name="item_delete"),
-    path("list/<slug:section>/<int:pk>/<str:direction>/", views.item_move, name="item_move"),
+    path("contact/", editor.old_contact),
+    path("edit/<slug:section>/", editor.old_single),
+    path("list/<slug:section>/", editor.old_list),
+    path("list/<slug:section>/new/", editor.old_list),
+    path("list/<slug:section>/<int:pk>/", editor.old_list),
 ]
 
