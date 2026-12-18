@@ -246,15 +246,18 @@
             for (var x = 0; x < w; x++) { push(b * w + x, true); push((h - 1 - b) * w + x, true); }
             for (var y = 0; y < h; y++) { push(y * w + b, true); push(y * w + w - 1 - b, true); }
         }
+        var cleared = 0;
         while (top) {
             var i = stack[--top];
             data[i * 4 + 3] = 0;
+            cleared++;
             var cx = i % w;
             if (cx > 0) push(i - 1);
             if (cx < w - 1) push(i + 1);
             if (i >= w) push(i - w);
             if (i < w * (h - 1)) push(i + w);
         }
+        return cleared;
     }
 
     function whenNear(el, callback) {
@@ -268,6 +271,14 @@
         observer.observe(el);
     }
 
+    var items = [];
+    var ticking = false;
+
+    function tick(now) {
+        items.forEach(function (item) { item(now); });
+        if (items.length) window.requestAnimationFrame(tick); else ticking = false;
+    }
+
     videos.forEach(function (video) {
         var canvas = document.createElement('canvas');
         canvas.className = video.className + ' persona-canvas';
@@ -276,7 +287,12 @@
         var autoplay = video.hasAttribute('autoplay');
         var lazy = video.getAttribute('preload') === 'none';
         var ready = false;
-        var pending = false;
+        var drawn = false;
+        var drawnAt = -1;
+        var stepping = false;
+        var seeking = false;
+        var asking = false;
+        var base = 0;
 
         function size() {
             var rect = canvas.getBoundingClientRect();
@@ -286,11 +302,11 @@
             if (Math.abs(height - canvas.height) < 2) return false;
             canvas.height = height;
             canvas.width = Math.round(height / aspect);
+            drawnAt = -1;
             return true;
         }
 
         function draw() {
-            if (!video.videoWidth) return;
             if (!ready) {
                 video.parentNode.insertBefore(canvas, video);
                 if (window.getComputedStyle(canvas).aspectRatio === 'auto') {
@@ -299,43 +315,72 @@
                 ready = true;
             }
             size();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
             try {
                 var frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
             } catch (e) {
                 canvas.remove();
                 video.classList.remove('is-hidden');
-                return false;
+                items.splice(items.indexOf(update), 1);
+                return;
             }
-            clearBackground(frame.data, canvas.width, canvas.height);
+            var cleared = clearBackground(frame.data, canvas.width, canvas.height);
+            if (cleared > canvas.width * canvas.height * 0.98) return;
             ctx.putImageData(frame, 0, 0);
+            drawn = true;
+            drawnAt = video.currentTime;
             video.classList.add('is-hidden');
-            return true;
         }
 
-        function loop() {
-            pending = false;
-            if (draw() === false) return;
-            if (still || video.paused) return;
-            pending = true;
-            if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(loop);
-            else window.requestAnimationFrame(loop);
+        function wanted() {
+            return autoplay || !video.closest('[hidden]');
         }
 
         function play() {
-            if (still) return;
+            if (still || asking) return;
+            asking = true;
             var playing = video.play();
-            if (playing && playing.catch) playing.catch(function () {});
+            if (playing && playing.then) {
+                playing.then(function () { asking = false; }, function () { asking = false; stepping = true; });
+            } else {
+                asking = false;
+            }
+        }
+
+        function step(now) {
+            if (seeking || !video.duration) return;
+            if (!base) base = now - video.currentTime * 1000;
+            seeking = true;
+            video.currentTime = ((now - base) / 1000) % video.duration;
+        }
+
+        function onScreen() {
+            var rect = canvas.getBoundingClientRect();
+            return rect.bottom > 0 && rect.top < window.innerHeight;
+        }
+
+        function update(now) {
+            if (!wanted()) { base = 0; return; }
+            if (!video.videoWidth) return;
+            if (!still) {
+                if (stepping) step(now);
+                else if (video.paused) play();
+            }
+            if (!stepping && video.readyState >= 2 && (!drawn || (video.currentTime !== drawnAt && onScreen()))) draw();
         }
 
         function start(src) {
             video.muted = true;
             video.preload = 'auto';
-            video.addEventListener('loadeddata', loop, { once: true });
-            video.addEventListener('play', function () { if (!pending) loop(); });
+            video.addEventListener('seeked', function () {
+                seeking = false;
+                if (stepping && wanted() && (!drawn || onScreen())) draw();
+            });
             video.src = src;
             video.load();
-            if (autoplay || !video.closest('[hidden]')) play();
+            items.push(update);
+            if (!ticking) { ticking = true; window.requestAnimationFrame(tick); }
         }
 
         function fetchAndStart() {
@@ -350,6 +395,5 @@
         video.removeAttribute('src');
         video.load();
         if (lazy) whenNear(video.closest('section:not([hidden])') || video, fetchAndStart); else fetchAndStart();
-        window.addEventListener('resize', function () { if (ready && size()) draw(); });
     });
 })();
