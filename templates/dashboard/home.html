@@ -2,6 +2,12 @@
 {% block title %}Overview{% endblock %}
 {% block heading %}Overview{% endblock %}
 {% block content %}
+<div class="card">
+    <h2>Edit website</h2>
+    <p>See the page as visitors do and press <strong>Edit &#9998;</strong> on any part of it to change everything in that part in one place.</p>
+    <a class="button button--primary" href="{% url 'dashboard:editor' %}">Edit website</a>
+</div>
+
 <div class="cards">
     <div class="card card--status {% if unpublished %}card--warn{% else %}card--ok{% endif %}">
         <h2>Live site</h2>

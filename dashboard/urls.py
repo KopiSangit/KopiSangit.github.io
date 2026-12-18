@@ -1,13 +1,15 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
-from . import logins, views
+from . import editor, logins, views
 from .lockout import LockoutLoginForm
 
 app_name = "dashboard"
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("editor/", editor.editor, name="editor"),
+    path("editor/<slug:part>/", editor.editor_part, name="editor_part"),
     path("login/", auth_views.LoginView.as_view(template_name="dashboard/login.html",
                                                 authentication_form=LockoutLoginForm,
                                                 redirect_authenticated_user=True), name="login"),

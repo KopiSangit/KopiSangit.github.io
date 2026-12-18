@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 import tempfile
+from unittest import mock
 from datetime import date
 from io import BytesIO, StringIO
 from pathlib import Path
@@ -15,12 +16,12 @@ from django.test import SimpleTestCase, TestCase, override_settings
 
 from site_content.models import (
     AboutFeature, Activity, ContactDetails, Hero, JourneyCard, JourneyStep, Product, PublishLog, QuizQuestion, QuizResult,
-    SiteText,
+    SiteText, Statistic,
 )
 
 from site_content.templatetags.site_tags import rupiah
 
-from .sections import LIST, SINGLE
+from .sections import LIST, PARTS, SINGLE
 
 override_settings(DEEPL_API_KEY="").enable()
 
@@ -723,6 +724,41 @@ class ImageOptimisationTests(TestCase):
         hero.save()
         with Image.open(self.media / hero.image.name) as im:
             self.assertEqual(im.size, (1920, 1280))
+
+    def test_giant_png_is_refused_before_processing(self):
+        from io import BytesIO
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        buf = BytesIO()
+        Image.new("1", (8000, 8000)).save(buf, "PNG")
+        self.client.force_login(self.admin)
+        product = Product.objects.get(language="en", name="Kopi Sangit Dark")
+        old = product.image.name
+        with mock.patch("site_content.models.to_webp") as to_webp:
+            resp = self.client.post(f"/dashboard/list/products/{product.pk}/", {
+                "name": product.name, "badge": product.badge, "roast_level": product.roast_level,
+                "description": product.description, "notes": product.notes, "is_active": "on",
+                "price": "150.000",
+                "image": SimpleUploadedFile("huge.png", buf.getvalue(), content_type="image/png"),
+            })
+        to_webp.assert_not_called()
+        self.assertContains(resp, "This photo is 8,000 × 8,000 pixels, too large to process.")
+        self.assertContains(resp, "under 50 megapixels")
+        product.refresh_from_db()
+        self.assertEqual(product.image.name, old)
+
+    def test_pixel_check_allows_normal_photos(self):
+        from io import BytesIO
+
+        from PIL import Image
+
+        from site_content.images import too_many_pixels
+        buf = BytesIO()
+        Image.new("RGB", (4000, 3000)).save(buf, "PNG")
+        self.assertIsNone(too_many_pixels(buf))
+        self.assertEqual(buf.tell(), 0)
+        self.assertIsNone(too_many_pixels(BytesIO(b"not an image")))
 
     def test_upload_over_limit_is_refused(self):
         from unittest import mock
@@ -1722,3 +1758,309 @@ class DraftPreviewTests(TestCase):
                 html = (out / page).read_text(encoding="utf-8")
                 self.assertNotIn("preview-bar", html)
                 self.assertNotIn('name="robots"', html)
+
+
+@override_settings(PUBLIC_PAGES_REDIRECT=False, AUTO_PUBLISH=False)
+class EditorTests(TestCase):
+    AJAX = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", stdout=StringIO())
+        users = get_user_model().objects
+        cls.editor = users.create_user("siti", password="x", is_staff=True)
+        cls.visitor = users.create_user("visitor", password="x")
+
+    def setUp(self):
+        self.client.force_login(self.editor)
+
+    def post(self, part, block, data=None, lang="en", **extra):
+        payload = {"lang": lang, "page": "", "block": block, **(data or {})}
+        return self.client.post(f"/dashboard/editor/{part}/?lang={lang}", payload, **self.AJAX, **extra)
+
+    def values(self, obj, fields):
+        data = {}
+        for name in fields:
+            value = getattr(obj, name)
+            if hasattr(value, "name"):
+                continue
+            if isinstance(value, bool):
+                if value:
+                    data[name] = "on"
+                continue
+            data[name] = "" if value is None else value
+        return data
+
+    def text_fields(self, part):
+        return next(b[1] for b in PARTS[part]["blocks"] if b[0] == "text")
+
+    def test_editor_needs_a_dashboard_login(self):
+        self.client.logout()
+        for user in [None, self.visitor]:
+            if user:
+                self.client.force_login(user)
+            for url in ["/dashboard/editor/", "/dashboard/editor/hero/?lang=en"]:
+                with self.subTest(url=url, user=user):
+                    response = self.client.get(url, **self.AJAX)
+                    self.assertEqual(response.status_code, 302)
+                    self.assertIn("/dashboard/login/", response["Location"])
+
+    def test_editor_is_first_in_the_menu_and_on_the_overview(self):
+        html = self.client.get("/dashboard/").content.decode()
+        nav = html[html.index('class="sidebar__nav"'):]
+        self.assertLess(nav.index("Edit website"), nav.index("Overview"))
+        self.assertIn('href="/dashboard/editor/"', html)
+        self.assertEqual(self.client.get("/dashboard/editor/").status_code, 200)
+
+    def test_every_page_text_field_belongs_to_exactly_one_part(self):
+        mapped = [name for part in PARTS for b in PARTS[part]["blocks"] if b[0] == "text" for name in b[1]]
+        self.assertEqual(len(mapped), len(set(mapped)), "a field is in two parts")
+        self.assertEqual(sorted(mapped), sorted(SINGLE["page-text"]["fields"]))
+
+    def test_each_panel_shows_every_field_of_its_part(self):
+        for part, cfg in PARTS.items():
+            html = self.client.get(f"/dashboard/editor/{part}/?lang=id", **self.AJAX).content.decode()
+            for block in cfg["blocks"]:
+                kind = block[0]
+                if kind == "text":
+                    names = block[1]
+                elif kind == "single":
+                    names = SINGLE[block[1]]["fields"]
+                elif kind == "contact":
+                    names = ["whatsapp_number", "email", "maps_embed", "quiz_whatsapp_message"]
+                else:
+                    lst = LIST[block[1]]
+                    names = lst["fields"]
+                    count = lst["model"].objects.filter(language="id").count()
+                    self.assertEqual(html.count(f'data-block="item:{block[1]}:'), count, (part, block))
+                    child = lst.get("child")
+                    if child:
+                        self.assertEqual(html.count(f'data-block="list:{child["section"]}:'), count)
+                        cards = LIST[child["section"]]["model"].objects.filter(language="id").count()
+                        self.assertEqual(html.count(f'data-block="item:{child["section"]}:'), cards)
+                for name in names:
+                    with self.subTest(part=part, field=name):
+                        self.assertIn(f'name="{name}"', html)
+
+    def test_saving_page_text_changes_only_that_language(self):
+        fields = self.text_fields("journey")
+        data = self.values(SiteText.objects.get(language="id"), fields)
+        data["journey_title"] = "Dari Kebun ke Cangkir!"
+        response = self.post("journey", "text", data, lang="id")
+        self.assertEqual(response["X-Editor-Saved"], "1")
+        self.assertEqual(response["X-Editor-Block"], "text")
+        self.assertContains(response, "Saved")
+        self.assertEqual(SiteText.objects.get(language="id").journey_title, "Dari Kebun ke Cangkir!")
+        self.assertNotEqual(SiteText.objects.get(language="en").journey_title, "Dari Kebun ke Cangkir!")
+
+    def test_saving_page_text_shows_errors_next_to_the_field(self):
+        data = self.values(SiteText.objects.get(language="en"), self.text_fields("journey"))
+        data["journey_title"] = ""
+        response = self.post("journey", "text", data)
+        self.assertEqual(response["X-Editor-Saved"], "0")
+        self.assertContains(response, "field--error")
+        self.assertContains(response, "This field is required.")
+        self.assertNotEqual(SiteText.objects.get(language="en").journey_title, "")
+
+    def test_saving_the_hero_in_the_panel(self):
+        hero = Hero.objects.get(language="ko")
+        data = self.values(hero, SINGLE["hero"]["fields"])
+        data["title"] = "새 제목"
+        response = self.post("hero", "single:hero", data, lang="ko")
+        self.assertEqual(response["X-Editor-Saved"], "1")
+        self.assertEqual(Hero.objects.get(language="ko").title, "새 제목")
+        self.assertNotEqual(Hero.objects.get(language="en").title, "새 제목")
+        self.assertFalse(PublishLog.objects.exists())
+
+    def test_product_price_uses_rupiah_parsing(self):
+        product = Product.objects.filter(language="id").first()
+        data = self.values(product, LIST["products"]["fields"])
+        data["price"] = "1,5"
+        response = self.post("products", f"item:products:{product.pk}", data, lang="id")
+        self.assertEqual(response["X-Editor-Saved"], "0")
+        self.assertContains(response, "Type the full price, e.g. 150.000")
+        self.assertContains(response, " open")
+        data["price"] = "Rp 175.000"
+        response = self.post("products", f"item:products:{product.pk}", data, lang="id")
+        self.assertEqual(response["X-Editor-Saved"], "1")
+        product.refresh_from_db()
+        self.assertEqual(product.price, 175000)
+
+    def test_add_move_and_delete_from_the_panel(self):
+        before = list(Statistic.objects.filter(language="id").values_list("pk", flat=True))
+        response = self.post("stats", "new:statistics", {"value": "99", "label": "Uji"}, lang="id")
+        self.assertEqual(response["X-Editor-Block"], "list:statistics")
+        self.assertContains(response, "Added")
+        new = Statistic.objects.get(language="id", label="Uji")
+        self.assertEqual(new.order, len(before) + 1)
+        self.post("stats", f"item:statistics:{new.pk}", {"action": "up"}, lang="id")
+        new.refresh_from_db()
+        self.assertEqual(new.order, len(before))
+        response = self.post("stats", f"item:statistics:{new.pk}", {"action": "delete"}, lang="id")
+        self.assertContains(response, "Deleted the statistic")
+        self.assertEqual(list(Statistic.objects.filter(language="id").values_list("pk", flat=True)), before)
+        self.assertEqual(list(Statistic.objects.filter(language="id").values_list("order", flat=True)),
+                         list(range(1, len(before) + 1)))
+
+    def test_adding_with_bad_input_keeps_the_form_open_with_errors(self):
+        response = self.post("stats", "new:statistics", {"value": "", "label": "Uji"}, lang="id")
+        self.assertEqual(response["X-Editor-Block"], "new:statistics")
+        self.assertEqual(response["X-Editor-Saved"], "0")
+        self.assertContains(response, "This field is required.")
+        self.assertFalse(Statistic.objects.filter(label="Uji").exists())
+
+    def test_stage_cards_are_added_under_their_stage(self):
+        step = JourneyStep.objects.get(language="id", order=2)
+        response = self.post("journey", f"new:journey-cards:{step.pk}",
+                             {"card_type": "fact", "title": "Fakta", "text": "Teks"}, lang="id")
+        self.assertEqual(response["X-Editor-Block"], f"list:journey-cards:{step.pk}")
+        self.assertTrue(step.cards.filter(title="Fakta", language="id").exists())
+
+    def test_changing_a_link_name_in_the_panel_warns(self):
+        step = JourneyStep.objects.get(language="en", order=1)
+        data = self.values(step, LIST["journey"]["fields"])
+        data["slug"] = "new-name"
+        response = self.post("journey", f"item:journey:{step.pk}", data)
+        self.assertContains(response, "You changed the link name.")
+        self.assertContains(response, "?ref=qr-new-name#new-name")
+
+    def test_a_part_only_saves_its_own_sections(self):
+        product = Product.objects.filter(language="en").first()
+        data = self.values(product, LIST["products"]["fields"])
+        self.assertEqual(self.post("hero", f"item:products:{product.pk}", data).status_code, 404)
+        self.assertEqual(self.post("hero", "contact", {}).status_code, 404)
+        self.assertEqual(self.post("nope", "text", {}).status_code, 404)
+        other = Product.objects.filter(language="id").first()
+        self.assertEqual(self.post("products", f"item:products:{other.pk}", data, lang="en").status_code, 404)
+
+    def test_contact_details_are_shared(self):
+        data = self.values(ContactDetails.objects.get(pk=1), ["whatsapp_number", "whatsapp_display", "email",
+                                                               "instagram_handle", "location_name"])
+        data["email"] = "not an email"
+        self.assertContains(self.post("contact", "contact", data, lang="zh"), "Enter a valid email address.")
+        data["email"] = "farm@example.com"
+        self.assertEqual(self.post("contact", "contact", data, lang="zh")["X-Editor-Saved"], "1")
+        self.assertEqual(ContactDetails.objects.get(pk=1).email, "farm@example.com")
+
+    def test_without_javascript_forms_still_save(self):
+        hero = Hero.objects.get(language="en")
+        data = {"lang": "en", "page": "", "block": "single:hero", **self.values(hero, SINGLE["hero"]["fields"])}
+        data["title"] = ""
+        response = self.client.post("/dashboard/editor/hero/?lang=en", data)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "This field is required.")
+        self.assertContains(response, 'id="editor-frame"')
+        data["title"] = "Plain post"
+        response = self.client.post("/dashboard/editor/hero/?lang=en", data)
+        self.assertRedirects(response, "/dashboard/editor/?lang=en&part=hero", fetch_redirect_response=False)
+        self.assertEqual(Hero.objects.get(language="en").title, "Plain post")
+
+    def test_preview_frame_follows_language_and_page(self):
+        cases = {
+            "?lang=en": "/dashboard/preview/?edit=1",
+            "?lang=id": "/dashboard/preview/id/?edit=1",
+            "?lang=en&page=products": "/dashboard/preview/products/?edit=1",
+            "?lang=ko&page=activities": "/dashboard/preview/ko/activities/?edit=1",
+            "?lang=zh&part=products": "/dashboard/preview/zh/products/?edit=1&amp;part=products",
+            "?lang=id&page=activities&part=hero": "/dashboard/preview/id/?edit=1&amp;part=hero",
+        }
+        for query, src in cases.items():
+            with self.subTest(query=query):
+                html = self.client.get(f"/dashboard/editor/{query}").content.decode()
+                self.assertIn(f'src="{src}"', html)
+        html = self.client.get("/dashboard/editor/?lang=id&page=products").content.decode()
+        self.assertIn('data-part="products"', html)
+        self.assertNotIn('data-part="hero"', html)
+
+    def test_edit_buttons_only_in_the_editor_preview(self):
+        edit = self.client.get("/dashboard/preview/id/?edit=1")
+        self.assertContains(edit, "ks-edit-parts")
+        self.assertContains(edit, '"selector": "#kebun"')
+        self.assertNotContains(edit, "preview-bar")
+        self.assertEqual(edit["X-Frame-Options"], "SAMEORIGIN")
+        for path in ["/dashboard/preview/", "/dashboard/preview/id/products/"]:
+            with self.subTest(path=path):
+                plain = self.client.get(path)
+                self.assertNotContains(plain, "ks-edit")
+                self.assertContains(plain, "preview-bar")
+        out = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        call_command("build_static", out=str(out), stdout=StringIO())
+        for page in out.rglob("*.html"):
+            with self.subTest(page=str(page)):
+                self.assertNotIn("ks-edit", page.read_text(encoding="utf-8"))
+
+
+
+@override_settings(PUBLIC_PAGES_REDIRECT=False, AUTO_PUBLISH=False, DEEPL_API_KEY="test-key:fx")
+class EditorTranslationTests(TestCase):
+    AJAX = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", stdout=StringIO())
+        cls.editor = get_user_model().objects.create_user("siti", password="x", is_staff=True)
+
+    def setUp(self):
+        from unittest import mock
+        self.client.force_login(self.editor)
+        self.deepl = FakeDeepL()
+        patcher = mock.patch("dashboard.translate.urllib.request.urlopen", self.deepl)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def post(self, part, block, data, lang="en"):
+        payload = {"lang": lang, "page": "", "block": block, **data}
+        return self.client.post(f"/dashboard/editor/{part}/?lang={lang}", payload, **self.AJAX)
+
+    def values(self, obj, fields):
+        data = {}
+        for name in fields:
+            value = getattr(obj, name)
+            if hasattr(value, "name"):
+                continue
+            if isinstance(value, bool):
+                if value:
+                    data[name] = "on"
+                continue
+            data[name] = "" if value is None else value
+        return data
+
+    def test_editor_product_save_syncs_and_translates(self):
+        product = Product.objects.get(language="en", order=2)
+        data = self.values(product, LIST["products"]["fields"])
+        data.update(name="Kopi Sangit Extra Dark", price="99.000")
+        response = self.post("products", f"item:products:{product.pk}", data)
+        self.assertEqual(response["X-Editor-Saved"], "1")
+        for p in Product.objects.filter(order=2).exclude(language="en"):
+            self.assertEqual(p.price, 99000, p.language)
+        self.assertEqual(Product.objects.get(language="id", order=2).name, "[ID] Kopi Sangit Extra Dark")
+
+    def test_editor_single_and_page_text_translate(self):
+        hero = Hero.objects.get(language="en")
+        data = self.values(hero, SINGLE["hero"]["fields"])
+        data["subtitle"] = "Coffee from Bintan"
+        self.post("hero", "single:hero", data)
+        self.assertEqual(Hero.objects.get(language="ko").subtitle, "[KO] Coffee from Bintan")
+        names = next(b[1] for b in PARTS["journey"]["blocks"] if b[0] == "text")
+        data = self.values(SiteText.objects.get(language="en"), names)
+        data["journey_title"] = "From Our Farm to Your Cup"
+        self.post("journey", "text", data)
+        self.assertEqual(SiteText.objects.get(language="zh").journey_title, "[ZH-HANS] From Our Farm to Your Cup")
+
+    def test_editor_hand_edit_is_marked_and_kept(self):
+        from .translate import hand_edited
+        product = Product.objects.get(language="id", order=2)
+        data = self.values(product, LIST["products"]["fields"])
+        data["name"] = "Kopi Sangit Hitam Pekat"
+        self.post("products", f"item:products:{product.pk}", data, lang="id")
+        self.assertEqual(hand_edited(product), {"name"})
+        self.assertEqual(self.deepl.requests, [])
+
+    def test_editor_delete_forgets_marks(self):
+        from .models import HandTranslation
+        from .translate import mark_hand_edited
+        product = Product.objects.get(language="id", order=2)
+        mark_hand_edited(product, ["name"])
+        self.post("products", f"item:products:{product.pk}", {"action": "delete"}, lang="id")
+        self.assertEqual(HandTranslation.objects.count(), 0)
