@@ -2,7 +2,7 @@ from django.conf import settings
 from django.http import Http404
 from django.shortcuts import render
 
-from dashboard.preview import staff_preview
+from dashboard.preview import to_main_site
 
 from .content import ACTIVITIES_PAGE, PRODUCTS_PAGE, build_context
 
@@ -15,21 +15,21 @@ def _language(lang):
     return language
 
 
-@staff_preview
+@to_main_site
 def home(request, lang=None):
     language = _language(lang)
     root = "" if lang is None else "../"
     return render(request, "site/home.html", build_context(language, root))
 
 
-@staff_preview
+@to_main_site
 def products(request, lang=None):
     language = _language(lang)
     root = "../" if lang is None else "../../"
     return render(request, "site/products.html", build_context(language, root, PRODUCTS_PAGE))
 
 
-@staff_preview
+@to_main_site
 def activities(request, lang=None):
     language = _language(lang)
     root = "../" if lang is None else "../../"

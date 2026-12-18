@@ -1,0 +1,15 @@
+<form method="post" action="{{ action }}" enctype="multipart/form-data" class="ed-form" data-editor-form{% if scope %} data-scope="{{ scope }}"{% endif %} novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="lang" value="{{ lang }}">
+    <input type="hidden" name="page" value="{{ page }}">
+    <input type="hidden" name="block" value="{{ node.key }}">
+    {% if node.form.non_field_errors %}<div class="message message--error">{{ node.form.non_field_errors|join:" " }}</div>{% endif %}
+    {% if node.form.errors %}<div class="message message--error ed-form__errors" role="alert">Not saved yet. Please fix the field{{ node.form.errors|length|pluralize }} marked in red.</div>{% endif %}
+    {% for field in node.fields %}{% include "dashboard/_field.html" %}{% endfor %}
+    <div class="ed-form__actions">
+        <button type="submit" class="button button--primary">{{ submit|default:"Save" }}</button>
+        {% if node.note %}<span class="ed-note" role="status">&#10003; {{ node.note }}</span>{% endif %}
+    </div>
+    {% if node.warning %}<div class="message message--warning">{{ node.warning }}</div>{% endif %}
+    {% if node.via != "translate" %}{% for tag, text in node.messages %}<div class="message message--{{ tag }}">{{ text }}</div>{% endfor %}{% endif %}
+</form>

@@ -1,0 +1,37 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit website · Kopi Sangit</title>
+    <link rel="icon" href="{% static 'img/logo.png' %}">
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'dashboard/editor.css' %}">
+</head>
+<body class="ed{% if part %} has-part is-sheet-open{% endif %}" data-editor data-part="{{ part|default:'' }}">
+<header class="ed-bar">
+    <a class="ed-bar__back" href="{% url 'dashboard:home' %}" data-leave>&larr; Dashboard</a>
+    <strong class="ed-bar__title">Edit website</strong>
+    <nav class="tabs ed-tabs" aria-label="Page">{% for p in pages %}<a href="{{ p.url }}" class="{% if p.active %}is-active{% endif %}" data-leave>{{ p.label }}</a>{% endfor %}</nav>
+    <nav class="tabs ed-tabs" aria-label="Language">{% for l in languages %}<a href="{{ l.url }}" class="{% if l.active %}is-active{% endif %}" hreflang="{{ l.code }}" data-leave>{{ l.label }}</a>{% endfor %}</nav>
+    <a class="button button--primary ed-bar__publish{% if unpublished %} has-changes{% endif %}" href="{% url 'dashboard:publish' %}" data-leave data-publish>Publish<span class="ed-bar__dot" title="Saved changes are not live yet"></span></a>
+</header>
+<div class="ed-main">
+    <div class="ed-preview">
+        <iframe id="editor-frame" class="ed-preview__frame" title="Preview of the website" src="{{ preview_src }}{% if part %}&amp;part={{ part }}{% endif %}" data-src="{{ preview_src }}"></iframe>
+    </div>
+    <aside class="ed-panel" id="editor-panel" aria-label="Editing panel">
+        <button type="button" class="ed-panel__close" data-editor-close aria-label="Close the editing panel">&times;</button>
+        <div class="ed-chooser" data-chooser>
+            <h2 class="ed-part__title">What would you like to change?</h2>
+            <p class="ed-help">Press <strong>Edit &#9998;</strong> on a part of the preview, or choose it here.</p>
+            <div class="ed-chooser__list">{% for p in parts %}<a class="ed-chooser__part" href="{{ p.url }}" data-part="{{ p.key }}" data-fetch="{{ p.fetch }}">{{ p.title }}<span aria-hidden="true">&rsaquo;</span></a>{% endfor %}</div>
+        </div>
+        <div class="ed-panel__body" id="editor-panel-body" aria-live="polite">{% if messages %}<div class="messages">{% for m in messages %}<div class="message message--{{ m.tags }}">{{ m }}</div>{% endfor %}</div>{% endif %}{% if panel %}{% include "dashboard/_editor_panel.html" with part=panel.part part_cfg=panel.part_cfg nodes=panel.nodes lang=panel.lang lang_label=panel.lang_label page=panel.page action=panel.action %}{% endif %}</div>
+    </aside>
+    <button type="button" class="button button--primary ed-open" data-editor-open>Edit &#9998; choose a part</button>
+</div>
+{{ preview_map|json_script:"editor-preview-map" }}
+<script src="{% static 'dashboard/editor.js' %}"></script>
+</body>
+</html>

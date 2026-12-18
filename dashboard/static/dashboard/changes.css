@@ -1,0 +1,28 @@
+.changes__count { display: inline-block; min-width: 24px; padding: 1px 8px; margin-left: 6px; border-radius: 999px; background: var(--gold); color: #fff; font-size: 13px; text-align: center; vertical-align: 2px; }
+.changes__note { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+.changes__empty { color: var(--green); font-weight: 600; }
+.changes { display: flex; flex-direction: column; gap: 14px; margin-bottom: 14px; }
+.card > .changes:last-child { margin-bottom: 0; }
+.changes__part { border-top: 1px solid var(--line); padding-top: 12px; }
+.changes__part:first-child { border-top: 0; padding-top: 0; }
+.changes__title { font-size: 15px; margin-bottom: 8px; }
+.changes__lang { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+.changes__badge { flex-shrink: 0; min-width: 76px; margin-top: 5px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 600; text-align: center; }
+.changes__list { list-style: none; flex: 1; min-width: 0; }
+.changes__line { display: block; padding: 5px 8px; border-radius: 6px; color: var(--ink); text-decoration: none; line-height: 1.45; overflow-wrap: anywhere; }
+.changes__line:hover, .changes__line:focus-visible { background: #fbf4e6; }
+.changes__item { font-weight: 600; }
+.changes__field { color: var(--muted); }
+.changes__field::before { content: "· "; }
+.changes__what { display: inline; }
+.changes__what del { color: var(--red); text-decoration: line-through; text-decoration-color: rgba(179,38,30,.5); }
+.changes__what ins { color: var(--green); text-decoration: none; font-weight: 600; }
+.changes__more { color: var(--muted); font-size: 14px; }
+.changes--compact .changes__title { font-size: 14px; }
+.changes--compact .changes__line { padding: 3px 8px; font-size: 14px; }
+@media (max-width: 860px) {
+    .changes__lang { flex-direction: column; gap: 4px; }
+    .changes__badge { margin-top: 0; min-width: 0; }
+    .changes__line, .changes--compact .changes__line { padding-left: 0; padding-right: 0; }
+}
+.card > .changes__empty:last-child { margin-bottom: 0; }

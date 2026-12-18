@@ -1,0 +1,9 @@
+<div class="ed-part" data-part-key="{{ part }}">
+    <div class="ed-part__head">
+        <button type="button" class="ed-back" data-editor-back>&larr; All parts</button>
+        <h2 class="ed-part__title">{{ part_cfg.title }}</h2>
+        <span class="lang-badge">Editing: {{ lang_label }}</span>
+    </div>
+    <p class="ed-help">{{ part_cfg.help }} Changes are saved as a draft; the live site changes when you press Publish.</p>
+    {% for node in nodes %}{% if node.kind == "list" %}{% include "dashboard/_editor_list.html" %}{% else %}{% include "dashboard/_editor_node.html" %}{% endif %}{% endfor %}
+</div>

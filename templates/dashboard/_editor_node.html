@@ -1,0 +1,33 @@
+{% load dashboard_tags %}{% if node.kind == "form" %}
+<section class="ed-block" data-block="{{ node.key }}">
+    <h3 class="ed-block__title">{{ node.title }}</h3>
+    {% if node.help %}<p class="ed-help">{{ node.help }}</p>{% endif %}
+    {% include "dashboard/_editor_form.html" with scope="" submit="" %}
+    {% include "dashboard/_translate.html" %}
+</section>
+{% elif node.kind == "item" %}
+<details class="ed-item" data-block="{{ node.key }}"{% if node.open %} open{% endif %}>
+    <summary class="ed-item__head">
+        {% with thumb=node.thumb|file_url %}{% if thumb %}<img class="ed-item__thumb" src="{{ thumb }}" alt="">{% endif %}{% endwith %}
+        <span class="ed-item__title">{{ node.title|truncatechars:60 }}</span>
+        {% if node.hidden %}<span class="ed-item__badge">Hidden</span>{% endif %}
+        {% if node.note %}<span class="ed-note">&#10003; {{ node.note }}</span>{% endif %}
+    </summary>
+    <div class="ed-item__body">
+        {% include "dashboard/_editor_form.html" with scope="" submit="Save" %}
+        {% include "dashboard/_translate.html" %}
+        <div class="ed-item__actions">
+            <form method="post" action="{{ action }}" data-editor-form data-scope="{{ node.list_key }}">{% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="block" value="{{ node.key }}"><button class="button button--small" name="action" value="up"{% if node.first %} disabled{% endif %}>&uarr; Move up</button></form>
+            <form method="post" action="{{ action }}" data-editor-form data-scope="{{ node.list_key }}">{% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="block" value="{{ node.key }}"><button class="button button--small" name="action" value="down"{% if node.last %} disabled{% endif %}>&darr; Move down</button></form>
+            <form method="post" action="{{ action }}" data-editor-form data-scope="{{ node.list_key }}" data-confirm="Delete “{{ node.title }}”? This can't be undone.">{% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="block" value="{{ node.key }}"><button class="button button--small button--danger" name="action" value="delete">Delete</button></form>
+        </div>
+        {% if node.link %}<div class="copy-link ed-item__link"><span class="copy-link__label">QR link</span><input type="text" class="copy-link__input" value="{{ node.link }}" readonly aria-label="QR link for {{ node.obj.title }}"><button type="button" class="button button--small" data-copy>Copy</button></div>{% endif %}
+        {% if node.children %}{% include "dashboard/_editor_list.html" with node=node.children %}{% endif %}
+    </div>
+</details>
+{% elif node.kind == "new" %}
+<details class="ed-item ed-item--new" data-block="{{ node.key }}"{% if node.open %} open{% endif %}>
+    <summary class="ed-item__head"><span class="ed-item__title">+ {{ node.title }}</span></summary>
+    <div class="ed-item__body">{% include "dashboard/_editor_form.html" with scope=node.list_key submit=node.title %}</div>
+</details>
+{% endif %}

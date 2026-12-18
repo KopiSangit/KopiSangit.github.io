@@ -1,0 +1,15 @@
+{% if node.translate.can_translate %}
+<form method="post" action="{{ action }}" class="ed-translate" data-editor-form data-scope="{{ node.key }}" data-confirm="Replace the {{ lang|upper }} text in “{{ node.title|truncatechars:60 }}” with a new translation of the English? Corrections made by hand will be lost.">
+    {% csrf_token %}
+    <input type="hidden" name="lang" value="{{ lang }}">
+    <input type="hidden" name="page" value="{{ page }}">
+    <input type="hidden" name="block" value="{{ node.key }}">
+    {% if node.translate.hand_labels %}
+    <p class="ed-help">Corrected by hand, so changes to the English leave these alone: <strong>{{ node.translate.hand_labels|join:", " }}</strong>.</p>
+    {% else %}
+    <p class="ed-help">None of this {{ lang|upper }} text was corrected by hand, so it is translated again whenever the English changes.</p>
+    {% endif %}
+    <button type="submit" class="button button--small" name="action" value="translate">Translate from English</button>
+    {% if node.via == "translate" %}{% for tag, text in node.messages %}<div class="message message--{{ tag }}">{{ text }}</div>{% endfor %}{% endif %}
+</form>
+{% endif %}

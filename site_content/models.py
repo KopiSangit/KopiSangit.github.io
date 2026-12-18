@@ -8,7 +8,7 @@ from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.utils.text import slugify
 
-from .images import MAX_UPLOAD_MB, to_webp, webp_name
+from .images import MAX_UPLOAD_MB, to_webp, too_many_pixels, webp_name
 
 LANGUAGE_CHOICES = [(code, label) for code, label in settings.SITE_LANGUAGES]
 
@@ -31,6 +31,10 @@ class OptimizedImagesModel(models.Model):
                 if file and not file._committed and file.size > MAX_UPLOAD_MB * 1024 * 1024:
                     size = file.size / (1024 * 1024)
                     too_big[field.name] = [f"This file is {size:.0f} MB. Please upload a file under {MAX_UPLOAD_MB} MB."]
+                elif file and not file._committed and isinstance(field, models.ImageField):
+                    message = too_many_pixels(file)
+                    if message:
+                        too_big[field.name] = [message]
         try:
             super().clean_fields(exclude)
         except ValidationError as e:

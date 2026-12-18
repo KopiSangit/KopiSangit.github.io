@@ -1,7 +1,0 @@
-{% if form.non_field_errors %}<div class="message message--error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
-{% for title, fields in groups %}
-<div class="card">
-    <h2>{{ title }}</h2>
-    {% for field in fields %}{% include "dashboard/_field.html" %}{% endfor %}
-</div>
-{% endfor %}

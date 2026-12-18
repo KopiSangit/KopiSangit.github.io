@@ -5,11 +5,10 @@ import urllib.request
 
 from django.conf import settings
 from django.core.management import call_command
-from django.db.models import Max
 
 from site_content.models import PublishLog
 
-from .sections import ALL_MODELS
+from . import changes
 
 log = logging.getLogger(__name__)
 
@@ -23,19 +22,12 @@ def github_configured():
     return bool(settings.GITHUB_REPO and settings.GITHUB_DISPATCH_TOKEN)
 
 
-def last_content_change():
-    times = [m.objects.aggregate(t=Max("updated_at"))["t"] for m in ALL_MODELS]
-    times = [t for t in times if t]
-    return max(times) if times else None
-
-
 def last_publish():
     return PublishLog.objects.filter(ok=True).first()
 
 
 def has_unpublished_changes():
-    changed, published = last_content_change(), last_publish()
-    return bool(changed and (not published or changed > published.created_at))
+    return bool(changes.pending_changes())
 
 
 def dispatch_to_github():
@@ -68,8 +60,10 @@ def publish_locally():
 def publish(user=""):
     github = github_configured()
     ok, detail = dispatch_to_github() if github else publish_locally()
-    PublishLog.objects.create(user=str(user), ok=ok, message=detail)
-    if not ok:
+    entry = PublishLog.objects.create(user=str(user), ok=ok, message=detail)
+    if ok:
+        changes.save_snapshot(entry)
+    else:
         log.warning("Publish failed: %s", detail)
     return ok, (PUBLISHED if github else BUILT_HERE) if ok else NOT_PUBLISHED
 

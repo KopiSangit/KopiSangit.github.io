@@ -6,6 +6,7 @@
     <title>{% block title %}Dashboard{% endblock %} · Kopi Sangit</title>
     <link rel="icon" href="{% static 'img/logo.png' %}">
     <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    {% block head %}{% endblock %}
 </head>
 <body>
 <div class="layout">
@@ -24,7 +25,7 @@
             {% for item in dashboard_nav %}<a href="{{ item.url }}" class="{% if item.active %}is-active{% endif %}">{{ item.label }}</a>{% endfor %}
         </nav>
         <div class="sidebar__footer">
-            <a href="/" target="_blank">View site &nearr;</a>
+            <a href="{{ live_site_url }}" target="_blank">View site &nearr;</a>
             <form method="post" action="{% url 'dashboard:logout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
         </div>
     </aside>

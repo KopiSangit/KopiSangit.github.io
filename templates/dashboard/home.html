@@ -1,7 +1,14 @@
 {% extends "dashboard/base.html" %}
 {% block title %}Overview{% endblock %}
+{% block head %}{% load static %}<link rel="stylesheet" href="{% static 'dashboard/changes.css' %}">{% endblock %}
 {% block heading %}Overview{% endblock %}
 {% block content %}
+<div class="card">
+    <h2>Edit website</h2>
+    <p>See the page as visitors do and press <strong>Edit &#9998;</strong> on any part of it to change everything in that part in one place.</p>
+    <a class="button button--primary" href="{% url 'dashboard:editor' %}">Edit website</a>
+</div>
+
 <div class="cards">
     <div class="card card--status {% if unpublished %}card--warn{% else %}card--ok{% endif %}">
         <h2>Live site</h2>
@@ -17,21 +24,15 @@
     <div class="card">
         <h2>Preview</h2>
         <p>See the page with your latest saved changes:</p>
-        <p>{% for code, label in site_languages %}<a class="button" href="/{% if not forloop.first %}{{ code }}/{% endif %}" target="_blank">{{ label }} page</a> {% endfor %}</p>
+        <p>{% for code, label in site_languages %}<a class="button" href="{% url 'dashboard:preview' %}{% if not forloop.first %}{{ code }}/{% endif %}" target="_blank">{{ label }} page</a> {% endfor %}</p>
         {% if site_url %}<small>Live site: <a href="{{ site_url }}" target="_blank">{{ site_url }}</a></small>{% endif %}
     </div>
 </div>
 
 <div class="card">
-    <h2>Content</h2>
-    <table class="table">
-        <thead><tr><th>Section</th>{% for code, label in site_languages %}<th>{{ label }}</th>{% endfor %}<th></th></tr></thead>
-        <tbody>
-        {% for row in counts %}
-        <tr><td>{{ row.title }}</td>{% for code, n in row.per_lang.items %}<td>{{ n }}</td>{% endfor %}<td><a href="{% url 'dashboard:list' row.slug %}">Edit</a></td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
-    {% if missing %}<div class="message message--warning">Not filled in yet: {{ missing|join:", " }}. Those parts will be empty on the site.</div>{% endif %}
+    <h2>Changes since last publish{% if changes.count %} <span class="changes__count">{{ changes.count }}</span>{% endif %}</h2>
+    {% include "dashboard/_changes.html" %}
 </div>
+
+{% if missing %}<div class="message message--warning">Not filled in yet: {{ missing|join:", " }}. Those parts will be empty on the site.</div>{% endif %}
 {% endblock %}
