@@ -3,6 +3,7 @@
     <h3 class="ed-block__title">{{ node.title }}</h3>
     {% if node.help %}<p class="ed-help">{{ node.help }}</p>{% endif %}
     {% include "dashboard/_editor_form.html" with scope="" submit="" %}
+    {% include "dashboard/_translate.html" %}
 </section>
 {% elif node.kind == "item" %}
 <details class="ed-item" data-block="{{ node.key }}"{% if node.open %} open{% endif %}>
@@ -14,6 +15,7 @@
     </summary>
     <div class="ed-item__body">
         {% include "dashboard/_editor_form.html" with scope="" submit="Save" %}
+        {% include "dashboard/_translate.html" %}
         <div class="ed-item__actions">
             <form method="post" action="{{ action }}" data-editor-form data-scope="{{ node.list_key }}">{% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="block" value="{{ node.key }}"><button class="button button--small" name="action" value="up"{% if node.first %} disabled{% endif %}>&uarr; Move up</button></form>
             <form method="post" action="{{ action }}" data-editor-form data-scope="{{ node.list_key }}">{% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="block" value="{{ node.key }}"><button class="button button--small" name="action" value="down"{% if node.last %} disabled{% endif %}>&darr; Move down</button></form>

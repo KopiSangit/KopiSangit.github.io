@@ -138,7 +138,8 @@
                 if (loggedOut(r)) { leaving = true; location.reload(); return null; }
                 if (!r.ok) throw new Error(r.status);
                 return r.text().then(function (html) {
-                    return {html: html, key: r.headers.get('X-Editor-Block'), saved: r.headers.get('X-Editor-Saved') === '1'};
+                    var state = r.headers.get('X-Editor-Saved');
+                    return {html: html, key: r.headers.get('X-Editor-Block'), saved: state === '1', failed: state === '0'};
                 });
             })
             .then(function (res) {
@@ -152,7 +153,7 @@
                     reloadPreview();
                     var publish = document.querySelector('[data-publish]');
                     if (publish) publish.classList.add('has-changes');
-                } else {
+                } else if (res.failed) {
                     fresh.querySelectorAll('form.ed-form').forEach(function (f) { f.classList.add('is-dirty'); });
                     var error = fresh.querySelector('.field--error input:not([type=hidden]), .field--error textarea, .field--error select') || fresh.querySelector('.ed-form__errors');
                     if (error) { error.scrollIntoView({block: 'center'}); if (error.focus) error.focus({preventScroll: true}); }

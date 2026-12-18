@@ -1,10 +1,11 @@
+import json
 import os
 import re
 import shutil
 import tempfile
 from unittest import mock
 from datetime import date
-from io import StringIO
+from io import BytesIO, StringIO
 from pathlib import Path
 
 from django.conf import settings
@@ -12,7 +13,7 @@ from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.db.models import F
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 
 from site_content.models import (
     AboutFeature, Activity, ContactDetails, Hero, JourneyCard, JourneyStep, Product, PublishLog, QuizQuestion, QuizResult,
@@ -22,6 +23,8 @@ from site_content.models import (
 from site_content.templatetags.site_tags import rupiah
 
 from .sections import LIST, PARTS, SINGLE
+
+override_settings(DEEPL_API_KEY="").enable()
 
 
 AJAX = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
@@ -116,6 +119,28 @@ class DashboardTests(EditorClient, TestCase):
         data.update(title="New title")
         self.ed_post("hero", "single:hero", data)
         self.assertEqual(Hero.objects.get(language="en").title, "New title")
+
+    def test_product_price_and_visibility_are_shared_by_every_language(self):
+        product = Product.objects.get(language="en", order=2)
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "persona_video", "is_active")}
+        data.update(price=99000, pack_grams=250)
+        self.save_item("products", product, data)
+        names = {}
+        for p in Product.objects.filter(order=2):
+            self.assertEqual((p.price, p.pack_grams, p.is_active), (99000, 250, False), p.language)
+            names[p.language] = p.name
+        self.assertEqual(names["id"], "Kopi Sangit Hitam")
+        self.assertEqual(Product.objects.filter(order=1, price=99000).count(), 0)
+
+    def test_activity_price_text_stays_per_language(self):
+        activity = Activity.objects.get(language="en", order=1)
+        others = dict(Activity.objects.filter(order=1).exclude(language="en").values_list("language", "price"))
+        data = {f: getattr(activity, f) for f in LIST["activities"]["fields"] if f != "image"}
+        data.update(price="IDR 90K per person", is_active="")
+        self.save_item("activities", activity, data)
+        for a in Activity.objects.filter(order=1).exclude(language="en"):
+            self.assertEqual(a.price, others[a.language])
+            self.assertFalse(a.is_active)
 
     def test_hero_buttons_are_not_owner_editable(self):
         self.assertNotContains(self.ed_get("hero"), 'name="cta_products"')
@@ -696,6 +721,21 @@ class ImageOptimisationTests(EditorClient, TestCase):
         self.assertTrue(product.image.name.endswith(".webp"), product.image.name)
         with Image.open(self.media / product.image.name) as im:
             self.assertEqual((im.format, im.size), ("WEBP", (800, 533)))
+
+    def test_new_photo_is_used_in_every_language(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.client.force_login(self.admin)
+        before = dict(Hero.objects.values_list("language", "description"))
+        hero = Hero.objects.get(language="id")
+        data = {f: getattr(hero, f) for f in SINGLE["hero"]["fields"] if f != "image"}
+        data.update(description="Deskripsi baru",
+                    image=SimpleUploadedFile("farm.jpg", self.jpeg(400, 300), content_type="image/jpeg"))
+        self.ed_post("hero", "single:hero", data, lang="id")
+        hero.refresh_from_db()
+        self.assertTrue(hero.image.name.startswith("hero/farm"), hero.image.name)
+        self.assertEqual(set(Hero.objects.values_list("image", flat=True)), {hero.image.name})
+        before["id"] = "Deskripsi baru"
+        self.assertEqual(dict(Hero.objects.values_list("language", "description")), before)
 
     def test_small_upload_is_not_enlarged(self):
         from django.core.files.uploadedfile import SimpleUploadedFile
@@ -1375,6 +1415,398 @@ class LoginLockoutTests(TestCase):
         self.assertIn("/dashboard/login/", resp["Location"])
 
 
+class FakeDeepL:
+    def __init__(self, reply=None, error=None):
+        self.reply, self.error, self.requests = reply, error, []
+
+    def __call__(self, req, timeout=None):
+        from unittest import mock
+        self.requests.append(req)
+        if self.error:
+            raise self.error
+        body = json.loads(req.data)
+        texts = self.reply(body["text"]) if self.reply else [f"[{body['target_lang']}] {t}" for t in body["text"]]
+        resp = mock.MagicMock()
+        resp.__enter__.return_value = BytesIO(json.dumps({"translations": [{"text": t} for t in texts]}).encode())
+        return resp
+
+
+@override_settings(DEEPL_API_KEY="test-key:fx")
+class DeepLTests(SimpleTestCase):
+
+    def run_with(self, fake, texts, language):
+        from unittest import mock
+
+        from .translate import translate
+        with mock.patch("dashboard.translate.urllib.request.urlopen", fake):
+            return translate(texts, language)
+
+    def test_translates_into_the_target_language(self):
+        fake = FakeDeepL()
+        self.assertEqual(self.run_with(fake, ["Coffee bushes"], "id"), ["[ID] Coffee bushes"])
+        req = fake.requests[0]
+        self.assertEqual(req.full_url, "https://api-free.deepl.com/v2/translate")
+        self.assertEqual(req.get_header("Authorization"), "DeepL-Auth-Key test-key:fx")
+        self.assertEqual(json.loads(req.data)["source_lang"], "EN")
+
+    def test_chinese_is_simplified(self):
+        fake = FakeDeepL()
+        self.run_with(fake, ["Hello"], "zh")
+        self.assertEqual(json.loads(fake.requests[0].data)["target_lang"], "ZH-HANS")
+
+    @override_settings(DEEPL_API_KEY="paid-key")
+    def test_paid_key_uses_the_paid_address(self):
+        fake = FakeDeepL()
+        self.run_with(fake, ["Hello"], "ko")
+        self.assertEqual(fake.requests[0].full_url, "https://api.deepl.com/v2/translate")
+
+    def test_placeholders_and_symbols_survive(self):
+        fake = FakeDeepL(reply=lambda texts: texts)
+        result = self.run_with(fake, ["© {year} Kopi Sangit & Co <3", "Question {n} of {total}"], "id")
+        self.assertEqual(result, ["© {year} Kopi Sangit & Co <3", "Question {n} of {total}"])
+        sent = json.loads(fake.requests[0].data)["text"]
+        self.assertIn("<keep>{year}</keep>", sent[0])
+        self.assertIn("&amp; Co &lt;3", sent[0])
+
+    def test_empty_text_is_not_sent(self):
+        fake = FakeDeepL()
+        self.assertEqual(self.run_with(fake, ["", "  "], "id"), ["", "  "])
+        self.assertEqual(fake.requests, [])
+        self.assertEqual(self.run_with(fake, ["", "Hi"], "id"), ["", "[ID] Hi"])
+        self.assertEqual(json.loads(fake.requests[0].data)["text"], ["Hi"])
+
+    @override_settings(DEEPL_API_KEY="")
+    def test_missing_key_is_explained(self):
+        from .translate import TranslationError
+        with self.assertRaisesMessage(TranslationError, "DEEPL_API_KEY is missing"):
+            self.run_with(FakeDeepL(), ["Hello"], "id")
+
+    def test_used_up_allowance_is_explained(self):
+        import urllib.error
+
+        from .translate import TranslationError
+        error = urllib.error.HTTPError("https://api-free.deepl.com", 456, "Quota", {}, None)
+        with self.assertRaisesMessage(TranslationError, "free DeepL allowance is used up"):
+            self.run_with(FakeDeepL(error=error), ["Hello"], "id")
+
+    def test_offline_is_explained(self):
+        import urllib.error
+
+        from .translate import TranslationError
+        with self.assertRaisesMessage(TranslationError, "Could not reach DeepL"):
+            self.run_with(FakeDeepL(error=urllib.error.URLError("offline")), ["Hello"], "id")
+
+
+class HandTranslationTests(EditorClient, TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", verbosity=0)
+        cls.admin = get_user_model().objects.create_user("owner", password="pw-123456!", is_staff=True)
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+
+    def post_product(self, product, **changes):
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "persona_video", "is_active")}
+        data = {k: ("" if v is None else v) for k, v in data.items()}
+        data.update(is_active="on" if product.is_active else "", **changes)
+        return self.save_item("products", product, data)
+
+    def test_only_free_text_counts_as_translatable(self):
+        from .translate import text_fields
+        self.assertEqual(text_fields(LIST["products"]), ["name", "badge", "roast_level", "description", "notes"])
+        self.assertNotIn("card_type", text_fields(LIST["journey-cards"]))
+        self.assertEqual(text_fields(LIST["quiz-results"]), ["name", "coffee", "description"])
+        self.assertNotIn("contact_image", text_fields(SINGLE["page-text"]))
+
+    def test_changed_text_in_another_language_is_marked(self):
+        from .translate import hand_edited
+        product = Product.objects.get(language="id", order=2)
+        self.assertEqual(self.post_product(product, name="Kopi Sangit Hitam Pekat", price=99000)["X-Editor-Saved"], "1")
+        self.assertEqual(hand_edited(product), {"name"})
+
+    def test_unchanged_save_marks_nothing(self):
+        from .translate import hand_edited
+        product = Product.objects.get(language="id", order=2)
+        self.post_product(product)
+        self.assertEqual(hand_edited(product), set())
+
+    def test_english_edits_are_never_marked(self):
+        from .translate import hand_edited
+        product = Product.objects.get(language="en", order=2)
+        self.post_product(product, name="Kopi Sangit Extra Dark")
+        self.assertEqual(hand_edited(product), set())
+
+    def test_single_section_edit_is_marked(self):
+        from .translate import hand_edited
+        hero = Hero.objects.get(language="ko")
+        data = {f: getattr(hero, f) for f in SINGLE["hero"]["fields"] if f != "image"}
+        data["subtitle"] = "새 부제목"
+        self.ed_post("hero", "single:hero", data, lang="ko")
+        self.assertEqual(hand_edited(hero), {"subtitle"})
+
+    def test_page_text_edit_is_marked(self):
+        from .translate import hand_edited
+        text = SiteText.objects.get(language="id")
+        data = form_values(text, ["tagline"])
+        data["tagline"] = "Kopi dari kebun kami"
+        self.ed_post("tagline", "text", data, lang="id")
+        self.assertEqual(hand_edited(text), {"tagline"})
+
+    def test_deleting_an_item_forgets_its_marks(self):
+        from .models import HandTranslation
+        product = Product.objects.get(language="id", order=2)
+        self.post_product(product, description="Ditulis ulang dengan tangan.")
+        self.assertEqual(HandTranslation.objects.count(), 1)
+        self.ed_post("products", f"item:products:{product.pk}", {"action": "delete"}, lang="id")
+        self.assertEqual(HandTranslation.objects.count(), 0)
+
+
+@override_settings(DEEPL_API_KEY="test-key:fx", AUTO_PUBLISH=False)
+class TranslateOnSaveTests(EditorClient, TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", verbosity=0)
+        cls.admin = get_user_model().objects.create_user("owner", password="pw-123456!", is_staff=True)
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+        self.deepl = FakeDeepL()
+        patcher = mock.patch("dashboard.translate.urllib.request.urlopen", self.deepl)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def post_product(self, product, **changes):
+        data = {f: getattr(product, f) for f in LIST["products"]["fields"] if f not in ("image", "persona_video", "is_active")}
+        data = {k: ("" if v is None else v) for k, v in data.items()}
+        data.update(is_active="on" if product.is_active else "", **changes)
+        return self.save_item("products", product, data)
+
+    def names(self, order):
+        return dict(Product.objects.filter(order=order).values_list("language", "name"))
+
+    def test_changed_english_text_is_translated_into_every_language(self):
+        before = dict(Product.objects.filter(order=2).values_list("language", "description"))
+        page = self.post_product(Product.objects.get(language="en", order=2), name="Kopi Sangit Extra Dark")
+        self.assertEqual(self.names(2), {
+            "en": "Kopi Sangit Extra Dark", "id": "[ID] Kopi Sangit Extra Dark",
+            "zh": "[ZH-HANS] Kopi Sangit Extra Dark", "ko": "[KO] Kopi Sangit Extra Dark"})
+        self.assertEqual(dict(Product.objects.filter(order=2).values_list("language", "description")), before)
+        self.assertEqual([json.loads(r.data)["text"] for r in self.deepl.requests], [["Kopi Sangit Extra Dark"]] * 3)
+        self.assertContains(page, "Translated into ID, 中文, 한국어.")
+
+    def test_hand_corrected_text_is_kept(self):
+        from .translate import mark_hand_edited
+        mark_hand_edited(Product.objects.get(language="id", order=2), ["name"])
+        page = self.post_product(Product.objects.get(language="en", order=2), name="Kopi Sangit Extra Dark")
+        names = self.names(2)
+        self.assertEqual(names["id"], "Kopi Sangit Hitam")
+        self.assertEqual(names["ko"], "[KO] Kopi Sangit Extra Dark")
+        self.assertContains(page, "corrected by hand: ID: Name.")
+
+    def test_price_only_change_sends_nothing_to_deepl(self):
+        self.post_product(Product.objects.get(language="en", order=2), price=99000)
+        self.assertEqual(self.deepl.requests, [])
+
+    def test_editing_another_language_sends_nothing_to_deepl(self):
+        self.post_product(Product.objects.get(language="id", order=2), name="Kopi Sangit Hitam Pekat")
+        self.assertEqual(self.deepl.requests, [])
+        self.assertEqual(self.names(2)["en"], "Kopi Sangit Dark")
+
+    def test_single_section_is_translated(self):
+        hero = Hero.objects.get(language="en")
+        data = {f: getattr(hero, f) for f in SINGLE["hero"]["fields"] if f != "image"}
+        data["subtitle"] = "Coffee from Bintan"
+        self.ed_post("hero", "single:hero", data)
+        self.assertEqual(Hero.objects.get(language="zh").subtitle, "[ZH-HANS] Coffee from Bintan")
+
+    def test_page_text_is_translated(self):
+        data = form_values(SiteText.objects.get(language="en"), ["tagline"])
+        data["tagline"] = "Coffee from our farm"
+        page = self.ed_post("tagline", "text", data)
+        self.assertEqual(SiteText.objects.get(language="id").tagline, "[ID] Coffee from our farm")
+        self.assertContains(page, "Translated into ID, 中文, 한국어.")
+
+    def test_new_english_item_is_not_translated(self):
+        data = {"title": "Bee walk", "price": "IDR 50K", "description": "Meet the bees.", "is_active": "on"}
+        self.ed_post("activities", "new:activities", data)
+        self.assertEqual(self.deepl.requests, [])
+        self.assertFalse(Activity.objects.exclude(language="en").filter(title__contains="Bee walk").exists())
+
+    def test_deepl_failure_still_saves_english(self):
+        import urllib.error
+        self.deepl.error = urllib.error.URLError("offline")
+        page = self.post_product(Product.objects.get(language="en", order=2), name="Kopi Sangit Extra Dark")
+        names = self.names(2)
+        self.assertEqual((names["en"], names["id"]), ("Kopi Sangit Extra Dark", "Kopi Sangit Hitam"))
+        self.assertEqual(page["X-Editor-Saved"], "1")
+        self.assertContains(page, "Not translated into ID or the languages after it. Could not reach DeepL.")
+
+    @override_settings(DEEPL_API_KEY="")
+    def test_missing_key_still_saves_english(self):
+        page = self.post_product(Product.objects.get(language="en", order=2), name="Kopi Sangit Extra Dark")
+        self.assertEqual(self.names(2)["en"], "Kopi Sangit Extra Dark")
+        self.assertContains(page, "DEEPL_API_KEY is missing")
+
+    def test_too_long_translation_is_not_saved(self):
+        self.deepl.reply = lambda texts: ["x" * 200 for _ in texts]
+        page = self.post_product(Product.objects.get(language="en", order=2), name="Kopi Sangit Extra Dark")
+        self.assertEqual(self.names(2)["id"], "Kopi Sangit Hitam")
+        self.assertContains(page, "too long for: ID: Name; 中文: Name; 한국어: Name.")
+
+    def test_journey_link_name_is_never_translated(self):
+        step = JourneyStep.objects.get(language="en", order=1)
+        before = dict(JourneyStep.objects.filter(order=1).values_list("language", "slug"))
+        self.save_item("journey", step, {"title": "Coffee trees", "slug": "coffee-trees", "description": step.description})
+        steps = {s.language: s for s in JourneyStep.objects.filter(order=1)}
+        self.assertEqual(steps["en"].slug, "coffee-trees")
+        self.assertEqual(steps["id"].title, "[ID] Coffee trees")
+        self.assertEqual({c: s.slug for c, s in steps.items() if c != "en"}, {c: v for c, v in before.items() if c != "en"})
+        self.assertNotIn("coffee-trees", json.dumps([json.loads(r.data) for r in self.deepl.requests]))
+
+    def test_powder_price_and_coffee_are_shared(self):
+        product = Product.objects.get(language="en", order=2)
+        self.post_product(product, powder_price="120000", bean="excelsa")
+        for p in Product.objects.filter(order=2):
+            self.assertEqual((p.powder_price, p.bean), (120000, "excelsa"), p.language)
+
+    def test_stage_cards_are_not_translated(self):
+        step = JourneyStep.objects.get(language="en", order=1)
+        self.ed_post("journey", f"new:journey-cards:{step.pk}", {"card_type": "fact", "title": "Fun fact", "text": "Bees!"})
+        self.assertEqual(JourneyCard.objects.filter(step=step).count(), 1)
+        self.assertEqual(self.deepl.requests, [])
+
+
+@override_settings(DEEPL_API_KEY="test-key:fx", AUTO_PUBLISH=False)
+class TranslateButtonTests(EditorClient, TestCase):
+    BUTTON = 'value="translate">Translate from English</button>'
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", verbosity=0)
+        cls.admin = get_user_model().objects.create_user("owner", password="pw-123456!", is_staff=True)
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+        self.deepl = FakeDeepL()
+        patcher = mock.patch("dashboard.translate.urllib.request.urlopen", self.deepl)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.en = Product.objects.get(language="en", order=2)
+        self.id = Product.objects.get(language="id", order=2)
+
+    def translate(self, part, block, lang="id"):
+        return self.ed_post(part, block, {"action": "translate"}, lang=lang)
+
+    def block(self, html, key):
+        start = html.index(f'data-block="{key}"')
+        nxt = html.find('data-block="', start + 1)
+        return html[start:nxt if nxt != -1 else None]
+
+    def test_button_only_on_other_languages(self):
+        products = Product.objects.filter(language="id").count()
+        self.assertContains(self.ed_get("products", "id"), self.BUTTON, count=products + 1)
+        self.assertContains(self.ed_get("hero", "zh"), self.BUTTON, count=2)
+        self.assertNotContains(self.ed_get("products", "en"), self.BUTTON)
+        self.assertNotContains(self.ed_get("hero", "en"), self.BUTTON)
+        html = self.ed_get("products", "id").content.decode()
+        self.assertNotIn(self.BUTTON, self.block(html, "new:products"))
+        self.assertIn(self.BUTTON, self.block(html, f"item:products:{self.id.pk}"))
+        step = JourneyStep.objects.get(language="id", order=1)
+        card = JourneyCard.objects.create(step=step, card_type="fact", title="Fakta", text="Lebah!")
+        html = self.ed_get("journey", "id").content.decode()
+        self.assertIn(self.BUTTON, self.block(html, f"item:journey:{step.pk}"))
+        self.assertNotIn(self.BUTTON, self.block(html, f"item:journey-cards:{card.pk}"))
+        self.assertNotIn(self.BUTTON, self.block(self.ed_get("contact", "id").content.decode(), "contact"))
+
+    def test_panel_lists_hand_corrected_fields(self):
+        from .translate import mark_hand_edited
+        mark_hand_edited(self.id, ["name", "description"])
+        html = self.ed_get("products", "id").content.decode()
+        self.assertIn("<strong>Name, Description</strong>", self.block(html, f"item:products:{self.id.pk}"))
+        self.assertIn("None of this ID text was corrected by hand", self.block(html, "text"))
+
+    def test_button_replaces_all_text_and_clears_marks(self):
+        from .translate import hand_edited, mark_hand_edited
+        mark_hand_edited(self.id, ["name"])
+        page = self.translate("products", f"item:products:{self.id.pk}")
+        self.assertEqual((page["X-Editor-Block"], page["X-Editor-Saved"]), (f"item:products:{self.id.pk}", "1"))
+        self.id.refresh_from_db()
+        self.assertEqual(self.id.name, f"[ID] {self.en.name}")
+        self.assertEqual(self.id.description, f"[ID] {self.en.description}")
+        self.assertEqual(self.id.price, self.en.price)
+        self.assertEqual(hand_edited(self.id), set())
+        self.assertContains(page, "Translated from English.")
+        self.assertContains(page, f"[ID] {self.en.name}")
+
+    def test_single_section_button(self):
+        self.translate("hero", "single:hero", lang="ko")
+        en, ko = Hero.objects.get(language="en"), Hero.objects.get(language="ko")
+        self.assertEqual(ko.title, f"[KO] {en.title}")
+
+    def test_page_text_button_only_translates_its_part(self):
+        en, before = SiteText.objects.get(language="en"), SiteText.objects.get(language="id")
+        self.translate("tagline", "text")
+        after = SiteText.objects.get(language="id")
+        self.assertEqual(after.tagline, f"[ID] {en.tagline}")
+        self.assertEqual(after.products_title, before.products_title)
+        self.assertEqual([json.loads(r.data)["text"] for r in self.deepl.requests], [[en.tagline]])
+
+    def test_english_cannot_be_translated(self):
+        self.assertEqual(self.translate("products", f"item:products:{self.en.pk}", lang="en").status_code, 404)
+        self.assertEqual(self.translate("hero", "single:hero", lang="en").status_code, 404)
+        self.assertEqual(self.translate("header", "text", lang="en").status_code, 404)
+
+    def test_stage_cards_cannot_be_translated(self):
+        step = JourneyStep.objects.get(language="id", order=1)
+        card = JourneyCard.objects.create(step=step, card_type="fact", title="Fakta", text="Lebah!")
+        self.assertEqual(self.translate("journey", f"item:journey-cards:{card.pk}").status_code, 404)
+
+    def test_needs_post(self):
+        self.client.get(f"/dashboard/editor/products/?lang=id&block=item:products:{self.id.pk}&action=translate", **AJAX)
+        self.assertEqual(self.deepl.requests, [])
+        self.id.refresh_from_db()
+        self.assertEqual(self.id.name, "Kopi Sangit Hitam")
+
+    def test_deepl_failure_changes_nothing(self):
+        import urllib.error
+        from .translate import hand_edited, mark_hand_edited
+        mark_hand_edited(self.id, ["name"])
+        self.deepl.error = urllib.error.URLError("offline")
+        page = self.translate("products", f"item:products:{self.id.pk}")
+        self.assertEqual(page["X-Editor-Saved"], "")
+        self.id.refresh_from_db()
+        self.assertEqual(self.id.name, "Kopi Sangit Hitam")
+        self.assertEqual(hand_edited(self.id), {"name"})
+        self.assertContains(page, "Nothing was changed. Could not reach DeepL.")
+        self.assertContains(page, "<details", count=1)
+        self.assertContains(page, " open>", count=1)
+
+    @override_settings(DEEPL_API_KEY="")
+    def test_missing_key_is_shown_in_the_block(self):
+        page = self.translate("products", f"item:products:{self.id.pk}")
+        self.assertEqual(page["X-Editor-Saved"], "")
+        self.assertContains(page, "Nothing was changed. Automatic translation is not set up: DEEPL_API_KEY is missing.")
+        self.assertContains(page, 'class="message message--error"')
+        self.assertEqual(self.deepl.requests, [])
+
+    def test_too_long_field_keeps_text_and_mark(self):
+        from .translate import hand_edited, mark_hand_edited
+        mark_hand_edited(self.id, ["name", "description"])
+        self.deepl.reply = lambda texts: ["x" * 200 if t == self.en.name else f"[ID] {t}" for t in texts]
+        page = self.translate("products", f"item:products:{self.id.pk}")
+        self.id.refresh_from_db()
+        self.assertEqual(self.id.name, "Kopi Sangit Hitam")
+        self.assertEqual(self.id.description, f"[ID] {self.en.description}")
+        self.assertEqual(hand_edited(self.id), {"name"})
+        self.assertContains(page, "too long for: Name. Those kept their old text.")
+
+    def test_without_javascript_messages_show_after_redirect(self):
+        page = self.client.post("/dashboard/editor/products/?lang=id", {
+            "lang": "id", "page": "products", "block": f"item:products:{self.id.pk}", "action": "translate"}, follow=True)
+        self.assertContains(page, "Translated from English.")
+
+
 @override_settings(SITE_URL="https://kopisangit.pages.dev/")
 class DraftPreviewTests(TestCase):
     BAR = "Preview – not live yet. Publish to put these changes on the website."
@@ -1924,3 +2356,77 @@ class PublishSnapshotTests(EditorClient, TestCase):
             lines = pending_changes()
             self.assertTrue(lines)
             self.assertTrue(all(line["item"].startswith("Added: ") for line in lines))
+
+
+@override_settings(PUBLIC_PAGES_REDIRECT=False, AUTO_PUBLISH=False, DEEPL_API_KEY="test-key:fx")
+class EditorTranslationTests(TestCase):
+    AJAX = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", stdout=StringIO())
+        cls.editor = get_user_model().objects.create_user("siti", password="x", is_staff=True)
+
+    def setUp(self):
+        from unittest import mock
+        self.client.force_login(self.editor)
+        self.deepl = FakeDeepL()
+        patcher = mock.patch("dashboard.translate.urllib.request.urlopen", self.deepl)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def post(self, part, block, data, lang="en"):
+        payload = {"lang": lang, "page": "", "block": block, **data}
+        return self.client.post(f"/dashboard/editor/{part}/?lang={lang}", payload, **self.AJAX)
+
+    def values(self, obj, fields):
+        data = {}
+        for name in fields:
+            value = getattr(obj, name)
+            if hasattr(value, "name"):
+                continue
+            if isinstance(value, bool):
+                if value:
+                    data[name] = "on"
+                continue
+            data[name] = "" if value is None else value
+        return data
+
+    def test_editor_product_save_syncs_and_translates(self):
+        product = Product.objects.get(language="en", order=2)
+        data = self.values(product, LIST["products"]["fields"])
+        data.update(name="Kopi Sangit Extra Dark", price="99.000")
+        response = self.post("products", f"item:products:{product.pk}", data)
+        self.assertEqual(response["X-Editor-Saved"], "1")
+        for p in Product.objects.filter(order=2).exclude(language="en"):
+            self.assertEqual(p.price, 99000, p.language)
+        self.assertEqual(Product.objects.get(language="id", order=2).name, "[ID] Kopi Sangit Extra Dark")
+
+    def test_editor_single_and_page_text_translate(self):
+        hero = Hero.objects.get(language="en")
+        data = self.values(hero, SINGLE["hero"]["fields"])
+        data["subtitle"] = "Coffee from Bintan"
+        self.post("hero", "single:hero", data)
+        self.assertEqual(Hero.objects.get(language="ko").subtitle, "[KO] Coffee from Bintan")
+        names = next(b[1] for b in PARTS["journey"]["blocks"] if b[0] == "text")
+        data = self.values(SiteText.objects.get(language="en"), names)
+        data["journey_title"] = "From Our Farm to Your Cup"
+        self.post("journey", "text", data)
+        self.assertEqual(SiteText.objects.get(language="zh").journey_title, "[ZH-HANS] From Our Farm to Your Cup")
+
+    def test_editor_hand_edit_is_marked_and_kept(self):
+        from .translate import hand_edited
+        product = Product.objects.get(language="id", order=2)
+        data = self.values(product, LIST["products"]["fields"])
+        data["name"] = "Kopi Sangit Hitam Pekat"
+        self.post("products", f"item:products:{product.pk}", data, lang="id")
+        self.assertEqual(hand_edited(product), {"name"})
+        self.assertEqual(self.deepl.requests, [])
+
+    def test_editor_delete_forgets_marks(self):
+        from .models import HandTranslation
+        from .translate import mark_hand_edited
+        product = Product.objects.get(language="id", order=2)
+        mark_hand_edited(product, ["name"])
+        self.post("products", f"item:products:{product.pk}", {"action": "delete"}, lang="id")
+        self.assertEqual(HandTranslation.objects.count(), 0)

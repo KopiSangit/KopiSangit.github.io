@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("dashboard", "0001_initial"),
+        ("dashboard", "0002_hand_translation"),
         ("site_content", "0020_product_persona_video"),
     ]
 

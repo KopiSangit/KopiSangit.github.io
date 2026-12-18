@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -11,9 +12,9 @@ from site_content.models import SiteText
 from . import publish as publisher
 from .sections import LIST, PAGES, PARTS, SECTION_PARTS, SINGLE
 from .views import (
-    LANGS, _auto_publish, _cfg, _contact_form, _delete_item, _form_class, _item_form, _lang, _link_change_warning,
-    _link_name_mismatches, _move_item, _save_contact, _save_single, _set_accept, _single_form,
-    staff_member_required,
+    LANGS, _after_form_save, _auto_publish, _cfg, _contact_form, _delete_item, _form_class, _item_form, _lang,
+    _link_change_warning, _link_name_mismatches, _move_item, _save_contact, _save_single, _set_accept, _single_form,
+    _translate_context, _translate_from_source, staff_member_required,
 )
 
 
@@ -60,10 +61,12 @@ def _fields(form):
     return list(form)
 
 
-def _form_node(key, kind, title, form, bound, help_text=""):
-    node = {"key": key, "kind": kind, "title": title, "help": help_text, "form": form, "note": "", "warning": ""}
+def _form_node(key, kind, title, form, bound, help_text="", cfg=None, obj=None):
+    node = {"key": key, "kind": kind, "title": title, "help": help_text, "form": form, "note": "", "warning": "",
+            "messages": [], "via": "", "translate": _translate_context(cfg, obj) if cfg else {}}
     if bound and bound["key"] == key:
-        node.update(form=bound.get("form") or form, note=bound.get("note", ""), warning=bound.get("warning", ""))
+        node.update(form=bound.get("form") or form, note=bound.get("note", ""), warning=bound.get("warning", ""),
+                    messages=bound.get("messages", []), via=bound.get("via", ""))
     node["form"].auto_id = "ed-" + key.replace(":", "-") + "-%s"
     node["fields"] = _fields(node["form"])
     return node
@@ -73,9 +76,14 @@ def _page_text(lang):
     return SiteText.objects.filter(language=lang).first() or SiteText(language=lang)
 
 
+def _text_cfg(names):
+    return {**SINGLE["page-text"], "fields": names}
+
+
 def _text_node(names, lang, bound):
-    form = _form_class(SiteText, {"fields": names})(instance=_page_text(lang))
-    return _form_node("text", "form", "Text", form, bound)
+    instance = _page_text(lang)
+    form = _form_class(SiteText, {"fields": names})(instance=instance)
+    return _form_node("text", "form", "Text", form, bound, cfg=_text_cfg(names), obj=instance)
 
 
 def _list_node(section, lang, parent, bound, help_text=None):
@@ -89,13 +97,15 @@ def _list_node(section, lang, parent, bound, help_text=None):
     opened = bound.get("open") if bound else None
     items = []
     for n, obj in enumerate(objs):
-        item = _form_node(f"item:{section}:{obj.pk}", "item", str(obj), _item_form(cfg, obj, parent, lang), bound)
+        item = _form_node(f"item:{section}:{obj.pk}", "item", str(obj), _item_form(cfg, obj, parent, lang), bound,
+                          cfg=cfg, obj=obj)
         image = getattr(obj, "image", None)
         item.update(obj=obj, list_key=key, first=n == 0, last=n == len(objs) - 1, thumb=image if image else None,
                     hidden=getattr(obj, "is_active", True) is False,
                     link=stage_link(obj) if cfg.get("links") else "",
                     children=_list_node(cfg["child"]["section"], lang, obj, bound) if cfg.get("child") else None)
-        item["open"] = bool(item["note"] or item["warning"] or item["form"].errors or opened == item["key"]
+        item["open"] = bool(item["note"] or item["warning"] or item["messages"] or item["form"].errors
+                            or opened == item["key"]
                             or (item["children"] and item["children"]["active"]))
         items.append(item)
     new = _form_node(f"new:{section}{suffix}", "new", f"Add {cfg['item']}", _item_form(cfg, None, parent, lang), bound)
@@ -106,6 +116,7 @@ def _list_node(section, lang, parent, bound, help_text=None):
         "help": cfg.get("help", "") if help_text is None else help_text,
         "notes": _link_name_mismatches(cfg["model"], lang) if cfg.get("links") else [],
         "note": bound.get("note", "") if bound and bound["key"] == key else "",
+        "messages": bound.get("messages", []) if bound and bound["key"] == key else [],
     }
     node["active"] = bool(node["note"] or new["open"] or any(i["open"] for i in items))
     return node
@@ -120,7 +131,8 @@ def _nodes(part, lang, bound=None):
         elif kind == "single":
             cfg = SINGLE[arg]
             help_text = "" if cfg["help"] == PARTS[part]["help"] else cfg["help"]
-            nodes.append(_form_node(f"single:{arg}", "form", cfg["title"], _single_form(cfg, lang), bound, help_text))
+            form = _single_form(cfg, lang)
+            nodes.append(_form_node(f"single:{arg}", "form", cfg["title"], form, bound, help_text, cfg, form.instance))
         elif kind == "contact":
             nodes.append(_form_node("contact", "form", "Contact details", _contact_form(), bound,
                                     "Shared by all languages: a change here shows on every language."))
@@ -197,9 +209,10 @@ def _editor_context(lang, page, part, panel=None):
 
 
 def _respond(request, part, lang, page, bound, key, saved):
+    if not _is_ajax(request) and saved:
+        return redirect(editor_url(lang, page, part))
+    bound = {**bound, "messages": [(m.tags, str(m)) for m in messages.get_messages(request)]}
     if not _is_ajax(request):
-        if saved:
-            return redirect(editor_url(lang, page, part))
         panel = _panel_context(part, lang, page, bound)
         return render(request, "dashboard/editor.html", _editor_context(lang, page, part, panel))
     panel = _panel_context(part, lang, page, bound)
@@ -208,8 +221,14 @@ def _respond(request, part, lang, page, bound, key, saved):
     html = render_to_string(template, {**panel, "node": node}, request=request)
     response = HttpResponse(html)
     response["X-Editor-Block"] = key
-    response["X-Editor-Saved"] = "1" if saved else "0"
+    response["X-Editor-Saved"] = {True: "1", False: "0"}.get(saved, "")
     return response
+
+
+def _translated(request, part, lang, page, key, cfg, obj):
+    if _translate_from_source(request, cfg, obj):
+        return _respond(request, part, lang, page, {"key": key, "note": _saved_note(request), "via": "translate"}, key, True)
+    return _respond(request, part, lang, page, {"key": key, "via": "translate"}, key, None)
 
 
 def _saved_note(request):
@@ -238,9 +257,12 @@ def editor_part(request, part):
         names = next((b[1] for b in PARTS[part]["blocks"] if b[0] == "text"), None)
         if not names:
             raise Http404("No text here")
+        if action == "translate":
+            obj = get_object_or_404(SiteText, language=lang)
+            return _translated(request, part, lang, page, key, _text_cfg(names), obj)
         form = _form_class(SiteText, {"fields": names})(data, files, instance=_page_text(lang))
         if form.is_valid():
-            form.save()
+            _after_form_save(request, SINGLE["page-text"], form, form.save())
             return _respond(request, part, lang, page, {"key": key, "note": _saved_note(request)}, key, True)
         return _respond(request, part, lang, page, {"key": key, "form": form}, key, False)
 
@@ -257,10 +279,14 @@ def editor_part(request, part):
     if section not in _sections(part):
         raise Http404("Unknown section")
 
+    if kind == "single" and section in SINGLE and action == "translate":
+        obj = get_object_or_404(SINGLE[section]["model"], language=lang)
+        return _translated(request, part, lang, page, key, SINGLE[section], obj)
+
     if kind == "single" and section in SINGLE:
         form = _single_form(SINGLE[section], lang, data, files)
         if form.is_valid():
-            _save_single(form, lang)
+            _after_form_save(request, SINGLE[section], form, _save_single(form, lang))
             return _respond(request, part, lang, page, {"key": key, "note": _saved_note(request)}, key, True)
         return _respond(request, part, lang, page, {"key": key, "form": form}, key, False)
 
@@ -279,6 +305,7 @@ def editor_part(request, part):
         form = _item_form(cfg, None, parent, lang, data, files)
         if form.is_valid():
             item = form.save()
+            _after_form_save(request, cfg, form, item)
             note = _saved_note(request)
             bound = {"key": f"item:{section}:{item.pk}", "note": "Added" if note == "Saved" else note}
             return _respond(request, part, lang, page, bound, list_key, True)
@@ -298,6 +325,8 @@ def editor_part(request, part):
     if action in ("up", "down"):
         _move_item(cfg, obj, action)
         return _respond(request, part, lang, page, {"key": key, "open": key}, list_key, True)
+    if action == "translate":
+        return _translated(request, part, lang, page, key, cfg, obj)
     if action != "save":
         raise Http404("Unknown action")
 
@@ -305,6 +334,7 @@ def editor_part(request, part):
     form = _item_form(cfg, obj, parent, lang, data, files)
     if form.is_valid():
         item = form.save()
+        _after_form_save(request, cfg, form, item)
         bound = {"key": key, "note": _saved_note(request), "warning": _link_change_warning(cfg, old_link, item)}
         return _respond(request, part, lang, page, bound, key, True)
     return _respond(request, part, lang, page, {"key": key, "form": form}, key, False)

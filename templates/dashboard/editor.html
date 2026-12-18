@@ -27,7 +27,7 @@
             <p class="ed-help">Press <strong>Edit &#9998;</strong> on a part of the preview, or choose it here.</p>
             <div class="ed-chooser__list">{% for p in parts %}<a class="ed-chooser__part" href="{{ p.url }}" data-part="{{ p.key }}" data-fetch="{{ p.fetch }}">{{ p.title }}<span aria-hidden="true">&rsaquo;</span></a>{% endfor %}</div>
         </div>
-        <div class="ed-panel__body" id="editor-panel-body" aria-live="polite">{% if panel %}{% include "dashboard/_editor_panel.html" with part=panel.part part_cfg=panel.part_cfg nodes=panel.nodes lang=panel.lang lang_label=panel.lang_label page=panel.page action=panel.action %}{% endif %}</div>
+        <div class="ed-panel__body" id="editor-panel-body" aria-live="polite">{% if messages %}<div class="messages">{% for m in messages %}<div class="message message--{{ m.tags }}">{{ m }}</div>{% endfor %}</div>{% endif %}{% if panel %}{% include "dashboard/_editor_panel.html" with part=panel.part part_cfg=panel.part_cfg nodes=panel.nodes lang=panel.lang lang_label=panel.lang_label page=panel.page action=panel.action %}{% endif %}</div>
     </aside>
     <button type="button" class="button button--primary ed-open" data-editor-open>Edit &#9998; choose a part</button>
 </div>

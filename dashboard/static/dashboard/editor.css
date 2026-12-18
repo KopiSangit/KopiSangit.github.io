@@ -59,6 +59,10 @@ body.has-part .ed-chooser { display: none; }
 .ed-item__body { padding: 4px 12px 12px; border-top: 1px solid var(--line); }
 .ed-item__body .ed-form { padding-top: 12px; }
 .ed-item__body .ed-form__actions { margin: 0 -12px; padding: 10px 12px; border-radius: 0; }
+.ed-translate { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 28px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.ed-item__body .ed-translate { margin-top: 12px; }
+.ed-translate .ed-help { flex: 1 1 220px; margin: 0; }
+.ed-translate .message { flex-basis: 100%; margin: 0; }
 .ed-item__actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
 .ed-item__actions form:last-child { margin-left: auto; }
 .ed-item__actions .button:disabled { opacity: .4; cursor: default; }

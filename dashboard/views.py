@@ -8,6 +8,8 @@ from django.core.validators import FileExtensionValidator
 from django.forms import modelform_factory
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.utils import timezone
+from django.utils.text import capfirst
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 from site_content import views as site_views
@@ -16,6 +18,7 @@ from site_content.models import LINK_NAME_WARNING, ContactDetails, PublishLog
 
 from . import changes
 from . import publish as publisher
+from . import translate as translation
 from .fields import RupiahField
 from .preview import can_use_dashboard
 from .sections import PARTS, SINGLE
@@ -46,6 +49,118 @@ def _set_accept(form, field):
 
 def _auto_publish(request):
     return publisher.publish(request.user) if settings.AUTO_PUBLISH else None
+
+
+def _siblings(cfg, obj):
+    others = cfg["model"].objects.exclude(language=obj.language)
+    if hasattr(obj, "order"):
+        others = others.filter(order=obj.order)
+    return others
+
+
+def _sync_shared(cfg, obj):
+    shared = cfg.get("shared")
+    if not shared:
+        return
+    model = cfg["model"]
+    values = {f: model._meta.get_field(f).get_prep_value(getattr(obj, f)) for f in shared}
+    _siblings(cfg, obj).update(**values, updated_at=timezone.now())
+
+
+def _record_hand_edits(cfg, form, obj):
+    if obj.language != translation.SOURCE:
+        fields = translation.text_fields(cfg)
+        translation.mark_hand_edited(obj, [f for f in form.changed_data if f in fields])
+
+
+def _save_translation(model, obj, fields, texts):
+    values, skipped = {}, []
+    for f, text in zip(fields, texts):
+        limit = model._meta.get_field(f).max_length
+        if limit and len(text) > limit:
+            skipped.append(f)
+        else:
+            values[f] = text
+    if values:
+        model.objects.filter(pk=obj.pk).update(**values, updated_at=timezone.now())
+    return list(values), skipped
+
+
+def _hand_labels(cfg, obj):
+    if obj is None or not obj.pk or obj.language == translation.SOURCE:
+        return []
+    hand = translation.hand_edited(obj)
+    return [capfirst(cfg["model"]._meta.get_field(f).verbose_name) for f in translation.text_fields(cfg) if f in hand]
+
+
+def _translate_context(cfg, obj):
+    can = bool(obj is not None and obj.pk and obj.language != translation.SOURCE and not cfg.get("parent"))
+    return {"can_translate": can, "hand_labels": _hand_labels(cfg, obj) if can else []}
+
+
+def _translate_from_source(request, cfg, obj):
+    if obj.language == translation.SOURCE or cfg.get("parent"):
+        raise Http404("Nothing to translate")
+    model = cfg["model"]
+    source = model.objects.filter(language=translation.SOURCE)
+    if hasattr(obj, "order"):
+        source = source.filter(order=obj.order)
+    source = source.first()
+    if source is None:
+        messages.error(request, "There is no English version of this to translate from.")
+        return False
+    fields = translation.text_fields(cfg)
+    try:
+        texts = translation.translate([getattr(source, f) for f in fields], obj.language)
+    except translation.TranslationError as e:
+        messages.error(request, f"Nothing was changed. {e}")
+        return False
+    saved, skipped = _save_translation(model, obj, fields, texts)
+    translation.clear_hand_edited(obj, saved)
+    messages.success(request, "Translated from English. Please read it through and correct anything that sounds wrong.")
+    if skipped:
+        labels = ", ".join(capfirst(model._meta.get_field(f).verbose_name) for f in skipped)
+        messages.warning(request, f"The translation was too long for: {labels}. Those kept their old text.")
+    return True
+
+
+def _after_form_save(request, cfg, form, obj):
+    with transaction.atomic():
+        _sync_shared(cfg, obj)
+        _record_hand_edits(cfg, form, obj)
+    _translate_changes(request, cfg, form, obj)
+
+
+def _translate_changes(request, cfg, form, obj):
+    if obj.language != translation.SOURCE or cfg.get("parent"):
+        return
+    fields = [f for f in translation.text_fields(cfg) if f in form.changed_data]
+    if not fields:
+        return
+    model, codes, names = cfg["model"], [c for c, _ in LANGS], dict(LANGS)
+    label = lambda f: capfirst(model._meta.get_field(f).verbose_name)
+    done, kept, too_long = [], [], []
+    for other in sorted(_siblings(cfg, obj), key=lambda o: codes.index(o.language)):
+        hand = translation.hand_edited(other)
+        kept += [f"{names[other.language]}: {label(f)}" for f in fields if f in hand]
+        todo = [f for f in fields if f not in hand]
+        if not todo:
+            continue
+        try:
+            texts = translation.translate([getattr(obj, f) for f in todo], other.language)
+        except translation.TranslationError as e:
+            messages.warning(request, f"Not translated into {names[other.language]} or the languages after it. {e}")
+            break
+        saved, skipped = _save_translation(model, other, todo, texts)
+        too_long += [f"{names[other.language]}: {label(f)}" for f in skipped]
+        if saved:
+            done.append(names[other.language])
+    if done:
+        messages.success(request, f"Translated into {', '.join(done)}.")
+    if kept:
+        messages.info(request, f"Not translated, because they were corrected by hand: {'; '.join(kept)}.")
+    if too_long:
+        messages.warning(request, f"The translation was too long for: {'; '.join(too_long)}. Please shorten it by hand.")
 
 
 def _renumber(model, scope):
@@ -110,6 +225,7 @@ def _link_change_warning(cfg, old_link, item):
 def _delete_item(cfg, obj):
     lang, parent = obj.language, _parent(cfg, obj)
     with transaction.atomic():
+        translation.clear_hand_edited(obj)
         obj.delete()
         _renumber(cfg["model"], _scope(cfg, lang, parent))
 
