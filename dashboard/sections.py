@@ -107,7 +107,7 @@ PARTS = {
     "quiz": {"title": "Personality quiz", "page": "", "selector": "#kuis",
              "help": "The quiz asks the questions one at a time, then shows one of the results.",
              "blocks": [("text", ["quiz_title", "quiz_intro", "quiz_start", "quiz_progress", "quiz_result_eyebrow",
-                                  "quiz_order_button", "quiz_retake"]),
+                                  "quiz_order_button", "quiz_retake", "quiz_back"]),
                         ("list", "quiz-questions"), ("list", "quiz-results")]},
     "products": {"title": "Products", "page": "products", "selector": "#produk",
                  "help": "The products page, opened from the first button on the hero banner.",

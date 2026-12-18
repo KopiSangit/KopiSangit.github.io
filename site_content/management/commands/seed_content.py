@@ -285,6 +285,7 @@ QUIZ = {
             quiz_start="Start the quiz", quiz_progress="Question {n} of {total}",
             quiz_result_eyebrow="Your coffee personality is", quiz_order_button="Order on WhatsApp",
             quiz_retake="Retake the quiz",
+            quiz_back="Previous question",
         ),
         "results": [
             ("regular", "Beanie", "Regular Coffee",
@@ -329,6 +330,7 @@ QUIZ = {
             quiz_start="Mulai kuis", quiz_progress="Pertanyaan {n} dari {total}",
             quiz_result_eyebrow="Kepribadian kopimu adalah", quiz_order_button="Pesan via WhatsApp",
             quiz_retake="Ulangi kuis",
+            quiz_back="Pertanyaan sebelumnya",
         ),
         "results": [
             ("regular", "Beanie", "Kopi Reguler",
@@ -374,6 +376,7 @@ QUIZ = {
             quiz_start="开始测验", quiz_progress="第 {n} 题，共 {total} 题",
             quiz_result_eyebrow="你的咖啡性格是", quiz_order_button="通过 WhatsApp 订购",
             quiz_retake="重新测验",
+            quiz_back="上一题",
         ),
         "results": [
             ("regular", "Beanie", "常规咖啡",
@@ -409,6 +412,7 @@ QUIZ = {
             quiz_start="퀴즈 시작", quiz_progress="{total}문항 중 {n}번째",
             quiz_result_eyebrow="당신의 커피 성격은", quiz_order_button="WhatsApp으로 주문하기",
             quiz_retake="다시 하기",
+            quiz_back="이전 질문",
         ),
         "results": [
             ("regular", "Beanie", "레귤러 커피",

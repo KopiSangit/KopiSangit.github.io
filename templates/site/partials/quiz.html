@@ -17,6 +17,7 @@
                 <div class="quiz__options" data-quiz-options>
                     {% for bean, label in q.options %}<button type="button" class="quiz__option" data-bean="{{ bean }}">{{ label }}</button>{% endfor %}
                 </div>
+                {% if not forloop.first %}<button type="button" class="quiz__back" data-quiz-back><span aria-hidden="true">&larr;</span> {{ text.quiz_back }}</button>{% endif %}
             </div>
             {% endfor %}
 

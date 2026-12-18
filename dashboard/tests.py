@@ -151,6 +151,10 @@ class DashboardTests(EditorClient, TestCase):
         labels = set(SiteText.objects.values_list("nav_quiz", flat=True))
         self.assertEqual(len(labels), len(settings.SITE_LANGUAGES))
 
+    def test_quiz_back_button_text_is_editable(self):
+        self.assertContains(self.ed_get("quiz"), 'name="quiz_back"')
+        self.assertEqual(SiteText.objects.get(language="ko").quiz_back, "이전 질문")
+
     def test_page_text_is_created_for_a_language_that_has_none(self):
         SiteText.objects.filter(language="ko").delete()
         self.assertContains(self.ed_get("tagline", "ko"), 'name="tagline"')
@@ -385,6 +389,16 @@ class PublicSiteTests(TestCase):
             self.assertEqual(html.count("data-quiz-question"), 7)
             self.assertLess(html.index('class="stats"'), html.index('id="kuis"'))
             self.assertLess(html.index('id="kuis"'), html.index('id="kontak"'))
+
+    def test_quiz_has_previous_question_button_after_the_first_question(self):
+        labels = {"": "Previous question", "/id": "Pertanyaan sebelumnya", "/zh": "上一题", "/ko": "이전 질문"}
+        for prefix, label in labels.items():
+            html = self.client.get(f"{prefix}/").content.decode()
+            self.assertEqual(html.count("data-quiz-back"), 6, prefix)
+            self.assertIn(label, html)
+            first = html.index("data-quiz-question")
+            second = html.index("data-quiz-question", first + 1)
+            self.assertNotIn("data-quiz-back", html[first:second])
 
     def test_quiz_lists_questions_and_results(self):
         response = self.client.get("/")

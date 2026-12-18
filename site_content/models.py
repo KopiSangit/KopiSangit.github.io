@@ -88,6 +88,7 @@ class SiteText(LanguageModel):
         "Quiz page: result heading", max_length=80, default="Your coffee personality is")
     quiz_order_button = models.CharField("Quiz page: WhatsApp button", max_length=60, default="Order on WhatsApp")
     quiz_retake = models.CharField("Quiz page: retake button", max_length=60, default="Retake the quiz")
+    quiz_back = models.CharField("Quiz page: previous question button", max_length=60, default="Previous question")
     activities_title = models.CharField("Activities page: title", max_length=120, default="Activities at the Farm")
     activities_intro = models.TextField("Activities page: intro", blank=True,
                                         default="Things you can do when you visit our plantation.")

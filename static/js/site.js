@@ -123,8 +123,8 @@
     var results = Array.prototype.slice.call(quiz.querySelectorAll('[data-quiz-result]'));
     var progress = quiz.getAttribute('data-progress') || '';
     var priority = ['regular', 'dark', 'excelsa'];
-    var scores;
-    var current;
+    var answers;
+    var shuffled;
 
     if (!questions.length || !results.length) {
         intro.hidden = true;
@@ -157,7 +157,15 @@
     function showQuestion(index) {
         var question = questions[index];
         hideAll();
-        shuffle(question.querySelector('[data-quiz-options]'));
+        if (!shuffled[index]) {
+            shuffle(question.querySelector('[data-quiz-options]'));
+            shuffled[index] = true;
+        }
+        question.querySelectorAll('[data-bean]').forEach(function (option) {
+            var chosen = answers[index] === option.getAttribute('data-bean');
+            option.classList.toggle('is-chosen', chosen);
+            option.setAttribute('aria-pressed', chosen ? 'true' : 'false');
+        });
         question.querySelector('[data-quiz-progress]').textContent = progress
             .replace('{n}', index + 1)
             .replace('{total}', questions.length);
@@ -165,6 +173,8 @@
     }
 
     function showResult() {
+        var scores = { regular: 0, dark: 0, excelsa: 0 };
+        answers.forEach(function (bean) { scores[bean] += 1; });
         var best = priority.reduce(function (winner, bean) {
             return scores[bean] > scores[winner] ? bean : winner;
         });
@@ -179,17 +189,21 @@
     }
 
     function start() {
-        scores = { regular: 0, dark: 0, excelsa: 0 };
-        current = 0;
+        answers = [];
+        shuffled = [];
         showQuestion(0);
     }
 
     quiz.addEventListener('click', function (event) {
         var option = event.target.closest('[data-bean]');
         if (option) {
-            scores[option.getAttribute('data-bean')] += 1;
-            current += 1;
-            if (current < questions.length) showQuestion(current); else showResult();
+            var index = questions.indexOf(option.closest('[data-quiz-question]'));
+            answers = answers.slice(0, index);
+            answers.push(option.getAttribute('data-bean'));
+            if (answers.length < questions.length) showQuestion(answers.length); else showResult();
+        } else if (event.target.closest('[data-quiz-back]')) {
+            var back = questions.indexOf(event.target.closest('[data-quiz-question]')) - 1;
+            if (back >= 0) showQuestion(back);
         } else if (event.target.closest('[data-quiz-start], [data-quiz-retake]')) {
             start();
         }
@@ -212,7 +226,7 @@
 })();
 
 (function () {
-    var videos = document.querySelectorAll('video.products__persona');
+    var videos = document.querySelectorAll('video.products__persona, video.quiz-result__video');
     if (!videos.length || !window.HTMLCanvasElement) return;
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var DARK = 18;
@@ -243,28 +257,48 @@
         }
     }
 
+    function whenNear(el, callback) {
+        if (!('IntersectionObserver' in window)) return callback();
+        var observer = new IntersectionObserver(function (entries) {
+            if (entries.some(function (entry) { return entry.isIntersecting; })) {
+                observer.disconnect();
+                callback();
+            }
+        }, { rootMargin: '600px 0px' });
+        observer.observe(el);
+    }
+
     videos.forEach(function (video) {
         var canvas = document.createElement('canvas');
-        canvas.className = 'products__persona products__persona--canvas';
+        canvas.className = video.className + ' persona-canvas';
         canvas.setAttribute('aria-hidden', 'true');
         var ctx = canvas.getContext('2d', { willReadFrequently: true });
+        var autoplay = video.hasAttribute('autoplay');
+        var lazy = video.getAttribute('preload') === 'none';
         var ready = false;
+        var pending = false;
 
         function size() {
+            var rect = canvas.getBoundingClientRect();
             var ratio = Math.min(window.devicePixelRatio || 1, 2);
-            var height = Math.round(canvas.getBoundingClientRect().height * ratio) || 320;
+            var aspect = video.videoHeight / video.videoWidth;
+            var height = Math.round(Math.max(rect.height, rect.width * aspect) * ratio) || 320;
+            if (Math.abs(height - canvas.height) < 2) return false;
             canvas.height = height;
-            canvas.width = Math.round(height * video.videoWidth / video.videoHeight);
+            canvas.width = Math.round(height / aspect);
+            return true;
         }
 
         function draw() {
             if (!video.videoWidth) return;
             if (!ready) {
-                canvas.style.aspectRatio = video.videoWidth + ' / ' + video.videoHeight;
                 video.parentNode.insertBefore(canvas, video);
-                size();
+                if (window.getComputedStyle(canvas).aspectRatio === 'auto') {
+                    canvas.style.aspectRatio = video.videoWidth + ' / ' + video.videoHeight;
+                }
                 ready = true;
             }
+            size();
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
             try {
                 var frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -280,36 +314,42 @@
         }
 
         function loop() {
+            pending = false;
             if (draw() === false) return;
-            if (still) return;
+            if (still || video.paused) return;
+            pending = true;
             if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(loop);
             else window.requestAnimationFrame(loop);
         }
 
+        function play() {
+            if (still) return;
+            var playing = video.play();
+            if (playing && playing.catch) playing.catch(function () {});
+        }
+
         function start(src) {
             video.muted = true;
-            video.addEventListener('loadeddata', function () {
-                loop();
-                if (!still) {
-                    var playing = video.play();
-                    if (playing && playing.catch) playing.catch(function () {});
-                }
-            }, { once: true });
+            video.preload = 'auto';
+            video.addEventListener('loadeddata', loop, { once: true });
+            video.addEventListener('play', function () { if (!pending) loop(); });
             video.src = src;
             video.load();
+            if (autoplay || !video.closest('[hidden]')) play();
+        }
+
+        function fetchAndStart() {
+            if (!(window.fetch && window.URL && URL.createObjectURL)) return start(source);
+            fetch(source)
+                .then(function (response) { if (!response.ok) throw new Error(response.status); return response.blob(); })
+                .then(function (blob) { start(URL.createObjectURL(blob)); }, function () { start(source); });
         }
 
         var source = video.getAttribute('src');
         video.removeAttribute('autoplay');
         video.removeAttribute('src');
         video.load();
-        if (window.fetch && window.URL && URL.createObjectURL) {
-            fetch(source)
-                .then(function (response) { if (!response.ok) throw new Error(response.status); return response.blob(); })
-                .then(function (blob) { start(URL.createObjectURL(blob)); }, function () { start(source); });
-        } else {
-            start(source);
-        }
-        window.addEventListener('resize', function () { if (ready) { size(); draw(); } });
+        if (lazy) whenNear(video.closest('section:not([hidden])') || video, fetchAndStart); else fetchAndStart();
+        window.addEventListener('resize', function () { if (ready && size()) draw(); });
     });
 })();
