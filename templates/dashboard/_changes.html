@@ -1,0 +1,21 @@
+{% if changes.from_file %}<p class="changes__note">Compared with the last saved copy of the website.</p>{% endif %}
+{% if changes.count %}
+<div class="changes{% if compact %} changes--compact{% endif %}">
+    {% for group in changes.groups %}
+    <section class="changes__part">
+        <h3 class="changes__title">{{ group.title }}</h3>
+        {% for language in group.languages %}
+        <div class="changes__lang">
+            <span class="changes__badge">{{ language.label }}</span>
+            <ul class="changes__list">
+                {% for line in language.lines %}<li><a class="changes__line" href="{{ language.url }}"><span class="changes__item">{{ line.item }}</span>{% if line.field %} <span class="changes__field">{{ line.field }}</span>{% endif %}{% if line.text %} <span class="changes__what">{{ line.text }}</span>{% elif line.field %} <span class="changes__what"><del>{{ line.old }}</del> <span aria-label="becomes">&rarr;</span> <ins>{{ line.new }}</ins></span>{% endif %}</a></li>{% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+    </section>
+    {% endfor %}
+    {% if changes.more %}<p class="changes__more">and {{ changes.more }} more</p>{% endif %}
+</div>
+{% else %}
+<p class="changes__empty">No changes since the last publish — the website is up to date.</p>
+{% endif %}

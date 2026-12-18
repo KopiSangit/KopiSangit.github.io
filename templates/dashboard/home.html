@@ -1,5 +1,6 @@
 {% extends "dashboard/base.html" %}
 {% block title %}Overview{% endblock %}
+{% block head %}{% load static %}<link rel="stylesheet" href="{% static 'dashboard/changes.css' %}">{% endblock %}
 {% block heading %}Overview{% endblock %}
 {% block content %}
 <div class="card">
@@ -26,6 +27,11 @@
         <p>{% for code, label in site_languages %}<a class="button" href="{% url 'dashboard:preview' %}{% if not forloop.first %}{{ code }}/{% endif %}" target="_blank">{{ label }} page</a> {% endfor %}</p>
         {% if site_url %}<small>Live site: <a href="{{ site_url }}" target="_blank">{{ site_url }}</a></small>{% endif %}
     </div>
+</div>
+
+<div class="card">
+    <h2>Changes since last publish{% if changes.count %} <span class="changes__count">{{ changes.count }}</span>{% endif %}</h2>
+    {% include "dashboard/_changes.html" %}
 </div>
 
 {% if missing %}<div class="message message--warning">Not filled in yet: {{ missing|join:", " }}. Those parts will be empty on the site.</div>{% endif %}

@@ -123,6 +123,17 @@ PARTS = {
                            ("contact", None)]},
 }
 
+SECTION_PARTS = {"page-text": "header", "contact": "contact"}
+for _part, _cfg in PARTS.items():
+    for _block in _cfg["blocks"]:
+        if _block[0] in ("single", "list"):
+            SECTION_PARTS.setdefault(_block[1], _part)
+            if _block[0] == "list" and LIST[_block[1]].get("child"):
+                SECTION_PARTS.setdefault(LIST[_block[1]]["child"]["section"], _part)
+
+TEXT_PARTS = {name: key for key, cfg in PARTS.items() for block in cfg["blocks"] if block[0] == "text"
+              for name in block[1]}
+
 PAGES = {"": "Home", "products": "Products page", "activities": "Activities page"}
 
 NAV = [

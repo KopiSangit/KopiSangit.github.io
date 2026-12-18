@@ -11,6 +11,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.management import call_command
+from django.db.models import F
 from django.test import TestCase, override_settings
 
 from site_content.models import (
@@ -49,7 +50,7 @@ class EditorClient:
         return self.client.post(f"/dashboard/editor/{part}/?lang={lang}", payload, **AJAX)
 
     def save_item(self, section, obj, data):
-        from .editor import SECTION_PARTS
+        from .sections import SECTION_PARTS
         return self.ed_post(SECTION_PARTS[section], f"item:{section}:{obj.pk}", data, lang=obj.language)
 
 
@@ -1695,3 +1696,231 @@ class EditorTests(TestCase):
             with self.subTest(page=str(page)):
                 self.assertNotIn("ks-edit", page.read_text(encoding="utf-8"))
 
+
+
+@override_settings(PUBLIC_PAGES_REDIRECT=False, AUTO_PUBLISH=False, GITHUB_REPO="", GITHUB_DISPATCH_TOKEN="")
+class ChangesSincePublishTests(EditorClient, TestCase):
+    EMPTY = "No changes since the last publish — the website is up to date."
+    NOTE = "Compared with the last saved copy of the website."
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", stdout=StringIO())
+        cls.editor = get_user_model().objects.create_user("siti", password="x", is_staff=True)
+
+    def setUp(self):
+        self.client.force_login(self.editor)
+        from . import changes
+        self.changes = changes
+        changes.save_snapshot(PublishLog.objects.create(user="siti", ok=True))
+
+    def lines(self):
+        return self.changes.pending_changes()
+
+    def find(self, **match):
+        return [line for line in self.lines() if all(line.get(k) == v for k, v in match.items())]
+
+    def overview(self):
+        return self.client.get("/dashboard/").content.decode()
+
+    def test_nothing_changed_right_after_publish(self):
+        self.assertEqual(self.lines(), [])
+        html = self.overview()
+        self.assertIn("Changes since last publish", html)
+        self.assertIn(self.EMPTY, html)
+        self.assertNotIn(self.NOTE, html)
+        self.assertNotIn("has-changes", self.client.get("/dashboard/editor/").content.decode())
+        self.assertNotIn("Content</h2>", html)
+
+    def test_field_change_in_its_part_and_language_with_a_link(self):
+        step = JourneyStep.objects.get(language="id", order=2)
+        old = step.title
+        step.title = "Sangrai Manual Baru"
+        step.save()
+        self.assertEqual(self.find(), [{"part": "journey", "lang": "id", "item": "Sangrai Manual Baru",
+                                        "field": "Title", "old": old, "new": "Sangrai Manual Baru"}])
+        html = self.overview()
+        self.assertIn("<h3 class=\"changes__title\">Farm to cup</h3>", html)
+        self.assertIn('<span class="changes__badge">ID</span>', html)
+        self.assertIn('href="/dashboard/editor/?lang=id&amp;part=journey"', html)
+        self.assertIn(f"<del>{old}</del>", html)
+        self.assertIn("<ins>Sangrai Manual Baru</ins>", html)
+        self.assertIn("has-changes", self.client.get("/dashboard/editor/").content.decode())
+
+    def test_price_page_text_and_long_text(self):
+        Product.objects.filter(language="en", order=1).update(price=175000, description="word " * 40)
+        SiteText.objects.filter(language="zh").update(tagline="新的标语")
+        price = self.find(field="Beans price")[0]
+        self.assertEqual((price["part"], price["lang"], price["old"], price["new"]), ("products", "en", "Rp150.000", "Rp175.000"))
+        description = self.find(field="Description", part="products")[0]
+        self.assertLessEqual(len(description["new"]), 60)
+        self.assertTrue(description["new"].endswith("…"))
+        tagline = self.find(part="tagline")[0]
+        self.assertEqual((tagline["lang"], tagline["item"], tagline["new"]), ("zh", "Page text", "新的标语"))
+        html = self.overview()
+        self.assertIn('href="/dashboard/editor/?lang=en&amp;page=products&amp;part=products"', html)
+        self.assertIn('<span class="changes__badge">中文</span>', html)
+
+    def test_added_removed_and_reordered_items(self):
+        self.ed_post("stats", "new:statistics", {"value": "99", "label": "Uji"}, lang="id")
+        gone = Statistic.objects.get(language="en", order=2)
+        self.ed_post("stats", f"item:statistics:{gone.pk}", {"action": "delete"})
+        self.assertEqual(self.find(part="stats", lang="id"), [{"part": "stats", "lang": "id", "item": "Added: 99 Uji"}])
+        self.assertEqual(self.find(part="stats", lang="en"), [{"part": "stats", "lang": "en",
+                                                              "item": f"Removed: {gone.value} {gone.label}"}])
+        last = AboutFeature.objects.filter(language="ko").order_by("order").last()
+        self.ed_post("about", f"item:about-features:{last.pk}", {"action": "up"}, lang="ko")
+        self.assertEqual(self.find(part="about"), [{"part": "about", "lang": "ko", "item": "About features",
+                                                    "text": "Order changed"}])
+        step = JourneyStep.objects.get(language="id", order=1)
+        for title in ("Satu", "Dua"):
+            JourneyCard.objects.create(step=step, language="id", title=title, text="x")
+        self.changes.save_snapshot(PublishLog.objects.create(ok=True))
+        second = JourneyCard.objects.get(title="Dua")
+        self.ed_post("journey", f"item:journey-cards:{second.pk}", {"action": "up"}, lang="id")
+        self.assertEqual(self.find(), [{"part": "journey", "lang": "id", "item": f"Cards of {step.title}",
+                                        "text": "Order changed"}])
+        html = self.overview()
+        self.assertIn("Order changed", html)
+
+    def test_photo_changed_and_removed(self):
+        Hero.objects.filter(language="en").update(image="hero/other.webp")
+        Product.objects.filter(language="id", order=1).update(image="")
+        Product.objects.filter(language="ko", order=1).update(persona_video="products/personas/x.mp4")
+        self.assertEqual([(l["part"], l["lang"], l["item"], l["field"], l["text"]) for l in self.lines()], [
+            ("hero", "en", "Hero banner", "Image", "photo changed"),
+            ("products", "id", Product.objects.get(language="id", order=1).name, "Image", "photo removed"),
+            ("products", "ko", Product.objects.get(language="ko", order=1).name, "Persona video (MP4)", "video added"),
+        ])
+        self.assertNotIn("hero/other.webp", self.overview())
+
+    def test_contact_details_count_for_all_languages(self):
+        details = ContactDetails.objects.get(pk=1)
+        data = form_values(details, ["whatsapp_number", "whatsapp_display", "email", "instagram_handle",
+                                     "location_name", "location_address", "maps_link", "maps_embed",
+                                     "google_review_url", "quiz_whatsapp_message"])
+        data["whatsapp_display"] = "+62 811-0000-0000"
+        self.ed_post("contact", "contact", data, lang="id")
+        self.assertTrue(self.changes.pending_changes())
+        from .publish import has_unpublished_changes
+        self.assertTrue(has_unpublished_changes())
+        line = self.find()[0]
+        self.assertEqual((line["part"], line["lang"], line["item"], line["new"]),
+                         ("contact", None, "Contact details", "+62 811-0000-0000"))
+        html = self.overview()
+        self.assertIn('<span class="changes__badge">All languages</span>', html)
+        self.assertIn('href="/dashboard/editor/?lang=en&amp;part=contact"', html)
+
+    def test_delete_counts_as_unpublished_and_publish_clears_it(self):
+        from .publish import has_unpublished_changes, publish
+        self.assertFalse(has_unpublished_changes())
+        Statistic.objects.filter(language="ko", order=1).delete()
+        self.assertTrue(has_unpublished_changes())
+        with mock.patch("dashboard.publish.publish_locally", return_value=(True, "built")):
+            publish("siti")
+        self.assertFalse(has_unpublished_changes())
+        self.assertIn(self.EMPTY, self.overview())
+
+    def test_bookkeeping_fields_are_ignored(self):
+        Hero.objects.filter(language="en").update(updated_at="2000-01-01T00:00:00Z")
+        JourneyStep.objects.filter(language="en", order=1).update(legacy_number=9)
+        Statistic.objects.filter(language="en").update(order=F("order") + 10)
+        self.assertEqual(self.lines(), [])
+
+    def test_long_lists_are_cut(self):
+        Statistic.objects.update(label="Changed label")
+        QuizQuestion.objects.update(question="Changed question?")
+        Activity.objects.update(description="Changed description.")
+        total = len(self.lines())
+        self.assertGreater(total, 50)
+        html = self.overview()
+        self.assertEqual(html.count('class="changes__line"'), 50)
+        self.assertIn(f"and {total - 50} more", html)
+        publish = self.client.get("/dashboard/publish/").content.decode()
+        self.assertIn("You are about to publish these changes", publish)
+        self.assertEqual(publish.count('class="changes__line"'), 15)
+        self.assertIn(f"and {total - 15} more", publish)
+        self.assertLess(publish.index("You are about to publish"), publish.index("Publish now"))
+
+    def test_publish_page_when_up_to_date(self):
+        publish = self.client.get("/dashboard/publish/").content.decode()
+        self.assertIn(self.EMPTY, publish)
+        self.assertNotIn("You are about to publish", publish)
+
+    def test_overview_loads_each_model_once(self):
+        Statistic.objects.filter(language="en", order=1).update(label="x")
+        from site_content.management.commands.export_content import MODELS
+        with self.assertNumQueries(len(MODELS) + 1):
+            self.changes.pending_changes()
+
+
+@override_settings(PUBLIC_PAGES_REDIRECT=False, AUTO_PUBLISH=False)
+class PublishSnapshotTests(EditorClient, TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_content", stdout=StringIO())
+        cls.editor = get_user_model().objects.create_user("siti", password="x", is_staff=True)
+
+    def setUp(self):
+        self.client.force_login(self.editor)
+
+    def snapshots(self):
+        from .models import PublishSnapshot
+        return PublishSnapshot.objects.all()
+
+    def test_dispatch_stores_a_snapshot_and_a_failure_does_not(self):
+        from .changes import current_content
+        with override_settings(GITHUB_REPO="KopiSangit/site", GITHUB_DISPATCH_TOKEN="t"):
+            with mock.patch("dashboard.publish.dispatch_to_github", return_value=(False, "refused")):
+                with self.assertLogs("dashboard.publish", "WARNING"):
+                    self.client.post("/dashboard/publish/")
+            self.assertFalse(self.snapshots().exists())
+            with mock.patch("dashboard.publish.dispatch_to_github", return_value=(True, "ok")):
+                self.client.post("/dashboard/publish/")
+            snapshot = self.snapshots().get()
+            self.assertTrue(snapshot.log.ok)
+            self.assertEqual(snapshot.content, current_content())
+            self.assertIn("site_content.contactdetails", {row["model"] for row in snapshot.content})
+            Hero.objects.filter(language="en").update(title="Later")
+            with mock.patch("dashboard.publish.dispatch_to_github", return_value=(True, "ok")):
+                self.client.post("/dashboard/publish/")
+            self.assertEqual(self.snapshots().count(), 1)
+            hero = next(r for r in self.snapshots().get().content if r["model"] == "site_content.hero"
+                        and r["fields"]["language"] == "en")
+            self.assertEqual(hero["fields"]["title"], "Later")
+
+    def test_local_build_and_auto_publish_store_a_snapshot(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        with override_settings(STATIC_BUILD_DIR=tmp / "dist", BASE_DIR=tmp, GITHUB_REPO="", GITHUB_DISPATCH_TOKEN=""):
+            from .publish import has_unpublished_changes, publish
+            self.assertTrue(publish("siti")[0])
+            self.assertEqual(self.snapshots().count(), 1)
+            self.assertFalse(has_unpublished_changes())
+            with override_settings(AUTO_PUBLISH=True), \
+                    mock.patch("dashboard.publish.publish_locally", return_value=(True, "built")):
+                hero = Hero.objects.get(language="id")
+                data = form_values(hero, SINGLE["hero"]["fields"])
+                data["title"] = "Judul baru"
+                self.ed_post("hero", "single:hero", data, lang="id")
+            self.assertEqual(PublishLog.objects.filter(ok=True).count(), 2)
+            self.assertEqual(self.snapshots().count(), 1)
+            self.assertFalse(has_unpublished_changes())
+
+    def test_without_a_snapshot_the_saved_copy_is_the_baseline(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        call_command("export_content", out=str(tmp / "content" / "content.json"), stdout=StringIO())
+        with override_settings(BASE_DIR=tmp):
+            html = self.client.get("/dashboard/").content.decode()
+            self.assertIn("Compared with the last saved copy of the website.", html)
+            self.assertIn("No changes since the last publish", html)
+            Statistic.objects.filter(language="en", order=1).update(value="77")
+            html = self.client.get("/dashboard/").content.decode()
+            self.assertIn("<ins>77</ins>", html)
+            self.assertIn("Compared with the last saved copy of the website.", self.client.get("/dashboard/publish/").content.decode())
+        with override_settings(BASE_DIR=tmp / "missing"):
+            from .changes import pending_changes
+            lines = pending_changes()
+            self.assertTrue(lines)
+            self.assertTrue(all(line["item"].startswith("Added: ") for line in lines))

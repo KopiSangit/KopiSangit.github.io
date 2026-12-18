@@ -9,7 +9,7 @@ from site_content.content import stage_link
 from site_content.models import SiteText
 
 from . import publish as publisher
-from .sections import LIST, PAGES, PARTS, SINGLE
+from .sections import LIST, PAGES, PARTS, SECTION_PARTS, SINGLE
 from .views import (
     LANGS, _auto_publish, _cfg, _contact_form, _delete_item, _form_class, _item_form, _lang, _link_change_warning,
     _link_name_mismatches, _move_item, _save_contact, _save_single, _set_accept, _single_form,
@@ -309,11 +309,6 @@ def editor_part(request, part):
         return _respond(request, part, lang, page, bound, key, True)
     return _respond(request, part, lang, page, {"key": key, "form": form}, key, False)
 
-
-SECTION_PARTS = {"page-text": "header"}
-for _key in PARTS:
-    for _section in sorted(_sections(_key)):
-        SECTION_PARTS.setdefault(_section, _key)
 
 
 def _to_part(part, lang):

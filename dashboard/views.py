@@ -14,6 +14,7 @@ from site_content import views as site_views
 from site_content.content import stage_link
 from site_content.models import LINK_NAME_WARNING, ContactDetails, PublishLog
 
+from . import changes
 from . import publish as publisher
 from .fields import RupiahField
 from .preview import can_use_dashboard
@@ -166,12 +167,17 @@ def home(request):
         for cfg in SINGLE.values() for code, _ in LANGS
         if not cfg["model"].objects.filter(language=code).exists()
     ]
+    pending = changes.summary()
     return render(request, "dashboard/home.html", {
         "missing": missing,
-        "unpublished": publisher.has_unpublished_changes(),
+        "changes": pending,
+        "unpublished": bool(pending["count"]),
         "last_publish": publisher.last_publish(),
         "site_url": settings.SITE_URL,
     })
+
+
+PUBLISH_LIMIT = 15
 
 
 @staff_member_required
@@ -180,8 +186,10 @@ def publish_page(request):
         ok, msg = publisher.publish(request.user)
         (messages.success if ok else messages.error)(request, msg)
         return redirect("dashboard:publish")
+    pending = changes.summary(PUBLISH_LIMIT)
     return render(request, "dashboard/publish.html", {
-        "unpublished": publisher.has_unpublished_changes(),
+        "changes": pending,
+        "unpublished": bool(pending["count"]),
         "logs": PublishLog.objects.all()[:15],
         "auto": settings.AUTO_PUBLISH,
     })
