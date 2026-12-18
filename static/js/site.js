@@ -286,12 +286,29 @@
             else window.requestAnimationFrame(loop);
         }
 
-        if (still) { video.removeAttribute('autoplay'); video.pause(); }
-        if (video.readyState >= 2) loop();
-        else video.addEventListener('loadeddata', loop, { once: true });
-        if (!still) {
-            var playing = video.play();
-            if (playing && playing.catch) playing.catch(function () {});
+        function start(src) {
+            video.muted = true;
+            video.addEventListener('loadeddata', function () {
+                loop();
+                if (!still) {
+                    var playing = video.play();
+                    if (playing && playing.catch) playing.catch(function () {});
+                }
+            }, { once: true });
+            video.src = src;
+            video.load();
+        }
+
+        var source = video.getAttribute('src');
+        video.removeAttribute('autoplay');
+        video.removeAttribute('src');
+        video.load();
+        if (window.fetch && window.URL && URL.createObjectURL) {
+            fetch(source)
+                .then(function (response) { if (!response.ok) throw new Error(response.status); return response.blob(); })
+                .then(function (blob) { start(URL.createObjectURL(blob)); }, function () { start(source); });
+        } else {
+            start(source);
         }
         window.addEventListener('resize', function () { if (ready) { size(); draw(); } });
     });
