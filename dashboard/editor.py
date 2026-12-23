@@ -86,6 +86,14 @@ def _text_node(names, lang, bound):
     return _form_node("text", "form", "Text", form, bound, cfg=_text_cfg(names), obj=instance)
 
 
+def _all_used(cfg, objs):
+    name = cfg.get("one_each")
+    if not name:
+        return False
+    choices = {value for value, _ in cfg["model"]._meta.get_field(name).choices}
+    return choices <= {getattr(obj, name) for obj in objs}
+
+
 def _list_node(section, lang, parent, bound, help_text=None):
     cfg = LIST[section]
     suffix = f":{parent.pk}" if parent is not None else ""
@@ -110,6 +118,9 @@ def _list_node(section, lang, parent, bound, help_text=None):
         items.append(item)
     new = _form_node(f"new:{section}{suffix}", "new", f"Add {cfg['item']}", _item_form(cfg, None, parent, lang), bound)
     new.update(open=bool(new["form"].errors), list_key=key)
+    full = _all_used(cfg, objs)
+    if full and not new["form"].errors:
+        new = None
     node = {
         "key": key, "kind": "list", "section": section, "cfg": cfg, "parent": parent, "items": items, "new": new,
         "title": cfg["title"] if parent is None else f"Cards of stage {parent.step_number}",
@@ -117,8 +128,9 @@ def _list_node(section, lang, parent, bound, help_text=None):
         "notes": _link_name_mismatches(cfg["model"], lang) if cfg.get("links") else [],
         "note": bound.get("note", "") if bound and bound["key"] == key else "",
         "messages": bound.get("messages", []) if bound and bound["key"] == key else [],
+        "full_note": cfg.get("full_note", "") if new is None else "",
     }
-    node["active"] = bool(node["note"] or new["open"] or any(i["open"] for i in items))
+    node["active"] = bool(node["note"] or (new and new["open"]) or any(i["open"] for i in items))
     return node
 
 

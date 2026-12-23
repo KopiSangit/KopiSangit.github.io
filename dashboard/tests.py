@@ -230,6 +230,22 @@ class DashboardTests(EditorClient, TestCase):
         result.refresh_from_db()
         self.assertEqual(result.name, "Noir Baru")
 
+    def test_add_result_is_hidden_once_every_coffee_has_one(self):
+        response = self.ed_get("quiz", "id")
+        self.assertNotContains(response, 'data-block="new:quiz-results"')
+        self.assertContains(response, "Every coffee has its result in this language.")
+        self.assertContains(response, 'data-block="new:quiz-questions"')
+
+    def test_add_result_comes_back_after_a_result_is_deleted(self):
+        result = QuizResult.objects.get(language="id", bean="excelsa")
+        self.ed_post("quiz", f"item:quiz-results:{result.pk}", {"action": "delete"}, lang="id")
+        response = self.ed_get("quiz", "id")
+        self.assertContains(response, 'data-block="new:quiz-results"')
+        self.assertNotContains(response, "Every coffee has its result in this language.")
+        data = {"bean": "excelsa", "name": "Flora", "coffee": "Kopi Excelsa", "description": "Harum."}
+        self.assertEqual(self.ed_post("quiz", "new:quiz-results", data, lang="id")["X-Editor-Saved"], "1")
+        self.assertNotContains(self.ed_get("quiz", "id"), 'data-block="new:quiz-results"')
+
     def test_owner_can_edit_contact_details(self):
         response = self.ed_post("contact", "contact", {
             "whatsapp_number": "+62 812-3456-7890",

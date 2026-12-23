@@ -8,6 +8,6 @@
     {% for note in node.notes %}<div class="message message--warning">{{ note }}</div>{% endfor %}
     <div class="ed-list">
         {% for item in node.items %}{% include "dashboard/_editor_node.html" with node=item %}{% empty %}<p class="ed-empty">{% if node.parent %}No cards yet. Visitors who tap this stage see only its photo and description.{% else %}Nothing here yet in this language.{% endif %}</p>{% endfor %}
-        {% include "dashboard/_editor_node.html" with node=node.new %}
+        {% if node.new %}{% include "dashboard/_editor_node.html" with node=node.new %}{% elif node.full_note %}<p class="ed-empty">{{ node.full_note }}</p>{% endif %}
     </div>
 </section>

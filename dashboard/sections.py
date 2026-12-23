@@ -69,7 +69,9 @@ LIST = {
                      "help": "One result per coffee. The coffee with the most answers wins; "
                              "a tie goes to Regular, then Dark, then Excelsa.",
                      "fields": ["bean", "name", "coffee", "description", "video"],
-                     "columns": ["name", "bean", "coffee"]},
+                     "columns": ["name", "bean", "coffee"],
+                     "one_each": "bean",
+                     "full_note": "Every coffee has its result in this language. Open one above to change it."},
     "activities": {"model": Activity, "title": "Activities", "item": "activity",
                    "help": "Cards on the Activities page, opened from the second button on the hero banner. "
                            "Untick 'Show on site' to hide one without deleting it.",
