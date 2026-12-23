@@ -381,6 +381,13 @@ class QuizResult(OrderedLanguageModel):
             models.UniqueConstraint(fields=["language", "bean"], name="quiz_result_once_per_coffee"),
         ]
 
+    def clean(self):
+        super().clean()
+        taken = QuizResult.objects.filter(language=self.language, bean=self.bean).exclude(pk=self.pk)
+        if self.bean and taken.exists():
+            raise ValidationError({"bean": f"{self.get_bean_display()} already has a quiz result in "
+                                           f"{self.get_language_display()}. Change that one instead."})
+
     def __str__(self):
         return f"{self.name} ({self.get_bean_display()})"
 

@@ -206,6 +206,30 @@ class DashboardTests(EditorClient, TestCase):
         self.assertContains(response, "File extension “gif” is not allowed. Allowed extensions are: mp4.")
         self.assertNotContains(response, 'name="cta_whatsapp"')
 
+    def test_adding_a_second_result_for_a_coffee_shows_a_message(self):
+        data = {"bean": "dark", "name": "Kedua", "coffee": "Kopi Hitam", "description": "Pekat."}
+        response = self.ed_post("quiz", "new:quiz-results", data, lang="id")
+        self.assertEqual(response["X-Editor-Saved"], "0")
+        self.assertContains(response, "Dark already has a quiz result in ID. Change that one instead.")
+        self.assertEqual(QuizResult.objects.filter(language="id", bean="dark").count(), 1)
+
+    def test_switching_a_result_to_a_coffee_already_used_shows_a_message(self):
+        result = QuizResult.objects.get(language="id", bean="regular")
+        data = {"bean": "excelsa", "name": result.name, "coffee": result.coffee, "description": result.description}
+        response = self.save_item("quiz-results", result, data)
+        self.assertEqual(response["X-Editor-Saved"], "0")
+        self.assertContains(response, "Excelsa already has a quiz result in ID.")
+        result.refresh_from_db()
+        self.assertEqual(result.bean, "regular")
+
+    def test_saving_a_quiz_result_keeps_its_own_coffee(self):
+        result = QuizResult.objects.get(language="id", bean="dark")
+        data = {"bean": "dark", "name": "Noir Baru", "coffee": result.coffee, "description": result.description}
+        response = self.save_item("quiz-results", result, data)
+        self.assertEqual(response["X-Editor-Saved"], "1")
+        result.refresh_from_db()
+        self.assertEqual(result.name, "Noir Baru")
+
     def test_owner_can_edit_contact_details(self):
         response = self.ed_post("contact", "contact", {
             "whatsapp_number": "+62 812-3456-7890",
