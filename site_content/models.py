@@ -377,6 +377,9 @@ class QuizResult(OrderedLanguageModel):
 
     class Meta(OrderedLanguageModel.Meta):
         verbose_name = "quiz result"
+        constraints = [
+            models.UniqueConstraint(fields=["language", "bean"], name="quiz_result_once_per_coffee"),
+        ]
 
     def __str__(self):
         return f"{self.name} ({self.get_bean_display()})"

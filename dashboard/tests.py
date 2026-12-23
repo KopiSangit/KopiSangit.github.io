@@ -171,6 +171,12 @@ class DashboardTests(EditorClient, TestCase):
             beans = list(QuizResult.objects.filter(language=code).values_list("bean", flat=True))
             self.assertEqual(beans, ["regular", "dark", "excelsa"], code)
 
+    def test_one_quiz_result_per_coffee_in_each_language(self):
+        from django.db import IntegrityError, transaction
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            QuizResult.objects.create(language="id", bean="dark", name="Kedua", coffee="Kopi Hitam", description="x")
+        self.assertEqual(QuizResult.objects.filter(bean="dark").count(), len(settings.SITE_LANGUAGES))
+
     def test_quiz_whatsapp_message_is_one_english_text_in_contact_details(self):
         self.assertNotIn("quiz_whatsapp_message", [f.name for f in SiteText._meta.fields])
         self.assertContains(self.ed_get("contact"), 'name="quiz_whatsapp_message"')
