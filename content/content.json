@@ -4,7 +4,7 @@
   "pk": 1,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-18T00:06:37.730Z",
+    "updated_at": "2026-12-25T03:17:29.714Z",
     "seo_title": "Kopi Sangit - Bawah Langit | Pure Coffee Powder from Our Own Farm",
     "nav_about": "About Us",
     "nav_products": "Products",
@@ -66,7 +66,7 @@
   "pk": 2,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-15T07:58:56.703Z",
+    "updated_at": "2026-12-25T03:17:29.713Z",
     "seo_title": "Kopi Sangit - Bawah Langit | Kopi Bubuk Murni dari Kebun Sendiri",
     "nav_about": "Tentang Kami",
     "nav_products": "Produk",
@@ -128,7 +128,7 @@
   "pk": 3,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-15T07:58:56.795Z",
+    "updated_at": "2026-12-25T03:17:29.714Z",
     "seo_title": "Kopi Sangit - Bawah Langit | 自家农场的纯咖啡粉",
     "nav_about": "关于我们",
     "nav_products": "产品",
@@ -190,7 +190,7 @@
   "pk": 4,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-15T07:58:56.799Z",
+    "updated_at": "2026-12-25T03:17:29.714Z",
     "seo_title": "Kopi Sangit - Bawah Langit | 자체 농장에서 만든 순수 커피 파우더",
     "nav_about": "회사 소개",
     "nav_products": "제품",
@@ -252,7 +252,7 @@
   "pk": 1,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-14T06:37:51.364Z",
+    "updated_at": "2026-12-25T03:18:16.632Z",
     "badge": "Local Coffee MSME · Own Plantation",
     "title": "Kopi Sangit",
     "subtitle": "Bawah Langit",
@@ -267,11 +267,11 @@
   "pk": 2,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-14T05:01:19.065Z",
+    "updated_at": "2026-12-25T03:18:16.632Z",
     "badge": "UMKM Kopi Lokal · Kebun Sendiri",
     "title": "Kopi Sangit",
     "subtitle": "Bawah Langit",
-    "description": "Dari kebun kopi kami sendiri, diolah dengan penuh cinta, hadir sebagai kopi bubuk murni yang kaya rasa dan aroma sejati nusantara.",
+    "description": "Dari kebun kopi kami sendiri, diolah dengan penuh cinta, hadir sebagai kopi yang kaya rasa dan aroma sejati nusantara.",
     "image": "hero/hero.webp",
     "cta_products": "Lihat Produk",
     "cta_whatsapp": "Lihat Aktivitas"
@@ -282,7 +282,7 @@
   "pk": 3,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-14T07:41:07.359Z",
+    "updated_at": "2026-12-25T03:18:16.632Z",
     "badge": "本地咖啡小微企业 · 自有种植园",
     "title": "Kopi Sangit",
     "subtitle": "Bawah Langit",
@@ -297,7 +297,7 @@
   "pk": 4,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-14T07:41:07.371Z",
+    "updated_at": "2026-12-25T03:18:16.632Z",
     "badge": "로컬 커피 소상공인 · 자체 농장",
     "title": "Kopi Sangit",
     "subtitle": "Bawah Langit",
@@ -312,11 +312,11 @@
   "pk": 1,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-14T05:01:19.060Z",
+    "updated_at": "2026-12-25T03:22:31.564Z",
     "small_heading": "For the World",
     "title": "From Our Own Land,",
-    "description": "Kopi Sangit was born from a deep love for the land and coffee. Our coffee plantation stretches under the open sky, maintained through generations with local wisdom that produces high-quality coffee beans. As an MSME built on foundations of honesty and quality, we present pure coffee powder without additives — directly from picking, processing, to your hands.",
-    "image": "about/about.webp",
+    "description": "Kopi Sangit was born from a deep love for the land and coffee. Our coffee plantation stretches under the open sky, maintained through generations with local wisdom that produces high-quality coffee beans. As an MSME built on foundations of honesty and quality.",
+    "image": "about/139702.webp",
     "stat_value": "7+",
     "stat_label": "Years Processing Coffee"
   }
@@ -326,11 +326,11 @@
   "pk": 2,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-14T05:01:19.065Z",
+    "updated_at": "2026-12-25T03:22:32.455Z",
     "small_heading": "Bagi Dunia.",
     "title": "Dari Tanah Kita Sendiri,",
-    "description": "Kopi Sangit lahir dari kecintaan yang mendalam terhadap tanah dan kopi. Perkebunan kopi kami membentang di bawah langit terbuka, dipelihara dari generasi ke generasi dengan kearifan lokal yang menghasilkan biji kopi berkualitas tinggi. Sebagai UMKM yang dibangun di atas dasar kejujuran dan kualitas, kami menghadirkan bubuk kopi murni tanpa aditif — langsung dari memetik, memproses, hingga ke tangan Anda.",
-    "image": "about/about.webp",
+    "description": "Kopi Sangit lahir dari kecintaan yang mendalam terhadap tanah dan kopi. Perkebunan kopi kami membentang di bawah langit terbuka, dipelihara dari generasi ke generasi dengan kearifan lokal yang menghasilkan biji kopi berkualitas tinggi. Sebagai UMKM yang dibangun di atas landasan kejujuran dan kualitas.",
+    "image": "about/139702.webp",
     "stat_value": "7+",
     "stat_label": "Tahun Memproses Kopi"
   }
@@ -340,11 +340,11 @@
   "pk": 3,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-14T07:41:07.360Z",
+    "updated_at": "2026-12-25T03:22:33.339Z",
     "small_heading": "走向世界",
     "title": "源自我们自己的土地，",
-    "description": "Kopi Sangit 源于对土地与咖啡的深厚热爱。我们的咖啡种植园在广阔的天空下延展，世代以当地智慧悉心照料，孕育出高品质的咖啡豆。作为一家以诚信和品质为本的小微企业，我们提供不含任何添加剂的纯咖啡粉——从采摘、加工，直接送到您手中。",
-    "image": "about/about.webp",
+    "description": "Kopi Sangit 的诞生源于对这片土地和咖啡的深厚热爱。我们的咖啡种植园在蔚蓝天空下绵延，几代人秉承当地的智慧精心打理，产出高品质的咖啡豆。作为一家以诚信和品质为立业之本的微型、小型和中型企业（MSME）。",
+    "image": "about/139702.webp",
     "stat_value": "7+",
     "stat_label": "年咖啡加工经验"
   }
@@ -354,11 +354,11 @@
   "pk": 4,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-14T07:41:07.372Z",
+    "updated_at": "2026-12-25T03:22:34.190Z",
     "small_heading": "세계를 향해",
     "title": "우리 땅에서,",
-    "description": "Kopi Sangit은 땅과 커피에 대한 깊은 사랑에서 시작되었습니다. 탁 트인 하늘 아래 펼쳐진 우리 커피 농장은 대대로 이어진 지역의 지혜로 가꾸어져 고품질 커피 원두를 길러냅니다. 정직과 품질을 바탕으로 한 소상공인으로서, 첨가물 없는 순수 커피 파우더를 수확과 가공을 거쳐 여러분의 손에 직접 전해 드립니다.",
-    "image": "about/about.webp",
+    "description": "코피 상잇은 이 땅과 커피에 대한 깊은 사랑에서 탄생했습니다. 저희 커피 농장은 탁 트인 하늘 아래 펼쳐져 있으며, 지역 고유의 지혜를 바탕으로 대를 이어 가꾸어 온 덕분에 고품질의 커피 원두를 생산하고 있습니다. 정직과 품질을 기반으로 하는 중소기업으로서,",
+    "image": "about/139702.webp",
     "stat_value": "7+",
     "stat_label": "년 커피 가공 경력"
   }
@@ -380,10 +380,10 @@
   "pk": 2,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-14T05:01:19.061Z",
+    "updated_at": "2026-12-25T03:22:19.986Z",
     "order": 2,
     "icon": "☕",
-    "title": "Pure Coffee Powder",
+    "title": "Pure Coffee",
     "description": "100% pure, no additives"
   }
 },
@@ -428,10 +428,10 @@
   "pk": 6,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-14T05:01:19.065Z",
+    "updated_at": "2026-12-25T03:22:20.754Z",
     "order": 2,
     "icon": "☕",
-    "title": "Kopi Bubuk Murni",
+    "title": "Kopi Murni",
     "description": "Tanpa campuran, asli 100%"
   }
 },
@@ -476,10 +476,10 @@
   "pk": 10,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-14T07:41:07.363Z",
+    "updated_at": "2026-12-25T03:22:21.387Z",
     "order": 2,
     "icon": "☕",
-    "title": "纯咖啡粉",
+    "title": "纯咖啡",
     "description": "100% 纯正，无添加"
   }
 },
@@ -524,10 +524,10 @@
   "pk": 14,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-14T07:41:07.373Z",
+    "updated_at": "2026-12-25T03:22:22.020Z",
     "order": 2,
     "icon": "☕",
-    "title": "순수 커피 파우더",
+    "title": "퓨어 커피",
     "description": "100% 순수, 무첨가"
   }
 },
@@ -812,13 +812,13 @@
   "pk": 1,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-23T13:13:51.479Z",
+    "updated_at": "2026-12-25T03:29:46.712Z",
     "order": 1,
     "title": "Coffee bushes",
     "slug": "coffee-bushes",
     "legacy_number": 1,
     "description": "Our coffee cherries take about 4 to 5 months to ripen, and they are picked one by one by hand, only when they turn fully red. Look closely and you'll find two kinds of beans: most cherries hold two flat-sided beans, while some hold a single, rounder bean that locals call \"male\" coffee. Nothing goes to waste, because the dried cherry skins become cascara and the leaves are brewed into a tea.",
-    "image": "journey/photo_2026-12-23_21-12-15.webp"
+    "image": "journey/4b7f984c-76b9-43b3-8721-9f03cd49892b-1_all_6898.webp"
   }
 },
 {
@@ -826,13 +826,13 @@
   "pk": 2,
   "fields": {
     "language": "en",
-    "updated_at": "2026-12-23T13:13:44.365Z",
+    "updated_at": "2026-12-25T03:28:03.744Z",
     "order": 2,
     "title": "Manual roasting",
     "slug": "manual-roasting",
     "legacy_number": 2,
     "description": "The beans are carefully sorted first, so that only the best ones go on to be processed. They are then dried over smoke, which gives them a subtle smoky character before they are roasted by hand. Raw coffee beans have almost no smell, and the rich coffee aroma only appears once they're roasted.",
-    "image": "journey/photo_2026-12-23_21-12-20.webp"
+    "image": "journey/4b7f984c-76b9-43b3-8721-9f03cd49892b-1_all_2098.webp"
   }
 },
 {
@@ -868,13 +868,13 @@
   "pk": 5,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-23T13:13:51.480Z",
+    "updated_at": "2026-12-25T03:29:46.714Z",
     "order": 1,
     "title": "Pohon Kopi",
     "slug": "coffee-bushes",
     "legacy_number": 1,
     "description": "Buah kopi kami membutuhkan waktu sekitar 4 hingga 5 bulan untuk matang. Buah-buah tersebut dipetik satu per satu dengan tangan hanya ketika sudah benar-benar berwarna merah. Jika diperhatikan dengan saksama, terdapat dua jenis biji kopi: sebagian besar buah kopi memiliki dua biji berbentuk pipih, sementara sebagian lainnya hanya memiliki satu biji yang lebih bulat, yang oleh masyarakat setempat disebut kopi “jantan”. Tidak ada yang terbuang, karena kulit buah kopi yang telah dikeringkan diolah menjadi cascara, sedangkan daunnya diseduh menjadi teh.",
-    "image": "journey/photo_2026-12-23_21-12-15.webp"
+    "image": "journey/4b7f984c-76b9-43b3-8721-9f03cd49892b-1_all_6898.webp"
   }
 },
 {
@@ -882,13 +882,13 @@
   "pk": 6,
   "fields": {
     "language": "id",
-    "updated_at": "2026-12-23T13:13:44.367Z",
+    "updated_at": "2026-12-25T03:28:03.744Z",
     "order": 2,
     "title": "Penyangraian Manual",
     "slug": "manual-roasting",
     "legacy_number": 2,
     "description": "Biji kopi disortir dengan teliti terlebih dahulu agar hanya biji terbaik yang diproses. Setelah itu, biji dikeringkan dengan asap, sehingga menghasilkan aroma khas berasap yang lembut sebelum disangrai secara manual. Biji kopi mentah hampir tidak memiliki aroma, dan aroma kopi yang kaya baru muncul setelah biji disangrai.",
-    "image": "journey/photo_2026-12-23_21-12-20.webp"
+    "image": "journey/4b7f984c-76b9-43b3-8721-9f03cd49892b-1_all_2098.webp"
   }
 },
 {
@@ -924,13 +924,13 @@
   "pk": 9,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-23T13:13:51.480Z",
+    "updated_at": "2026-12-25T03:29:46.714Z",
     "order": 1,
     "title": "咖啡树",
     "slug": "coffee-bushes",
     "legacy_number": 1,
     "description": "我们的咖啡果大约需要 4 到 5 个月才能成熟，只有在完全变红时，才会被一颗一颗地手工采摘。仔细观察会发现两种咖啡豆：大多数咖啡果里有两颗扁平的豆子，少数只有一颗较圆的豆子，当地人称之为“公豆”。我们不浪费任何部分：晒干的咖啡果皮可制成咖啡果皮茶（cascara），咖啡叶则用来泡茶。",
-    "image": "journey/photo_2026-12-23_21-12-15.webp"
+    "image": "journey/4b7f984c-76b9-43b3-8721-9f03cd49892b-1_all_6898.webp"
   }
 },
 {
@@ -938,13 +938,13 @@
   "pk": 10,
   "fields": {
     "language": "zh",
-    "updated_at": "2026-12-23T13:13:44.367Z",
+    "updated_at": "2026-12-25T03:28:03.744Z",
     "order": 2,
     "title": "手工烘焙",
     "slug": "manual-roasting",
     "legacy_number": 2,
     "description": "咖啡豆会先经过仔细挑选，只有最好的豆子才会进入加工。随后，豆子以烟熏的方式干燥，带出淡淡的烟熏风味，再以手工烘焙。生咖啡豆几乎没有气味，浓郁的咖啡香气要在烘焙之后才会出现。",
-    "image": "journey/photo_2026-12-23_21-12-20.webp"
+    "image": "journey/4b7f984c-76b9-43b3-8721-9f03cd49892b-1_all_2098.webp"
   }
 },
 {
@@ -980,13 +980,13 @@
   "pk": 13,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-23T13:13:51.480Z",
+    "updated_at": "2026-12-25T03:29:46.714Z",
     "order": 1,
     "title": "커피나무",
     "slug": "coffee-bushes",
     "legacy_number": 1,
     "description": "우리 커피 체리는 익는 데 약 4~5개월이 걸리며, 완전히 빨갛게 익었을 때만 하나하나 손으로 땁니다. 자세히 보면 두 종류의 원두가 있습니다. 대부분의 체리에는 납작한 원두가 두 알 들어 있지만, 일부에는 더 둥근 원두가 한 알만 들어 있는데, 현지에서는 이를 ‘수컷’ 커피라고 부릅니다. 버려지는 것은 하나도 없습니다. 말린 체리 껍질은 카스카라가 되고, 잎은 차로 우려 마십니다.",
-    "image": "journey/photo_2026-12-23_21-12-15.webp"
+    "image": "journey/4b7f984c-76b9-43b3-8721-9f03cd49892b-1_all_6898.webp"
   }
 },
 {
@@ -994,13 +994,13 @@
   "pk": 14,
   "fields": {
     "language": "ko",
-    "updated_at": "2026-12-23T13:13:44.367Z",
+    "updated_at": "2026-12-25T03:28:03.744Z",
     "order": 2,
     "title": "핸드 로스팅",
     "slug": "manual-roasting",
     "legacy_number": 2,
     "description": "먼저 원두를 꼼꼼하게 선별해 가장 좋은 원두만 가공합니다. 그다음 연기로 건조해 은은한 스모키 풍미를 더한 뒤, 손으로 직접 로스팅합니다. 생두에는 향이 거의 없으며, 풍부한 커피 향은 로스팅을 거친 뒤에야 비로소 나타납니다.",
-    "image": "journey/photo_2026-12-23_21-12-20.webp"
+    "image": "journey/4b7f984c-76b9-43b3-8721-9f03cd49892b-1_all_2098.webp"
   }
 },
 {
